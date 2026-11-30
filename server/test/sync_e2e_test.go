@@ -388,8 +388,10 @@ func TestE2E_MergeCheckpoint1_FullHandshakeToSyncLogsAndSecurity(t *testing.T) {
 		require.Equal(t, http.StatusOK, getCash.Code)
 		assert.Contains(t, getCash.Body.String(), `"balance":"1050000.00"`)
 
-		// Step 3: Incremental Delta Pull via GET /api/v1/sync/pull?since=...
-		pullReq := signPipe(http.MethodGet, "/api/v1/sync/pull?since="+baseTime.Format(time.RFC3339Nano), nil, "")
+		// Step 3: Incremental Delta Pull via POST /api/v1/sync/pull
+		pullReq := signPipe(http.MethodPost, "/api/v1/sync/pull", dto.SyncPullRequest{
+			LastPulledAt: baseTime.Format(time.RFC3339Nano),
+		}, "")
 		pullRec := httptest.NewRecorder()
 		router.ServeHTTP(pullRec, pullReq)
 		require.Equal(t, http.StatusOK, pullRec.Code)
@@ -443,7 +445,9 @@ func TestE2E_MergeCheckpoint1_FullHandshakeToSyncLogsAndSecurity(t *testing.T) {
 
 		// Pull after t1 returns updated category name (not stale) and tombstoned transaction
 		pullRec := httptest.NewRecorder()
-		router.ServeHTTP(pullRec, signPipe(http.MethodGet, "/api/v1/sync/pull?since="+t1.Format(time.RFC3339Nano), nil, ""))
+		router.ServeHTTP(pullRec, signPipe(http.MethodPost, "/api/v1/sync/pull", dto.SyncPullRequest{
+			LastPulledAt: t1.Format(time.RFC3339Nano),
+		}, ""))
 		require.Equal(t, http.StatusOK, pullRec.Code)
 
 		var pullEnv struct {
@@ -488,7 +492,9 @@ func TestE2E_MergeCheckpoint1_FullHandshakeToSyncLogsAndSecurity(t *testing.T) {
 		rateLimited := false
 		for i := 0; i < httpAdapter.DefaultSyncRateLimitPerMinute+5; i++ {
 			rec := httptest.NewRecorder()
-			router.ServeHTTP(rec, signPipe(http.MethodGet, "/api/v1/sync/pull?since="+baseTime.Format(time.RFC3339Nano), nil, ""))
+			router.ServeHTTP(rec, signPipe(http.MethodPost, "/api/v1/sync/pull", dto.SyncPullRequest{
+				LastPulledAt: baseTime.Format(time.RFC3339Nano),
+			}, ""))
 			if rec.Code == http.StatusTooManyRequests {
 				rateLimited = true
 				assert.Equal(t, "0", rec.Header().Get("X-RateLimit-Remaining"))

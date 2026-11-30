@@ -226,11 +226,9 @@ func ComputePipeHMACSignature(secret, timestamp, method, path string, body []byt
 	return computeCanonicalHMACSignature(secret, timestamp, method, path, "|", body)
 }
 
-func computeLegacyHMACSignature(secret, timestamp string, body []byte) string {
-	mac := hmac.New(sha256.New, []byte(secret))
-	_, _ = mac.Write([]byte(timestamp))
-	_, _ = mac.Write(body)
-	return hex.EncodeToString(mac.Sum(nil))
+// DeviceSecretResolver resolves the per-device HMAC signing secret for an authenticated device.
+type DeviceSecretResolver interface {
+	ResolveDeviceSecret(ctx context.Context, deviceID domain.UUID) (string, error)
 }
 
 func parseSignatureTimestamp(raw string) (time.Time, error) {
@@ -251,6 +249,10 @@ func RequireValidHMACSignature(secretKey string) func(next http.Handler) http.Ha
 }
 
 func VerifyHMACSignature(secretKey string) func(next http.Handler) http.Handler {
+	return VerifyHMACSignatureWithResolver(secretKey, nil)
+}
+
+func VerifyHMACSignatureWithResolver(fallbackSecret string, resolver DeviceSecretResolver) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			switch r.Method {
@@ -258,6 +260,25 @@ func VerifyHMACSignature(secretKey string) func(next http.Handler) http.Handler 
 			default:
 				next.ServeHTTP(w, r)
 				return
+			}
+
+			secretKey := fallbackSecret
+			if resolver != nil {
+				authDeviceID, ctxErr := DeviceIDFromContext(r.Context())
+				if ctxErr != nil || authDeviceID.IsZero() {
+					WriteError(w, http.StatusUnauthorized, "unauthorized", "Missing authenticated device context")
+					return
+				}
+				resolvedSecret, resolveErr := resolver.ResolveDeviceSecret(r.Context(), authDeviceID)
+				if resolveErr != nil {
+					if errors.Is(resolveErr, domain.ErrDeviceRevoked) {
+						WriteError(w, http.StatusUnauthorized, "device_revoked", "Device authorization has been revoked")
+						return
+					}
+					WriteError(w, http.StatusUnauthorized, "unauthorized", "Unable to resolve device signing secret")
+					return
+				}
+				secretKey = resolvedSecret
 			}
 
 			if strings.TrimSpace(secretKey) == "" {
@@ -317,12 +338,10 @@ func VerifyHMACSignature(secretKey string) func(next http.Handler) http.Handler 
 			providedSig := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(sigHeader, "sha256=")))
 			expectedNewline := ComputeHMACSignature(secretKey, tsHeader, r.Method, r.URL.Path, bodyBytes)
 			expectedPipe := ComputePipeHMACSignature(secretKey, tsHeader, r.Method, r.URL.Path, bodyBytes)
-			expectedLegacy := computeLegacyHMACSignature(secretKey, tsHeader, bodyBytes)
 
 			newlineMatch := subtle.ConstantTimeCompare([]byte(providedSig), []byte(expectedNewline)) == 1
 			pipeMatch := subtle.ConstantTimeCompare([]byte(providedSig), []byte(expectedPipe)) == 1
-			legacyMatch := subtle.ConstantTimeCompare([]byte(providedSig), []byte(expectedLegacy)) == 1
-			if !newlineMatch && !pipeMatch && !legacyMatch {
+			if !newlineMatch && !pipeMatch {
 				WriteError(w, http.StatusUnauthorized, "invalid_signature", "Invalid HMAC-SHA256 digital signature")
 				return
 			}

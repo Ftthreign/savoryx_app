@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"sync"
 	"testing"
+	"time"
 
 	httpAdapter "github.com/ftthreign/savoryx_app/server/internal/adapter/handler/http"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/security"
@@ -40,11 +41,13 @@ func (b *syncBuffer) String() string {
 }
 
 type TestEnv struct {
-	Server       *httptest.Server
-	Client       *http.Client
-	TokenManager port.TokenManager
-	LogBuffer    *syncBuffer
-	Logger       *slog.Logger
+	Server        *httptest.Server
+	Client        *http.Client
+	TokenManager  port.TokenManager
+	LogBuffer     *syncBuffer
+	Logger        *slog.Logger
+	deviceSecrets map[string]string
+	deviceIDs     map[string]string
 }
 
 func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *TestEnv {
@@ -70,6 +73,7 @@ func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *
 		httpAdapter.WithAccountService(accountService),
 		httpAdapter.WithCategoryService(categoryService),
 		httpAdapter.WithTokenManager(tokenManager),
+		httpAdapter.WithDeviceSecretResolver(authService),
 	}
 	opts = append(opts, extraOpts...)
 
@@ -87,11 +91,13 @@ func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *
 	})
 
 	return &TestEnv{
-		Server:       server,
-		Client:       server.Client(),
-		TokenManager: tokenManager,
-		LogBuffer:    logBuffer,
-		Logger:       logger,
+		Server:        server,
+		Client:        server.Client(),
+		TokenManager:  tokenManager,
+		LogBuffer:     logBuffer,
+		Logger:        logger,
+		deviceSecrets: make(map[string]string),
+		deviceIDs:     make(map[string]string),
 	}
 }
 
@@ -121,16 +127,21 @@ func (e *TestEnv) RegisterDevice(t *testing.T, name, platform, version string) (
 	require.NoError(t, err)
 	require.NotEmpty(t, resp.Data.Token)
 
+	e.deviceSecrets[resp.Data.Token] = resp.Data.DeviceSecret
+	e.deviceIDs[resp.Data.Token] = resp.Data.DeviceID
+
 	return resp.Data.Token, resp.Data.DeviceID
 }
 
 func (e *TestEnv) DoAuthRequest(token, method, path string, body interface{}) (*http.Response, error) {
+	var bodyBytes []byte
 	var bodyReader io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)
 		if err != nil {
 			return nil, err
 		}
+		bodyBytes = b
 		bodyReader = bytes.NewReader(b)
 	}
 
@@ -144,6 +155,18 @@ func (e *TestEnv) DoAuthRequest(token, method, path string, body interface{}) (*
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	if secret, ok := e.deviceSecrets[token]; ok && secret != "" {
+		switch method {
+		case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
+			ts := time.Now().UTC().Format(time.RFC3339Nano)
+			sig := httpAdapter.ComputePipeHMACSignature(secret, ts, method, req.URL.Path, bodyBytes)
+			req.Header.Set("X-Timestamp", ts)
+			req.Header.Set("X-Signature", sig)
+			if devID := e.deviceIDs[token]; devID != "" {
+				req.Header.Set("X-Device-ID", devID)
+			}
+		}
 	}
 
 	return e.Client.Do(req)

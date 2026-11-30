@@ -226,27 +226,14 @@ func TestSyncHandler_SecurityRateLimitAndQueryParamPull(t *testing.T) {
 	)
 
 	t.Run("rejects unauthenticated request without PASETO token", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/api/v1/sync/pull?since=2026-11-01T00:00:00Z", nil)
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/sync/pull", bytes.NewBufferString(`{"last_pulled_at":"2026-11-01T00:00:00Z"}`))
+		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
 		assert.Equal(t, http.StatusUnauthorized, rec.Code)
 	})
 
-	t.Run("GET /api/v1/sync/pull?since=... parses query cursor and binds device context", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/api/v1/sync/pull?since=2026-11-01T00:00:00Z", nil)
-		req.Header.Set("Authorization", "Bearer "+token)
-		rec := httptest.NewRecorder()
-		router.ServeHTTP(rec, req)
-
-		require.Equal(t, http.StatusOK, rec.Code)
-		assert.Equal(t, testutil.DefaultDeviceID, capturedPullDevice)
-		assert.Equal(t, time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), capturedPullSince)
-		assert.Equal(t, "2", rec.Header().Get("X-RateLimit-Limit"))
-		assert.Equal(t, "1", rec.Header().Get("X-RateLimit-Remaining"))
-		assert.Contains(t, rec.Body.String(), `"server_time":"2026-11-10T12:00:00.123456Z"`)
-	})
-
-	t.Run("GET /api/v1/sync/pull rejects malformed since timestamp with 400", func(t *testing.T) {
+	t.Run("GET /api/v1/sync/pull is removed and returns 405 Method Not Allowed", func(t *testing.T) {
 		freshLimiter := httpAdapter.NewSlidingWindowLimiter(10)
 		r := httpAdapter.SetupRouter(
 			logger,
@@ -259,8 +246,52 @@ func TestSyncHandler_SecurityRateLimitAndQueryParamPull(t *testing.T) {
 			httpAdapter.WithSyncRateLimiter(freshLimiter),
 		)
 
-		req := httptest.NewRequest(http.MethodGet, "/api/v1/sync/pull?since=bad-timestamp", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/sync/pull?since=2026-11-01T00:00:00Z", nil)
 		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
+	})
+
+	t.Run("POST /api/v1/sync/pull parses cursor and binds device context", func(t *testing.T) {
+		body := []byte(`{"last_pulled_at":"2026-11-01T00:00:00Z"}`)
+		ts := time.Now().UTC().Format(time.RFC3339Nano)
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/sync/pull", bytes.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Timestamp", ts)
+		req.Header.Set("X-Signature", httpAdapter.ComputePipeHMACSignature(hmacSecret, ts, http.MethodPost, "/api/v1/sync/pull", body))
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+
+		require.Equal(t, http.StatusOK, rec.Code)
+		assert.Equal(t, testutil.DefaultDeviceID, capturedPullDevice)
+		assert.Equal(t, time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), capturedPullSince)
+		assert.Equal(t, "2", rec.Header().Get("X-RateLimit-Limit"))
+		assert.Equal(t, "1", rec.Header().Get("X-RateLimit-Remaining"))
+		assert.Contains(t, rec.Body.String(), `"server_time":"2026-11-10T12:00:00.123456Z"`)
+	})
+
+	t.Run("POST /api/v1/sync/pull rejects malformed last_pulled_at timestamp with 400", func(t *testing.T) {
+		freshLimiter := httpAdapter.NewSlidingWindowLimiter(10)
+		r := httpAdapter.SetupRouter(
+			logger,
+			&mocks.MockHealthService{Status: "ok"},
+			"1.0.0",
+			"test",
+			httpAdapter.WithTokenManager(tokenMgr),
+			httpAdapter.WithHMACSecretKey(hmacSecret),
+			httpAdapter.WithSyncService(syncSvc),
+			httpAdapter.WithSyncRateLimiter(freshLimiter),
+		)
+
+		body := []byte(`{"last_pulled_at":"bad-timestamp"}`)
+		ts := time.Now().UTC().Format(time.RFC3339Nano)
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/sync/pull", bytes.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Timestamp", ts)
+		req.Header.Set("X-Signature", httpAdapter.ComputePipeHMACSignature(hmacSecret, ts, http.MethodPost, "/api/v1/sync/pull", body))
 		rec := httptest.NewRecorder()
 		r.ServeHTTP(rec, req)
 		assert.Equal(t, http.StatusBadRequest, rec.Code)

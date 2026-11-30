@@ -1,6 +1,8 @@
 package security
 
 import (
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -8,6 +10,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"time"
 
@@ -149,6 +152,54 @@ func (m *PasetoTokenManager) HashDeviceSecret(secret string) string {
 
 func (m *PasetoTokenManager) VerifyDeviceSecret(secret, expectedHash string) bool {
 	return VerifyDeviceSecret(secret, expectedHash)
+}
+
+const sealedSecretPrefix = "enc:v1:"
+
+// SealDeviceSecret encrypts a per-device HMAC secret using AES-256-GCM bound to the device ID.
+func (m *PasetoTokenManager) SealDeviceSecret(secret string, deviceID domain.UUID) (string, error) {
+	block, err := aes.NewCipher(m.key.ExportBytes())
+	if err != nil {
+		return "", fmt.Errorf("failed to create AES cipher: %w", err)
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", fmt.Errorf("failed to create GCM cipher: %w", err)
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+		return "", fmt.Errorf("failed to generate GCM nonce: %w", err)
+	}
+	sealed := gcm.Seal(nonce, nonce, []byte(secret), []byte(deviceID.String()))
+	return sealedSecretPrefix + hex.EncodeToString(sealed), nil
+}
+
+// OpenDeviceSecret decrypts a per-device HMAC secret previously sealed with SealDeviceSecret.
+func (m *PasetoTokenManager) OpenDeviceSecret(sealed string, deviceID domain.UUID) (string, error) {
+	if !strings.HasPrefix(sealed, sealedSecretPrefix) {
+		return "", errors.New("device secret is not sealed")
+	}
+	raw, err := hex.DecodeString(strings.TrimPrefix(sealed, sealedSecretPrefix))
+	if err != nil {
+		return "", fmt.Errorf("failed to decode sealed device secret: %w", err)
+	}
+	block, err := aes.NewCipher(m.key.ExportBytes())
+	if err != nil {
+		return "", fmt.Errorf("failed to create AES cipher: %w", err)
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", fmt.Errorf("failed to create GCM cipher: %w", err)
+	}
+	nonceSize := gcm.NonceSize()
+	if len(raw) < nonceSize {
+		return "", errors.New("sealed device secret is too short")
+	}
+	plaintext, err := gcm.Open(nil, raw[:nonceSize], raw[nonceSize:], []byte(deviceID.String()))
+	if err != nil {
+		return "", fmt.Errorf("failed to decrypt sealed device secret: %w", err)
+	}
+	return string(plaintext), nil
 }
 
 func GenerateDeviceSecret() (string, error) {

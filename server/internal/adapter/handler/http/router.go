@@ -19,9 +19,10 @@ type RouterOptions struct {
 	SyncService         port.SyncService
 	ExchangeRateService port.ExchangeRateService
 	TokenManager        port.TokenManager
-	FXRateLimiter       *RateLimiter
-	SyncRateLimiter     *SlidingWindowLimiter
-	HMACSecretKey       string
+	FXRateLimiter        *RateLimiter
+	SyncRateLimiter      *SlidingWindowLimiter
+	HMACSecretKey        string
+	DeviceSecretResolver DeviceSecretResolver
 }
 
 type RouterOption func(*RouterOptions)
@@ -89,6 +90,13 @@ func WithHMACSecretKey(secretKey string) RouterOption {
 	}
 }
 
+// WithDeviceSecretResolver enables per-device HMAC secret resolution for authenticated devices.
+func WithDeviceSecretResolver(resolver DeviceSecretResolver) RouterOption {
+	return func(o *RouterOptions) {
+		o.DeviceSecretResolver = resolver
+	}
+}
+
 func SetupRouter(
 	logger *slog.Logger,
 	healthService port.HealthService,
@@ -128,9 +136,7 @@ func SetupRouter(
 		if options.TokenManager != nil {
 			api.Group(func(protected chi.Router) {
 				protected.Use(AuthMiddleware(options.TokenManager))
-				if options.HMACSecretKey != "" {
-					protected.Use(VerifyHMACSignature(options.HMACSecretKey))
-				}
+				protected.Use(VerifyHMACSignatureWithResolver(options.HMACSecretKey, options.DeviceSecretResolver))
 
 				if options.AccountService != nil {
 					accountHandler := NewAccountHandler(options.AccountService)
@@ -175,7 +181,6 @@ func SetupRouter(
 					syncHandler := NewSyncHandler(options.SyncService, logger)
 					protected.Route("/sync", func(sync chi.Router) {
 						sync.Use(SyncRateLimiter(syncLimiter))
-						sync.Get("/pull", syncHandler.PullChanges)
 						sync.Post("/pull", syncHandler.PullChanges)
 						sync.Post("/push", syncHandler.PushChanges)
 					})
