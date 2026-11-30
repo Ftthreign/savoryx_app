@@ -1,7 +1,10 @@
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:savoryx/core/database/app_database.dart';
 import 'package:savoryx/core/di/injection_container.dart';
+import 'package:savoryx/core/security/device_credentials_storage.dart';
 import 'package:savoryx/core/typography/font_manager.dart';
 import 'package:savoryx/core/utils/constants.dart';
 import 'package:savoryx/features/navigation/presentation/screens/main_navigation_shell.dart';
@@ -9,6 +12,22 @@ import 'package:savoryx/features/navigation/presentation/widgets/overview_tab.da
 import 'package:savoryx/features/settings/domain/entities/app_theme_mode.dart';
 import 'package:savoryx/features/settings/presentation/bloc/theme_cubit.dart';
 import 'package:savoryx/features/settings/presentation/bloc/theme_state.dart';
+import 'package:savoryx/features/sync/presentation/bloc/sync_bloc.dart';
+
+class _InMemorySecureStore implements KeyValueSecureStore {
+  final Map<String, String> _values = <String, String>{};
+
+  @override
+  Future<void> write({required String key, required String value}) async {
+    _values[key] = value;
+  }
+
+  @override
+  Future<String?> read({required String key}) async => _values[key];
+
+  @override
+  Future<void> delete({required String key}) async => _values.remove(key);
+}
 
 void main() {
   setUpAll(() {
@@ -16,9 +35,32 @@ void main() {
   });
 
   setUp(() async {
-    if (!getIt.isRegistered<ThemeCubit>()) {
-      await configureDependencies();
+    await getIt.reset();
+    await configureDependencies();
+
+    if (getIt.isRegistered<AppDatabase>()) {
+      await getIt.unregister<AppDatabase>();
     }
+    getIt.registerSingleton<AppDatabase>(
+      AppDatabase.forTesting(NativeDatabase.memory()),
+    );
+
+    if (getIt.isRegistered<DeviceCredentialsStorage>()) {
+      await getIt.unregister<DeviceCredentialsStorage>();
+    }
+    getIt.registerSingleton<DeviceCredentialsStorage>(
+      DeviceCredentialsStorage(store: _InMemorySecureStore()),
+    );
+  });
+
+  tearDown(() async {
+    if (getIt.isRegistered<SyncBloc>()) {
+      await getIt<SyncBloc>().close();
+    }
+    if (getIt.isRegistered<AppDatabase>()) {
+      await getIt<AppDatabase>().close();
+    }
+    await getIt.reset();
   });
 
   Widget buildTestableShell({int initialIndex = 0}) {
@@ -42,12 +84,15 @@ void main() {
   void setMobileScreen(WidgetTester tester) {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.0;
-    addTearDown(() async {
+    addTearDown(() {
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(Duration.zero);
     });
+  }
+
+  Future<void> disposeShell(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 50));
   }
 
   group('MainNavigationShell Widget Tests (flutter-add-widget-test)', () {
@@ -79,7 +124,8 @@ void main() {
       expect(find.byIcon(Icons.savings_outlined), findsOneWidget);
       expect(find.byIcon(Icons.monitor_heart_outlined), findsOneWidget);
       expect(find.byIcon(Icons.tune_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.add), findsOneWidget);
+      expect(find.byIcon(Icons.add_rounded), findsOneWidget);
+      await disposeShell(tester);
     });
 
     testWidgets(
@@ -183,6 +229,7 @@ void main() {
       expect(find.text(AppConstants.privacyMask), findsWidgets);
       expect(find.text('Rp 145.000'), findsNothing);
       expect(find.text('+90k Stashed'), findsOneWidget);
+      await disposeShell(tester);
     });
 
     testWidgets(
@@ -194,7 +241,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap center FAB (+)
-      final fabFinder = find.byIcon(Icons.add);
+      final fabFinder = find.byIcon(Icons.add_rounded);
       expect(fabFinder, findsOneWidget);
       await tester.tap(fabFinder);
       await tester.pumpAndSettle();
@@ -216,6 +263,7 @@ void main() {
       // Modal dismissed, active tab remains intact
       expect(find.text('Log Transaction'), findsNothing);
       expect(find.text('PULSESPEND // SAVORYX'), findsOneWidget);
+      await disposeShell(tester);
     });
 
     testWidgets(
@@ -250,6 +298,7 @@ void main() {
 
       final themeState = getIt<ThemeCubit>().state as ThemeLoaded;
       expect(themeState.mode, AppThemeMode.clayLight);
+      await disposeShell(tester);
     });
   });
 }

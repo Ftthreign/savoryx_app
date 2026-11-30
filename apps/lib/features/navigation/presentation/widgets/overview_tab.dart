@@ -37,37 +37,45 @@ import 'package:savoryx/features/transaction/presentation/widgets/dual_currency_
 
 /// Presentation widget representing the Overview / PulseSpend screen.
 /// Completely decoupled from SQLite/Drift DAOs and orchestrated via OverviewBloc.
-class OverviewTab extends StatelessWidget {
+class OverviewTab extends StatefulWidget {
   const OverviewTab({super.key, this.bloc, this.syncBloc});
 
   final OverviewBloc? bloc;
   final SyncBloc? syncBloc;
 
   @override
-  Widget build(BuildContext context) {
-    final Widget content;
-    final bool hasSyncBloc;
-    if (syncBloc != null) {
-      hasSyncBloc = true;
-      content = BlocProvider<SyncBloc>.value(
-        value: syncBloc!,
-        child: const _OverviewContentView(hasSyncBloc: true),
-      );
+  State<OverviewTab> createState() => _OverviewTabState();
+}
+
+class _OverviewTabState extends State<OverviewTab> {
+  SyncBloc? _resolvedSyncBloc;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.syncBloc != null) {
+      _resolvedSyncBloc = widget.syncBloc;
     } else if (getIt.isRegistered<SyncBloc>()) {
-      hasSyncBloc = true;
+      _resolvedSyncBloc = getIt<SyncBloc>()..add(const SyncEvent.started());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final activeSyncBloc = widget.syncBloc ?? _resolvedSyncBloc;
+    final Widget content;
+    if (activeSyncBloc != null) {
       content = BlocProvider<SyncBloc>.value(
-        value: getIt<SyncBloc>()..add(const SyncEvent.started()),
+        value: activeSyncBloc,
         child: const _OverviewContentView(hasSyncBloc: true),
       );
     } else {
-      hasSyncBloc = false;
       content = const _OverviewContentView(hasSyncBloc: false);
     }
-    assert(hasSyncBloc == (syncBloc != null || getIt.isRegistered<SyncBloc>()));
 
-    if (bloc != null) {
+    if (widget.bloc != null) {
       return BlocProvider<OverviewBloc>.value(
-        value: bloc!,
+        value: widget.bloc!,
         child: content,
       );
     }
@@ -415,7 +423,7 @@ class _OverviewContentView extends StatelessWidget {
                   vertical: 4.0,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.85),
+                  color: ClayColors.surfaceContainerLowest.withOpacity(0.85),
                   borderRadius: BorderRadius.circular(12.0),
                 ),
                 child: Text(
@@ -447,7 +455,7 @@ class _OverviewContentView extends StatelessWidget {
               vertical: 6.0,
             ),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.9),
+              color: ClayColors.surfaceContainerLowest.withOpacity(0.9),
               borderRadius: BorderRadius.circular(14.0),
             ),
             child: Row(

@@ -86,8 +86,11 @@ class _FakeAccountRepo implements AccountRepository {
 }
 
 class _FakeCategoryRepo implements CategoryRepository {
+  final List<CategoryEntity> _items = [];
+
   @override
-  Future<List<CategoryEntity>> getActiveCategories() async => const [];
+  Future<List<CategoryEntity>> getActiveCategories() async =>
+      List.unmodifiable(_items);
 
   @override
   Stream<List<CategoryEntity>> watchActiveCategories() =>
@@ -98,10 +101,14 @@ class _FakeCategoryRepo implements CategoryRepository {
       const Stream.empty();
 
   @override
-  Future<CategoryEntity?> getCategoryById(String id) async => null;
+  Future<CategoryEntity?> getCategoryById(String id) async => _items
+      .cast<CategoryEntity?>()
+      .firstWhere((c) => c?.id == id, orElse: () => null);
 
   @override
-  Future<void> createCategory(CategoryEntity category) async {}
+  Future<void> createCategory(CategoryEntity category) async {
+    _items.add(category);
+  }
 
   @override
   Future<void> updateCategory(CategoryEntity category) async {}
@@ -160,7 +167,6 @@ class _FakeTransactionRepo implements TransactionRepository {
 void main() {
   late _FakeAccountRepo accountRepo;
   late _FakeTransactionRepo txRepo;
-  late OverviewBloc bloc;
 
   final now = DateTime.parse('2026-11-01T10:00:00Z');
   final sampleAccounts = [
@@ -190,7 +196,15 @@ void main() {
     accountRepo = _FakeAccountRepo();
     accountRepo.emit(sampleAccounts);
     txRepo = _FakeTransactionRepo();
-    bloc = OverviewBloc(
+  });
+
+  tearDown(() {
+    accountRepo.dispose();
+    txRepo.dispose();
+  });
+
+  OverviewBloc createAndStartBloc() {
+    final bloc = OverviewBloc(
       watchAccountsUseCase: WatchAccountsUseCase(accountRepo),
       watchRecentTransactionsUseCase: WatchRecentTransactionsUseCase(txRepo),
       calculateSafeToSpendUseCase: const CalculateSafeToSpendUseCase(),
@@ -200,15 +214,12 @@ void main() {
         _FakeCategoryRepo(),
       ),
     )..add(const OverviewLoadStarted());
-  });
-
-  tearDown(() {
-    bloc.close();
-    accountRepo.dispose();
-    txRepo.dispose();
-  });
+    addTearDown(bloc.close);
+    return bloc;
+  }
 
   Widget buildTestableOverview() {
+    final bloc = createAndStartBloc();
     return MaterialApp(
       home: Scaffold(
         body: OverviewTab(bloc: bloc),
@@ -282,9 +293,13 @@ void main() {
 
       await tester.tap(find.text('Saya Batal Beli'));
       await tester.pumpAndSettle();
+      expect(find.text('+45k Stashed'), findsOneWidget);
+      expect(find.textContaining('Impulse deflected!'), findsOneWidget);
+
+      await tester.tap(find.text('Saya Batal Beli'));
+      await tester.pumpAndSettle();
 
       expect(find.text('+90k Stashed'), findsOneWidget);
-      expect(find.textContaining('Impulse deflected!'), findsOneWidget);
 
       // Advance SnackBar duration
       await tester.pump(const Duration(seconds: 2));

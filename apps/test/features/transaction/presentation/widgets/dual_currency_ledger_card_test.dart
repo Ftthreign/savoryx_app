@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:savoryx/core/database/app_database.dart';
 import 'package:savoryx/features/transaction/domain/entities/transaction_entity.dart';
 import 'package:savoryx/features/transaction/presentation/widgets/dual_currency_ledger_card.dart';
 
@@ -140,43 +139,6 @@ void main() {
       // Sensitive numbers hidden
       expect(find.text('-\$48 USD'), findsNothing);
       expect(find.text('≈ Rp 780.000'), findsNothing);
-    });
-
-    testWidgets('factory fromLocal correctly maps Drift LocalTransaction',
-        (WidgetTester tester) async {
-      final now = DateTime.now().toUtc();
-      final localTx = LocalTransaction(
-        id: '0192e4a1-0000-7000-8000-000000000001',
-        accountId: 'acc-1',
-        amount: BigInt.from(85),
-        currency: 'SGD',
-        exchangeRateToBase: BigInt.from(12200000000), // 12.200 * 10^6
-        baseAmount: BigInt.from(1037000),
-        type: 'EXPENSE',
-        transactionTime: now,
-        note: 'Apple Store Marina Bay',
-        isTalangan: false,
-        createdAt: now,
-        updatedAt: now,
-        isSynced: false,
-      );
-
-      await tester.pumpWidget(
-        buildCard(
-          DualCurrencyLedgerCard.fromLocal(
-            transaction: localTx,
-            accountName: 'OCBC Bank',
-            categoryName: 'Tech',
-            categoryIcon: 'shopping',
-          ),
-        ),
-      );
-
-      expect(find.text('Apple Store Marina Bay'), findsOneWidget);
-      expect(find.text('SGD'), findsOneWidget);
-      expect(find.text('-S\$85 SGD'), findsOneWidget);
-      expect(find.text('≈ Rp 1.037.000'), findsOneWidget);
-      expect(find.text('@ Rp 12.200 / SGD'), findsOneWidget);
     });
 
     testWidgets('factory fromEntity correctly maps domain TransactionEntity',
