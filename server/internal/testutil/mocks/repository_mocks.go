@@ -74,6 +74,7 @@ type MockAccountRepository struct {
 	DeleteFunc           func(ctx context.Context, id domain.UUID) error
 	ListUpdatedAfterFunc func(ctx context.Context, since time.Time) ([]*domain.Account, error)
 	UpsertSyncFunc       func(ctx context.Context, acc *domain.Account) error
+	UpsertSyncAppliedFunc func(ctx context.Context, acc *domain.Account) (bool, error)
 }
 
 func (m *MockAccountRepository) Create(ctx context.Context, acc *domain.Account) error {
@@ -144,6 +145,18 @@ func (m *MockAccountRepository) UpsertSync(ctx context.Context, acc *domain.Acco
 		return m.UpsertSyncFunc(ctx, acc)
 	}
 	return nil
+}
+
+func (m *MockAccountRepository) UpsertSyncApplied(ctx context.Context, acc *domain.Account) (bool, error) {
+	if m.UpsertSyncAppliedFunc != nil {
+		return m.UpsertSyncAppliedFunc(ctx, acc)
+	}
+	if m.UpsertSyncFunc != nil {
+		if err := m.UpsertSyncFunc(ctx, acc); err != nil {
+			return false, err
+		}
+	}
+	return true, nil
 }
 
 var _ port.AccountRepository = (*MockAccountRepository)(nil)
@@ -220,9 +233,10 @@ var _ port.CategoryRepository = (*MockCategoryRepository)(nil)
 
 // MockTransactionRepository implements port.TransactionRepository for unit testing.
 type MockTransactionRepository struct {
-	CreateFunc           func(ctx context.Context, tx *domain.Transaction) error
-	UpsertFunc           func(ctx context.Context, tx *domain.Transaction) error
-	GetByIDFunc          func(ctx context.Context, id domain.UUID) (*domain.Transaction, error)
+	CreateFunc                  func(ctx context.Context, tx *domain.Transaction) error
+	UpsertFunc                  func(ctx context.Context, tx *domain.Transaction) error
+	GetByIDFunc                 func(ctx context.Context, id domain.UUID) (*domain.Transaction, error)
+	GetByIDIncludingDeletedFunc func(ctx context.Context, id domain.UUID) (*domain.Transaction, error)
 	ListFunc             func(ctx context.Context, limit, offset int) ([]*domain.Transaction, error)
 	ListByAccountFunc    func(ctx context.Context, accountID domain.UUID, limit, offset int) ([]*domain.Transaction, error)
 	CountFunc            func(ctx context.Context) (int, error)
@@ -246,6 +260,16 @@ func (m *MockTransactionRepository) Upsert(ctx context.Context, tx *domain.Trans
 }
 
 func (m *MockTransactionRepository) GetByID(ctx context.Context, id domain.UUID) (*domain.Transaction, error) {
+	if m.GetByIDFunc != nil {
+		return m.GetByIDFunc(ctx, id)
+	}
+	return nil, nil
+}
+
+func (m *MockTransactionRepository) GetByIDIncludingDeleted(ctx context.Context, id domain.UUID) (*domain.Transaction, error) {
+	if m.GetByIDIncludingDeletedFunc != nil {
+		return m.GetByIDIncludingDeletedFunc(ctx, id)
+	}
 	if m.GetByIDFunc != nil {
 		return m.GetByIDFunc(ctx, id)
 	}

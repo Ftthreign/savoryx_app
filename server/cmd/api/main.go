@@ -55,7 +55,9 @@ func main() {
 	healthService := service.NewHealthService(dbConn)
 
 	var fxWorker *worker.FXCronWorker
-	var routerOpts []httpAdapter.RouterOption
+	routerOpts := []httpAdapter.RouterOption{
+		httpAdapter.WithCORSAllowedOrigins(cfg.ParsedCORSOrigins()),
+	}
 	if cfg.HMACSecretKey != "" {
 		routerOpts = append(routerOpts, httpAdapter.WithHMACSecretKey(cfg.HMACSecretKey))
 	}
@@ -66,9 +68,10 @@ func main() {
 		txRepo := postgres.NewTransactionRepository(dbConn)
 		syncLogRepo := postgres.NewSyncLogRepository(dbConn)
 
-		tokenManager, err := security.NewPasetoTokenManager("")
+		tokenManager, err := security.NewPasetoTokenManager(cfg.EffectivePasetoSymmetricKey())
 		if err != nil {
 			logger.Error("failed to initialize paseto token manager", "error", err)
+			os.Exit(1)
 		} else {
 			txManager := postgres.NewTxManager(dbConn)
 			authService := service.NewAuthService(deviceRepo, tokenManager)
@@ -92,6 +95,7 @@ func main() {
 				httpAdapter.WithSyncService(syncService),
 				httpAdapter.WithSyncRateLimiter(syncLimiter),
 				httpAdapter.WithTokenManager(tokenManager),
+				httpAdapter.WithDeviceSecretResolver(authService),
 			)
 		}
 

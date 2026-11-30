@@ -12,13 +12,15 @@ import (
 )
 
 type InMemoryCategoryRepository struct {
-	mu         sync.RWMutex
-	categories map[domain.UUID]*domain.Category
+	mu              sync.RWMutex
+	categories      map[domain.UUID]*domain.Category
+	serverUpdatedAt map[domain.UUID]time.Time
 }
 
 func NewInMemoryCategoryRepository() *InMemoryCategoryRepository {
 	return &InMemoryCategoryRepository{
-		categories: make(map[domain.UUID]*domain.Category),
+		categories:      make(map[domain.UUID]*domain.Category),
+		serverUpdatedAt: make(map[domain.UUID]time.Time),
 	}
 }
 
@@ -136,8 +138,12 @@ func (r *InMemoryCategoryRepository) ListUpdatedAfter(ctx context.Context, since
 	defer r.mu.RUnlock()
 
 	var result []*domain.Category
-	for _, cat := range r.categories {
-		if cat.UpdatedAt.After(since) {
+	for id, cat := range r.categories {
+		ts, ok := r.serverUpdatedAt[id]
+		if !ok {
+			ts = cat.UpdatedAt
+		}
+		if ts.After(since) {
 			clone := *cat
 			result = append(result, &clone)
 		}
@@ -157,6 +163,7 @@ func (r *InMemoryCategoryRepository) UpsertSync(ctx context.Context, cat *domain
 
 	clone := *cat
 	r.categories[cat.ID] = &clone
+	r.serverUpdatedAt[cat.ID] = time.Now().UTC()
 	return nil
 }
 

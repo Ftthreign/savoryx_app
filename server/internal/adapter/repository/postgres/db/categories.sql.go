@@ -130,8 +130,8 @@ func (q *Queries) ListCategories(ctx context.Context, arg ListCategoriesParams) 
 const listCategoriesUpdatedAfter = `-- name: ListCategoriesUpdatedAfter :many
 SELECT id, name, icon, color, is_wants, created_at, updated_at, deleted_at
 FROM categories
-WHERE updated_at > $1
-ORDER BY updated_at ASC
+WHERE server_updated_at > $1
+ORDER BY server_updated_at ASC, id ASC
 `
 
 func (q *Queries) ListCategoriesUpdatedAfter(ctx context.Context, updatedAt pgtype.Timestamptz) ([]Category, error) {
@@ -228,7 +228,8 @@ ON CONFLICT (id) DO UPDATE SET
     color = EXCLUDED.color,
     is_wants = EXCLUDED.is_wants,
     updated_at = EXCLUDED.updated_at,
-    deleted_at = EXCLUDED.deleted_at
+    deleted_at = EXCLUDED.deleted_at,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE categories.updated_at < EXCLUDED.updated_at
 RETURNING id, name, icon, color, is_wants, created_at, updated_at, deleted_at
 `

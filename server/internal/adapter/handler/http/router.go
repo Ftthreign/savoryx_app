@@ -3,6 +3,7 @@ package http
 import (
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/ftthreign/savoryx_app/server/docs"
@@ -12,16 +13,18 @@ import (
 )
 
 type RouterOptions struct {
-	AuthService         port.AuthService
-	AccountService      port.AccountService
-	CategoryService     port.CategoryService
-	TransactionService  port.TransactionService
-	SyncService         port.SyncService
-	ExchangeRateService port.ExchangeRateService
-	TokenManager        port.TokenManager
-	FXRateLimiter       *RateLimiter
-	SyncRateLimiter     *SlidingWindowLimiter
-	HMACSecretKey       string
+	AuthService          port.AuthService
+	AccountService       port.AccountService
+	CategoryService      port.CategoryService
+	TransactionService   port.TransactionService
+	SyncService          port.SyncService
+	ExchangeRateService  port.ExchangeRateService
+	TokenManager         port.TokenManager
+	FXRateLimiter        *RateLimiter
+	SyncRateLimiter      *SlidingWindowLimiter
+	HMACSecretKey        string
+	DeviceSecretResolver DeviceSecretResolver
+	CORSAllowedOrigins   []string
 }
 
 type RouterOption func(*RouterOptions)
@@ -89,6 +92,20 @@ func WithHMACSecretKey(secretKey string) RouterOption {
 	}
 }
 
+// WithDeviceSecretResolver enables per-device HMAC secret resolution for authenticated devices.
+func WithDeviceSecretResolver(resolver DeviceSecretResolver) RouterOption {
+	return func(o *RouterOptions) {
+		o.DeviceSecretResolver = resolver
+	}
+}
+
+// WithCORSAllowedOrigins configures explicit CORS allowed origins.
+func WithCORSAllowedOrigins(origins []string) RouterOption {
+	return func(o *RouterOptions) {
+		o.CORSAllowedOrigins = origins
+	}
+}
+
 func SetupRouter(
 	logger *slog.Logger,
 	healthService port.HealthService,
@@ -106,7 +123,7 @@ func SetupRouter(
 	r.Use(StructuredLogger(logger))
 	r.Use(OopsRecoverer(logger))
 	r.Use(SecurityHeaders)
-	r.Use(CORS)
+	r.Use(CORSWithOrigins(options.CORSAllowedOrigins))
 	r.Use(RequireJSONContentType)
 	r.Use(middleware.Timeout(30 * time.Second))
 
@@ -128,9 +145,7 @@ func SetupRouter(
 		if options.TokenManager != nil {
 			api.Group(func(protected chi.Router) {
 				protected.Use(AuthMiddleware(options.TokenManager))
-				if options.HMACSecretKey != "" {
-					protected.Use(VerifyHMACSignature(options.HMACSecretKey))
-				}
+				protected.Use(VerifyHMACSignatureWithResolver(options.HMACSecretKey, options.DeviceSecretResolver))
 
 				if options.AccountService != nil {
 					accountHandler := NewAccountHandler(options.AccountService)
@@ -175,7 +190,6 @@ func SetupRouter(
 					syncHandler := NewSyncHandler(options.SyncService, logger)
 					protected.Route("/sync", func(sync chi.Router) {
 						sync.Use(SyncRateLimiter(syncLimiter))
-						sync.Get("/pull", syncHandler.PullChanges)
 						sync.Post("/pull", syncHandler.PullChanges)
 						sync.Post("/push", syncHandler.PushChanges)
 					})
@@ -198,25 +212,44 @@ func SetupRouter(
 					})
 				}
 			})
+		} else {
+			unavailable := func(w http.ResponseWriter, r *http.Request) {
+				WriteError(w, http.StatusServiceUnavailable, "service_unavailable", "Database service is currently unavailable")
+			}
+			if options.AuthService == nil {
+				api.HandleFunc("/auth/*", unavailable)
+			}
+			api.HandleFunc("/accounts", unavailable)
+			api.HandleFunc("/accounts/*", unavailable)
+			api.HandleFunc("/categories", unavailable)
+			api.HandleFunc("/categories/*", unavailable)
+			api.HandleFunc("/transactions", unavailable)
+			api.HandleFunc("/transactions/*", unavailable)
+			api.HandleFunc("/sync/*", unavailable)
+			api.HandleFunc("/currencies", unavailable)
+			api.HandleFunc("/rates/*", unavailable)
 		}
 	})
 
-	// OpenAPI 3.0 Specification & Swagger UI (Spec-First)
-	r.Get("/docs/openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
-		_, _ = w.Write(docs.OpenAPISpec)
-	})
+	// OpenAPI 3.0 Specification & Swagger UI (disabled in production)
+	if !strings.EqualFold(strings.TrimSpace(appEnv), "production") {
+		r.Get("/docs/openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
+			_, _ = w.Write(docs.OpenAPISpec)
+		})
 
-	serveSwaggerUI := func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte(swaggerUIHTML))
+		serveSwaggerUI := func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data:")
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte(swaggerUIHTML))
+		}
+
+		r.Get("/swagger", serveSwaggerUI)
+		r.Get("/swagger/", serveSwaggerUI)
+		r.Get("/swagger/*", serveSwaggerUI)
+		r.Get("/docs", serveSwaggerUI)
+		r.Get("/docs/", serveSwaggerUI)
 	}
-
-	r.Get("/swagger", serveSwaggerUI)
-	r.Get("/swagger/", serveSwaggerUI)
-	r.Get("/swagger/*", serveSwaggerUI)
-	r.Get("/docs", serveSwaggerUI)
-	r.Get("/docs/", serveSwaggerUI)
 
 	return r
 }

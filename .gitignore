@@ -28,8 +28,9 @@ server/dist/
 server/tmp/
 server/coverage.out
 server/coverage.html
-server/.exe
-server/.exe~
+*.exe
+server/*.exe
+server/*.exe~
 server/.dll
 server/.so
 server/*.dylib

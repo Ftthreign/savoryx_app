@@ -2,8 +2,13 @@ package http_test
 
 import (
 	"bytes"
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -12,6 +17,7 @@ import (
 
 	httpAdapter "github.com/ftthreign/savoryx_app/server/internal/adapter/handler/http"
 	"github.com/ftthreign/savoryx_app/server/internal/core/domain"
+	"github.com/ftthreign/savoryx_app/server/internal/testutil/mocks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -322,4 +328,183 @@ func TestCORS_SyncHeaders(t *testing.T) {
 	assert.Contains(t, rec.Header().Get("Access-Control-Allow-Headers"), "X-Signature")
 	assert.Contains(t, rec.Header().Get("Access-Control-Expose-Headers"), "X-Server-Time")
 	assert.Contains(t, rec.Header().Get("Access-Control-Expose-Headers"), "Retry-After")
+}
+
+type mockDeviceSecretResolver struct {
+	secrets map[domain.UUID]string
+	revoked map[domain.UUID]bool
+}
+
+func (m *mockDeviceSecretResolver) ResolveDeviceSecret(_ context.Context, deviceID domain.UUID) (string, error) {
+	if m.revoked[deviceID] {
+		return "", domain.ErrDeviceRevoked
+	}
+	s, ok := m.secrets[deviceID]
+	if !ok {
+		return "", domain.ErrUnauthorized
+	}
+	return s, nil
+}
+
+func TestVerifyHMACSignature_LegacyRejectedAndPerDeviceBound(t *testing.T) {
+	t.Parallel()
+
+	echoBodyHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+
+	t.Run("legacy HMAC signature without method and path is rejected", func(t *testing.T) {
+		t.Parallel()
+
+		const secret = "legacy-test-secret"
+		handler := httpAdapter.VerifyHMACSignature(secret)(echoBodyHandler)
+		payload := []byte(`{"amount":"50000"}`)
+		ts := time.Now().UTC().Format(time.RFC3339)
+
+		mac := hmac.New(sha256.New, []byte(secret))
+		_, _ = mac.Write([]byte(ts))
+		_, _ = mac.Write(payload)
+		legacySig := hex.EncodeToString(mac.Sum(nil))
+
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/transactions", bytes.NewReader(payload))
+		req.Header.Set("X-Timestamp", ts)
+		req.Header.Set("X-Signature", legacySig)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+
+		assert.Equal(t, http.StatusUnauthorized, rec.Code)
+		var env httpAdapter.ErrorEnvelope
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &env))
+		assert.Equal(t, "invalid_signature", env.Error.Code)
+	})
+
+	t.Run("per-device secret resolver enforces device-bound secret and rejects revoked devices", func(t *testing.T) {
+		t.Parallel()
+
+		deviceA := domain.NewUUIDv7()
+		deviceB := domain.NewUUIDv7()
+		deviceRevoked := domain.NewUUIDv7()
+
+		resolver := &mockDeviceSecretResolver{
+			secrets: map[domain.UUID]string{
+				deviceA: "secret-device-A",
+				deviceB: "secret-device-B",
+			},
+			revoked: map[domain.UUID]bool{
+				deviceRevoked: true,
+			},
+		}
+
+		handler := httpAdapter.VerifyHMACSignatureWithResolver("", resolver)(echoBodyHandler)
+		payload := []byte(`{"accounts":[]}`)
+		ts := time.Now().UTC().Format(time.RFC3339)
+
+		// Device A signing with Device A's secret succeeds
+		sigA := httpAdapter.ComputePipeHMACSignature("secret-device-A", ts, http.MethodPost, "/api/v1/sync/push", payload)
+		reqOK := httptest.NewRequest(http.MethodPost, "/api/v1/sync/push", bytes.NewReader(payload))
+		reqOK = reqOK.WithContext(httpAdapter.WithDeviceID(reqOK.Context(), deviceA))
+		reqOK.Header.Set("X-Device-ID", deviceA.String())
+		reqOK.Header.Set("X-Timestamp", ts)
+		reqOK.Header.Set("X-Signature", sigA)
+		recOK := httptest.NewRecorder()
+		handler.ServeHTTP(recOK, reqOK)
+		assert.Equal(t, http.StatusOK, recOK.Code)
+
+		// Device A signing with Device B's secret fails
+		sigB := httpAdapter.ComputePipeHMACSignature("secret-device-B", ts, http.MethodPost, "/api/v1/sync/push", payload)
+		reqMismatch := httptest.NewRequest(http.MethodPost, "/api/v1/sync/push", bytes.NewReader(payload))
+		reqMismatch = reqMismatch.WithContext(httpAdapter.WithDeviceID(reqMismatch.Context(), deviceA))
+		reqMismatch.Header.Set("X-Device-ID", deviceA.String())
+		reqMismatch.Header.Set("X-Timestamp", ts)
+		reqMismatch.Header.Set("X-Signature", sigB)
+		recMismatch := httptest.NewRecorder()
+		handler.ServeHTTP(recMismatch, reqMismatch)
+		assert.Equal(t, http.StatusUnauthorized, recMismatch.Code)
+
+		// Revoked device returns 401 device_revoked
+		reqRev := httptest.NewRequest(http.MethodPost, "/api/v1/sync/push", bytes.NewReader(payload))
+		reqRev = reqRev.WithContext(httpAdapter.WithDeviceID(reqRev.Context(), deviceRevoked))
+		reqRev.Header.Set("X-Device-ID", deviceRevoked.String())
+		reqRev.Header.Set("X-Timestamp", ts)
+		reqRev.Header.Set("X-Signature", sigA)
+		recRev := httptest.NewRecorder()
+		handler.ServeHTTP(recRev, reqRev)
+		assert.Equal(t, http.StatusUnauthorized, recRev.Code)
+		var envRev httpAdapter.ErrorEnvelope
+		require.NoError(t, json.Unmarshal(recRev.Body.Bytes(), &envRev))
+		assert.Equal(t, "device_revoked", envRev.Error.Code)
+	})
+}
+
+func TestHardeningBE3_BodyLimits_CORS_Swagger_And_503(t *testing.T) {
+	t.Parallel()
+
+	echoOK := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+
+	t.Run("VerifyHMACSignature rejects >64KB regular payload with 413 and allows 128KB on /sync/push", func(t *testing.T) {
+		t.Parallel()
+
+		const secret = "test-secret-413"
+		handler := httpAdapter.VerifyHMACSignature(secret)(echoOK)
+		ts := time.Now().UTC().Format(time.RFC3339)
+
+		// >64KB on regular route -> 413 payload_too_large
+		oversizedRegular := bytes.Repeat([]byte("a"), int(httpAdapter.MaxRequestBodyBytes)+10)
+		sigReg := httpAdapter.ComputePipeHMACSignature(secret, ts, http.MethodPost, "/api/v1/transactions", oversizedRegular)
+		reqReg := httptest.NewRequest(http.MethodPost, "/api/v1/transactions", bytes.NewReader(oversizedRegular))
+		reqReg.Header.Set("X-Timestamp", ts)
+		reqReg.Header.Set("X-Signature", sigReg)
+		recReg := httptest.NewRecorder()
+		handler.ServeHTTP(recReg, reqReg)
+		assert.Equal(t, http.StatusRequestEntityTooLarge, recReg.Code)
+
+		// 128KB on /api/v1/sync/push -> allowed (up to 512KB)
+		syncPayload := bytes.Repeat([]byte("b"), 128*1024)
+		sigPush := httpAdapter.ComputePipeHMACSignature(secret, ts, http.MethodPost, "/api/v1/sync/push", syncPayload)
+		reqPush := httptest.NewRequest(http.MethodPost, "/api/v1/sync/push", bytes.NewReader(syncPayload))
+		reqPush.Header.Set("X-Timestamp", ts)
+		reqPush.Header.Set("X-Signature", sigPush)
+		recPush := httptest.NewRecorder()
+		handler.ServeHTTP(recPush, reqPush)
+		assert.Equal(t, http.StatusOK, recPush.Code)
+	})
+
+	t.Run("CORSWithOrigins restricts Access-Control-Allow-Origin to allowlist", func(t *testing.T) {
+		t.Parallel()
+
+		handler := httpAdapter.CORSWithOrigins([]string{"https://app.savoryx.id"})(echoOK)
+
+		reqAllowed := httptest.NewRequest(http.MethodOptions, "/api/v1/ping", nil)
+		reqAllowed.Header.Set("Origin", "https://app.savoryx.id")
+		recAllowed := httptest.NewRecorder()
+		handler.ServeHTTP(recAllowed, reqAllowed)
+		assert.Equal(t, "https://app.savoryx.id", recAllowed.Header().Get("Access-Control-Allow-Origin"))
+
+		reqBlocked := httptest.NewRequest(http.MethodOptions, "/api/v1/ping", nil)
+		reqBlocked.Header.Set("Origin", "https://evil.example")
+		recBlocked := httptest.NewRecorder()
+		handler.ServeHTTP(recBlocked, reqBlocked)
+		assert.Empty(t, recBlocked.Header().Get("Access-Control-Allow-Origin"))
+	})
+
+	t.Run("Production router disables Swagger/OpenAPI and returns 503 when DB/TokenManager unavailable", func(t *testing.T) {
+		t.Parallel()
+
+		logger := slog.New(slog.NewJSONHandler(io.Discard, nil))
+		r := httpAdapter.SetupRouter(logger, &mocks.MockHealthService{Status: "degraded"}, "1.0.0", "production")
+
+		recSwagger := httptest.NewRecorder()
+		r.ServeHTTP(recSwagger, httptest.NewRequest(http.MethodGet, "/swagger", nil))
+		assert.Equal(t, http.StatusNotFound, recSwagger.Code)
+
+		recDocs := httptest.NewRecorder()
+		r.ServeHTTP(recDocs, httptest.NewRequest(http.MethodGet, "/docs/openapi.yaml", nil))
+		assert.Equal(t, http.StatusNotFound, recDocs.Code)
+
+		recDBDown := httptest.NewRecorder()
+		r.ServeHTTP(recDBDown, httptest.NewRequest(http.MethodGet, "/api/v1/accounts", nil))
+		assert.Equal(t, http.StatusServiceUnavailable, recDBDown.Code)
+	})
 }

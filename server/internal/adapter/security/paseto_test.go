@@ -160,3 +160,25 @@ func TestDeviceSecret_Utilities(t *testing.T) {
 	assert.False(t, VerifyDeviceSecret(secret2, hash1))
 	assert.False(t, VerifyDeviceSecret("wrong-secret", hash1))
 }
+
+func TestPasetoTokenManager_SealAndOpenDeviceSecret(t *testing.T) {
+	manager, err := NewPasetoTokenManager("")
+	require.NoError(t, err)
+
+	deviceA := domain.NewUUIDv7()
+	deviceB := domain.NewUUIDv7()
+	secret, err := manager.GenerateDeviceSecret()
+	require.NoError(t, err)
+
+	sealed, err := manager.SealDeviceSecret(secret, deviceA)
+	require.NoError(t, err)
+	assert.LessOrEqual(t, len(sealed), 255)
+
+	opened, err := manager.OpenDeviceSecret(sealed, deviceA)
+	require.NoError(t, err)
+	assert.Equal(t, secret, opened)
+
+	// Unsealing with a different device ID must fail AAD verification
+	_, err = manager.OpenDeviceSecret(sealed, deviceB)
+	assert.Error(t, err)
+}

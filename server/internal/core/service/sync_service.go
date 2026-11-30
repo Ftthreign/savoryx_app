@@ -91,7 +91,16 @@ func (s *syncService) runInTx(ctx context.Context, fn func(ctx context.Context) 
 	return fn(ctx)
 }
 
+const defaultSyncPullLimit = 500
+
 func (s *syncService) PullChanges(ctx context.Context, lastPulledAt time.Time) (*port.SyncPullResult, error) {
+	return s.PullChangesPaginated(ctx, lastPulledAt, defaultSyncPullLimit)
+}
+
+func (s *syncService) PullChangesPaginated(ctx context.Context, lastPulledAt time.Time, limit int) (*port.SyncPullResult, error) {
+	if limit <= 0 {
+		limit = defaultSyncPullLimit
+	}
 	since := time.Unix(0, 0).UTC()
 	if !lastPulledAt.IsZero() {
 		since = lastPulledAt.UTC()
@@ -128,6 +137,44 @@ func (s *syncService) PullChanges(ctx context.Context, lastPulledAt time.Time) (
 		transactions = make([]*domain.Transaction, 0)
 	}
 
+	hasMore := false
+	if len(accounts) > limit {
+		accounts = accounts[:limit]
+		hasMore = true
+	}
+	if len(categories) > limit {
+		categories = categories[:limit]
+		hasMore = true
+	}
+	if len(transactions) > limit {
+		transactions = transactions[:limit]
+		hasMore = true
+	}
+
+	var nextCursor *time.Time
+	if hasMore {
+		var maxTS time.Time
+		for _, a := range accounts {
+			if a.UpdatedAt.After(maxTS) {
+				maxTS = a.UpdatedAt
+			}
+		}
+		for _, c := range categories {
+			if c.UpdatedAt.After(maxTS) {
+				maxTS = c.UpdatedAt
+			}
+		}
+		for _, t := range transactions {
+			if t.UpdatedAt.After(maxTS) {
+				maxTS = t.UpdatedAt
+			}
+		}
+		if !maxTS.IsZero() {
+			cursor := maxTS.UTC().Truncate(time.Microsecond)
+			nextCursor = &cursor
+		}
+	}
+
 	if deviceID, ok := domain.SyncDeviceIDFromContext(ctx); ok {
 		totalRecords := len(accounts) + len(categories) + len(transactions)
 		if err := s.recordSyncAuditLog(ctx, deviceID, domain.SyncDirectionPull, totalRecords, since, pulledAt); err != nil {
@@ -140,6 +187,8 @@ func (s *syncService) PullChanges(ctx context.Context, lastPulledAt time.Time) (
 		Categories:   categories,
 		Transactions: transactions,
 		PulledAt:     pulledAt,
+		HasMore:      hasMore,
+		NextCursor:   nextCursor,
 	}, nil
 }
 
@@ -155,9 +204,6 @@ func (s *syncService) PushChanges(ctx context.Context, payload *port.SyncPushPay
 	}
 
 	accountsInBatch := make(map[domain.UUID]struct{}, len(payload.Accounts))
-	for _, acc := range payload.Accounts {
-		accountsInBatch[acc.ID] = struct{}{}
-	}
 
 	serverNow := time.Now().UTC()
 	clientTS := serverNow
@@ -178,11 +224,15 @@ func (s *syncService) PushChanges(ctx context.Context, payload *port.SyncPushPay
 
 		// 2. Upsert Accounts (Last-Write-Wins based on microsecond updated_at)
 		for _, acc := range payload.Accounts {
-			if err := s.accountRepo.UpsertSync(txCtx, acc); err != nil {
+			applied, err := s.accountRepo.UpsertSyncApplied(txCtx, acc)
+			if err != nil {
 				return svcSyncErr().
 					Code("ERR_SYNC_PUSH_ACCOUNT").
 					With("account_id", acc.ID.String()).
 					Wrapf(err, "failed to upsert account during sync push")
+			}
+			if applied {
+				accountsInBatch[acc.ID] = struct{}{}
 			}
 			if acc.DeletedAt == nil {
 				if _, err := s.accountRepo.GetByIDForUpdate(txCtx, acc.ID); err != nil && !errors.Is(err, domain.ErrAccountNotFound) {
@@ -228,7 +278,7 @@ func (s *syncService) applySyncedTransaction(
 	tx *domain.Transaction,
 	accountsInBatch map[domain.UUID]struct{},
 ) error {
-	existingTx, getErr := s.txRepo.GetByID(ctx, tx.ID)
+	existingTx, getErr := s.txRepo.GetByIDIncludingDeleted(ctx, tx.ID)
 	if getErr != nil && !errors.Is(getErr, domain.ErrTransactionNotFound) {
 		return svcSyncErr().
 			Code("ERR_SYNC_CHECK_TRANSACTION").
@@ -237,7 +287,7 @@ func (s *syncService) applySyncedTransaction(
 	}
 
 	isNewActive := existingTx == nil && tx.DeletedAt == nil
-	isNewlyTombstoned := existingTx != nil && tx.DeletedAt != nil
+	isNewlyTombstoned := existingTx != nil && existingTx.DeletedAt == nil && tx.DeletedAt != nil
 
 	if isNewActive {
 		_, sourceSnapshotInBatch := accountsInBatch[tx.AccountID]

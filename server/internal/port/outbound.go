@@ -23,6 +23,7 @@ type AccountRepository interface {
 	Delete(ctx context.Context, id domain.UUID) error
 	ListUpdatedAfter(ctx context.Context, since time.Time) ([]*domain.Account, error)
 	UpsertSync(ctx context.Context, acc *domain.Account) error
+	UpsertSyncApplied(ctx context.Context, acc *domain.Account) (bool, error)
 }
 
 type CategoryRepository interface {
@@ -40,6 +41,7 @@ type TransactionRepository interface {
 	Create(ctx context.Context, tx *domain.Transaction) error
 	Upsert(ctx context.Context, tx *domain.Transaction) error
 	GetByID(ctx context.Context, id domain.UUID) (*domain.Transaction, error)
+	GetByIDIncludingDeleted(ctx context.Context, id domain.UUID) (*domain.Transaction, error)
 	List(ctx context.Context, limit, offset int) ([]*domain.Transaction, error)
 	ListByAccount(ctx context.Context, accountID domain.UUID, limit, offset int) ([]*domain.Transaction, error)
 	Count(ctx context.Context) (int, error)

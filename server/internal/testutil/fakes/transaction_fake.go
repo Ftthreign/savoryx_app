@@ -10,13 +10,15 @@ import (
 )
 
 type InMemoryTransactionRepository struct {
-	mu           sync.RWMutex
-	transactions map[domain.UUID]*domain.Transaction
+	mu              sync.RWMutex
+	transactions    map[domain.UUID]*domain.Transaction
+	serverUpdatedAt map[domain.UUID]time.Time
 }
 
 func NewInMemoryTransactionRepository() *InMemoryTransactionRepository {
 	return &InMemoryTransactionRepository{
-		transactions: make(map[domain.UUID]*domain.Transaction),
+		transactions:    make(map[domain.UUID]*domain.Transaction),
+		serverUpdatedAt: make(map[domain.UUID]time.Time),
 	}
 }
 
@@ -30,6 +32,7 @@ func (r *InMemoryTransactionRepository) Create(ctx context.Context, tx *domain.T
 
 	clone := cloneTransaction(tx)
 	r.transactions[tx.ID] = clone
+	r.serverUpdatedAt[tx.ID] = time.Now().UTC()
 	return nil
 }
 
@@ -41,6 +44,7 @@ func (r *InMemoryTransactionRepository) Upsert(ctx context.Context, tx *domain.T
 	if !exists {
 		clone := cloneTransaction(tx)
 		r.transactions[tx.ID] = clone
+		r.serverUpdatedAt[tx.ID] = time.Now().UTC()
 		return nil
 	}
 
@@ -49,6 +53,7 @@ func (r *InMemoryTransactionRepository) Upsert(ctx context.Context, tx *domain.T
 		del := *tx.DeletedAt
 		existing.DeletedAt = &del
 		existing.UpdatedAt = tx.UpdatedAt
+		r.serverUpdatedAt[tx.ID] = time.Now().UTC()
 	}
 	return nil
 }
@@ -59,6 +64,17 @@ func (r *InMemoryTransactionRepository) GetByID(ctx context.Context, id domain.U
 
 	tx, exists := r.transactions[id]
 	if !exists || tx.DeletedAt != nil {
+		return nil, domain.ErrTransactionNotFound
+	}
+	return cloneTransaction(tx), nil
+}
+
+func (r *InMemoryTransactionRepository) GetByIDIncludingDeleted(ctx context.Context, id domain.UUID) (*domain.Transaction, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	tx, exists := r.transactions[id]
+	if !exists {
 		return nil, domain.ErrTransactionNotFound
 	}
 	return cloneTransaction(tx), nil
@@ -123,8 +139,12 @@ func (r *InMemoryTransactionRepository) ListUpdatedAfter(ctx context.Context, si
 	defer r.mu.RUnlock()
 
 	var result []*domain.Transaction
-	for _, tx := range r.transactions {
-		if tx.UpdatedAt.After(since) {
+	for id, tx := range r.transactions {
+		ts, ok := r.serverUpdatedAt[id]
+		if !ok {
+			ts = tx.UpdatedAt
+		}
+		if ts.After(since) {
 			result = append(result, cloneTransaction(tx))
 		}
 	}
@@ -143,6 +163,7 @@ func (r *InMemoryTransactionRepository) Delete(ctx context.Context, id domain.UU
 	now := time.Now().UTC()
 	existing.DeletedAt = &now
 	existing.UpdatedAt = now
+	r.serverUpdatedAt[id] = now
 	return nil
 }
 

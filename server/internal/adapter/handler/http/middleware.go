@@ -50,20 +50,46 @@ func StructuredLogger(logger *slog.Logger) func(next http.Handler) http.Handler 
 }
 
 func CORS(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Accept, Authorization, Content-Type, X-Request-ID, X-Device-ID, X-Timestamp, X-Signature")
-		w.Header().Set("Access-Control-Expose-Headers", "X-Server-Time, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After")
-		w.Header().Set("Access-Control-Max-Age", "300")
+	return CORSWithOrigins(nil)(next)
+}
 
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
-			return
+func CORSWithOrigins(allowedOrigins []string) func(next http.Handler) http.Handler {
+	allowAll := len(allowedOrigins) == 0
+	originSet := make(map[string]struct{}, len(allowedOrigins))
+	for _, origin := range allowedOrigins {
+		trimmed := strings.TrimSpace(origin)
+		if trimmed == "*" {
+			allowAll = true
+			break
 		}
+		if trimmed != "" {
+			originSet[trimmed] = struct{}{}
+		}
+	}
 
-		next.ServeHTTP(w, r)
-	})
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if allowAll {
+				w.Header().Set("Access-Control-Allow-Origin", "*")
+			} else if reqOrigin := strings.TrimSpace(r.Header.Get("Origin")); reqOrigin != "" {
+				if _, ok := originSet[reqOrigin]; ok {
+					w.Header().Set("Access-Control-Allow-Origin", reqOrigin)
+					w.Header().Add("Vary", "Origin")
+				}
+			}
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Accept, Authorization, Content-Type, X-Request-ID, X-Device-ID, X-Timestamp, X-Signature")
+			w.Header().Set("Access-Control-Expose-Headers", "X-Server-Time, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After")
+			w.Header().Set("Access-Control-Max-Age", "300")
+
+			if r.Method == http.MethodOptions {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 func OopsRecoverer(logger *slog.Logger) func(next http.Handler) http.Handler {
@@ -226,11 +252,9 @@ func ComputePipeHMACSignature(secret, timestamp, method, path string, body []byt
 	return computeCanonicalHMACSignature(secret, timestamp, method, path, "|", body)
 }
 
-func computeLegacyHMACSignature(secret, timestamp string, body []byte) string {
-	mac := hmac.New(sha256.New, []byte(secret))
-	_, _ = mac.Write([]byte(timestamp))
-	_, _ = mac.Write(body)
-	return hex.EncodeToString(mac.Sum(nil))
+// DeviceSecretResolver resolves the per-device HMAC signing secret for an authenticated device.
+type DeviceSecretResolver interface {
+	ResolveDeviceSecret(ctx context.Context, deviceID domain.UUID) (string, error)
 }
 
 func parseSignatureTimestamp(raw string) (time.Time, error) {
@@ -251,6 +275,10 @@ func RequireValidHMACSignature(secretKey string) func(next http.Handler) http.Ha
 }
 
 func VerifyHMACSignature(secretKey string) func(next http.Handler) http.Handler {
+	return VerifyHMACSignatureWithResolver(secretKey, nil)
+}
+
+func VerifyHMACSignatureWithResolver(fallbackSecret string, resolver DeviceSecretResolver) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			switch r.Method {
@@ -258,6 +286,25 @@ func VerifyHMACSignature(secretKey string) func(next http.Handler) http.Handler 
 			default:
 				next.ServeHTTP(w, r)
 				return
+			}
+
+			secretKey := fallbackSecret
+			if resolver != nil {
+				authDeviceID, ctxErr := DeviceIDFromContext(r.Context())
+				if ctxErr != nil || authDeviceID.IsZero() {
+					WriteError(w, http.StatusUnauthorized, "unauthorized", "Missing authenticated device context")
+					return
+				}
+				resolvedSecret, resolveErr := resolver.ResolveDeviceSecret(r.Context(), authDeviceID)
+				if resolveErr != nil {
+					if errors.Is(resolveErr, domain.ErrDeviceRevoked) {
+						WriteError(w, http.StatusUnauthorized, "device_revoked", "Device authorization has been revoked")
+						return
+					}
+					WriteError(w, http.StatusUnauthorized, "unauthorized", "Unable to resolve device signing secret")
+					return
+				}
+				secretKey = resolvedSecret
 			}
 
 			if strings.TrimSpace(secretKey) == "" {
@@ -303,12 +350,19 @@ func VerifyHMACSignature(secretKey string) func(next http.Handler) http.Handler 
 
 			var bodyBytes []byte
 			if r.Body != nil {
-				const maxBody = 1 << 20 // 1 MB
+				maxBody := MaxRequestBodyBytes
+				if r.URL.Path == "/api/v1/sync/push" {
+					maxBody = MaxSyncPushBodyBytes
+				}
 				var readErr error
-				bodyBytes, readErr = io.ReadAll(io.LimitReader(r.Body, maxBody))
+				bodyBytes, readErr = io.ReadAll(io.LimitReader(r.Body, maxBody+1))
 				_ = r.Body.Close()
 				if readErr != nil {
 					WriteError(w, http.StatusBadRequest, "invalid_body", "Failed to read request body")
+					return
+				}
+				if int64(len(bodyBytes)) > maxBody {
+					WriteError(w, http.StatusRequestEntityTooLarge, "payload_too_large", "Request payload exceeds maximum allowed size")
 					return
 				}
 				r.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
@@ -317,12 +371,10 @@ func VerifyHMACSignature(secretKey string) func(next http.Handler) http.Handler 
 			providedSig := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(sigHeader, "sha256=")))
 			expectedNewline := ComputeHMACSignature(secretKey, tsHeader, r.Method, r.URL.Path, bodyBytes)
 			expectedPipe := ComputePipeHMACSignature(secretKey, tsHeader, r.Method, r.URL.Path, bodyBytes)
-			expectedLegacy := computeLegacyHMACSignature(secretKey, tsHeader, bodyBytes)
 
 			newlineMatch := subtle.ConstantTimeCompare([]byte(providedSig), []byte(expectedNewline)) == 1
 			pipeMatch := subtle.ConstantTimeCompare([]byte(providedSig), []byte(expectedPipe)) == 1
-			legacyMatch := subtle.ConstantTimeCompare([]byte(providedSig), []byte(expectedLegacy)) == 1
-			if !newlineMatch && !pipeMatch && !legacyMatch {
+			if !newlineMatch && !pipeMatch {
 				WriteError(w, http.StatusUnauthorized, "invalid_signature", "Invalid HMAC-SHA256 digital signature")
 				return
 			}

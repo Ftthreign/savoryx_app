@@ -32,7 +32,8 @@ WHERE deleted_at IS NULL;
 -- name: UpdateAccountBalance :one
 UPDATE accounts
 SET balance = $2,
-    updated_at = CURRENT_TIMESTAMP
+    updated_at = CURRENT_TIMESTAMP,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING id, name, type, currency, balance, created_at, updated_at, deleted_at;
 
@@ -40,21 +41,23 @@ RETURNING id, name, type, currency, balance, created_at, updated_at, deleted_at;
 UPDATE accounts
 SET name = $2,
     type = $3,
-    updated_at = CURRENT_TIMESTAMP
+    updated_at = CURRENT_TIMESTAMP,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING id, name, type, currency, balance, created_at, updated_at, deleted_at;
 
 -- name: SoftDeleteAccount :exec
 UPDATE accounts
 SET deleted_at = CURRENT_TIMESTAMP,
-    updated_at = CURRENT_TIMESTAMP
+    updated_at = CURRENT_TIMESTAMP,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: ListAccountsUpdatedAfter :many
 SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at
 FROM accounts
-WHERE updated_at > $1
-ORDER BY updated_at ASC;
+WHERE server_updated_at > $1
+ORDER BY server_updated_at ASC, id ASC;
 
 -- name: UpsertAccountSync :one
 INSERT INTO accounts (
@@ -68,6 +71,7 @@ ON CONFLICT (id) DO UPDATE SET
     currency = EXCLUDED.currency,
     balance = EXCLUDED.balance,
     updated_at = EXCLUDED.updated_at,
-    deleted_at = EXCLUDED.deleted_at
+    deleted_at = EXCLUDED.deleted_at,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE accounts.updated_at < EXCLUDED.updated_at
 RETURNING id, name, type, currency, balance, created_at, updated_at, deleted_at;
