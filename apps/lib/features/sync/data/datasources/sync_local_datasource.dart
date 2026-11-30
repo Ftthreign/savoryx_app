@@ -95,6 +95,37 @@ class SyncLocalDataSource {
         }
       }
 
+      // Bulk prefetch existing records once to eliminate N+1 per-row SELECT queries.
+      final categoryIds = delta.categories.map((c) => c.id).toSet();
+      final existingCategories = categoryIds.isEmpty
+          ? const <String, LocalCategory>{}
+          : <String, LocalCategory>{
+              for (final row in await (_database.select(_database.localCategories)
+                    ..where((t) => t.id.isIn(categoryIds)))
+                  .get())
+                row.id: row,
+            };
+
+      final accountIds = delta.accounts.map((a) => a.id).toSet();
+      final existingAccounts = accountIds.isEmpty
+          ? const <String, LocalAccount>{}
+          : <String, LocalAccount>{
+              for (final row in await (_database.select(_database.localAccounts)
+                    ..where((t) => t.id.isIn(accountIds)))
+                  .get())
+                row.id: row,
+            };
+
+      final txIds = delta.transactions.map((t) => t.id).toSet();
+      final existingTransactions = txIds.isEmpty
+          ? const <String, LocalTransaction>{}
+          : <String, LocalTransaction>{
+              for (final row in await (_database.select(_database.localTransactions)
+                    ..where((t) => t.id.isIn(txIds)))
+                  .get())
+                row.id: row,
+            };
+
       var accountsUpserted = 0;
       var categoriesUpserted = 0;
       var transactionsInserted = 0;
@@ -102,21 +133,33 @@ class SyncLocalDataSource {
 
       // 1. Categories (Last-Write-Wins based on microsecond comparison)
       for (final remoteCat in delta.categories) {
-        if (await _mergeCategory(remoteCat, pendingCategories)) {
+        if (await _mergeCategory(
+          remoteCat,
+          existingCategories[remoteCat.id],
+          pendingCategories,
+        )) {
           categoriesUpserted++;
         }
       }
 
       // 2. Accounts (Last-Write-Wins based on microsecond comparison)
       for (final remoteAcc in delta.accounts) {
-        if (await _mergeAccount(remoteAcc, pendingAccounts)) {
+        if (await _mergeAccount(
+          remoteAcc,
+          existingAccounts[remoteAcc.id],
+          pendingAccounts,
+        )) {
           accountsUpserted++;
         }
       }
 
       // 3. Transactions (Append-Only Ledger + Tombstone soft-delete propagation)
       for (final remoteTx in delta.transactions) {
-        final outcome = await _mergeTransaction(remoteTx, pendingTransactions);
+        final outcome = await _mergeTransaction(
+          remoteTx,
+          existingTransactions[remoteTx.id],
+          pendingTransactions,
+        );
         if (outcome == _TxMergeOutcome.inserted) {
           transactionsInserted++;
         } else if (outcome == _TxMergeOutcome.tombstoned) {
@@ -135,12 +178,9 @@ class SyncLocalDataSource {
 
   Future<bool> _mergeCategory(
     SyncRemoteCategoryModel remote,
+    LocalCategory? local,
     Set<String> pendingCategories,
   ) async {
-    final local = await (_database.select(_database.localCategories)
-          ..where((t) => t.id.equals(remote.id)))
-        .getSingleOrNull();
-
     if (local == null) {
       await _database.into(_database.localCategories).insert(
             LocalCategoriesCompanion.insert(
@@ -186,12 +226,9 @@ class SyncLocalDataSource {
 
   Future<bool> _mergeAccount(
     SyncRemoteAccountModel remote,
+    LocalAccount? local,
     Set<String> pendingAccounts,
   ) async {
-    final local = await (_database.select(_database.localAccounts)
-          ..where((t) => t.id.equals(remote.id)))
-        .getSingleOrNull();
-
     if (local == null) {
       await _database.into(_database.localAccounts).insert(
             LocalAccountsCompanion.insert(
@@ -237,17 +274,15 @@ class SyncLocalDataSource {
 
   Future<_TxMergeOutcome> _mergeTransaction(
     SyncRemoteTransactionModel remote,
+    LocalTransaction? local,
     Set<String> pendingTransactions,
   ) async {
-    final local = await (_database.select(_database.localTransactions)
-          ..where((t) => t.id.equals(remote.id)))
-        .getSingleOrNull();
-
     if (local == null) {
       await _database.into(_database.localTransactions).insert(
             LocalTransactionsCompanion.insert(
               id: remote.id,
               accountId: remote.accountId,
+              destinationAccountId: Value(remote.destinationAccountId),
               categoryId: Value(remote.categoryId),
               amount: remote.amountMinor,
               currency: Value(remote.currency),
@@ -256,6 +291,7 @@ class SyncLocalDataSource {
               type: remote.type,
               transactionTime: remote.transactionDate,
               note: Value(remote.note),
+              isTalangan: Value(remote.isTalangan),
               createdAt: remote.createdAt,
               updatedAt: remote.updatedAt,
               deletedAt: Value(remote.deletedAt),

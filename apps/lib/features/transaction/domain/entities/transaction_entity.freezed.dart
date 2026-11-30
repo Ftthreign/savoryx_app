@@ -23,6 +23,7 @@ mixin _$TransactionEntity {
   int get amount => throw _privateConstructorUsedError;
   TransactionType get type => throw _privateConstructorUsedError;
   String get note => throw _privateConstructorUsedError;
+  bool get isTalangan => throw _privateConstructorUsedError;
   String get currency => throw _privateConstructorUsedError;
   BigInt? get exchangeRateToBase => throw _privateConstructorUsedError;
   BigInt? get baseAmount => throw _privateConstructorUsedError;
@@ -51,6 +52,7 @@ abstract class $TransactionEntityCopyWith<$Res> {
       int amount,
       TransactionType type,
       String note,
+      bool isTalangan,
       String currency,
       BigInt? exchangeRateToBase,
       BigInt? baseAmount,
@@ -81,6 +83,7 @@ class _$TransactionEntityCopyWithImpl<$Res, $Val extends TransactionEntity>
     Object? amount = null,
     Object? type = null,
     Object? note = null,
+    Object? isTalangan = null,
     Object? currency = null,
     Object? exchangeRateToBase = freezed,
     Object? baseAmount = freezed,
@@ -119,6 +122,10 @@ class _$TransactionEntityCopyWithImpl<$Res, $Val extends TransactionEntity>
           ? _value.note
           : note // ignore: cast_nullable_to_non_nullable
               as String,
+      isTalangan: null == isTalangan
+          ? _value.isTalangan
+          : isTalangan // ignore: cast_nullable_to_non_nullable
+              as bool,
       currency: null == currency
           ? _value.currency
           : currency // ignore: cast_nullable_to_non_nullable
@@ -171,6 +178,7 @@ abstract class _$$TransactionEntityImplCopyWith<$Res>
       int amount,
       TransactionType type,
       String note,
+      bool isTalangan,
       String currency,
       BigInt? exchangeRateToBase,
       BigInt? baseAmount,
@@ -199,6 +207,7 @@ class __$$TransactionEntityImplCopyWithImpl<$Res>
     Object? amount = null,
     Object? type = null,
     Object? note = null,
+    Object? isTalangan = null,
     Object? currency = null,
     Object? exchangeRateToBase = freezed,
     Object? baseAmount = freezed,
@@ -237,6 +246,10 @@ class __$$TransactionEntityImplCopyWithImpl<$Res>
           ? _value.note
           : note // ignore: cast_nullable_to_non_nullable
               as String,
+      isTalangan: null == isTalangan
+          ? _value.isTalangan
+          : isTalangan // ignore: cast_nullable_to_non_nullable
+              as bool,
       currency: null == currency
           ? _value.currency
           : currency // ignore: cast_nullable_to_non_nullable
@@ -284,6 +297,7 @@ class _$TransactionEntityImpl extends _TransactionEntity {
       required this.amount,
       required this.type,
       this.note = '',
+      this.isTalangan = false,
       this.currency = 'IDR',
       this.exchangeRateToBase,
       this.baseAmount,
@@ -311,6 +325,9 @@ class _$TransactionEntityImpl extends _TransactionEntity {
   final String note;
   @override
   @JsonKey()
+  final bool isTalangan;
+  @override
+  @JsonKey()
   final String currency;
   @override
   final BigInt? exchangeRateToBase;
@@ -330,7 +347,7 @@ class _$TransactionEntityImpl extends _TransactionEntity {
 
   @override
   String toString() {
-    return 'TransactionEntity(id: $id, accountId: $accountId, destinationAccountId: $destinationAccountId, categoryId: $categoryId, amount: $amount, type: $type, note: $note, currency: $currency, exchangeRateToBase: $exchangeRateToBase, baseAmount: $baseAmount, transactionDate: $transactionDate, isSynced: $isSynced, createdAt: $createdAt, updatedAt: $updatedAt, deletedAt: $deletedAt)';
+    return 'TransactionEntity(id: $id, accountId: $accountId, destinationAccountId: $destinationAccountId, categoryId: $categoryId, amount: $amount, type: $type, note: $note, isTalangan: $isTalangan, currency: $currency, exchangeRateToBase: $exchangeRateToBase, baseAmount: $baseAmount, transactionDate: $transactionDate, isSynced: $isSynced, createdAt: $createdAt, updatedAt: $updatedAt, deletedAt: $deletedAt)';
   }
 
   @override
@@ -348,6 +365,8 @@ class _$TransactionEntityImpl extends _TransactionEntity {
             (identical(other.amount, amount) || other.amount == amount) &&
             (identical(other.type, type) || other.type == type) &&
             (identical(other.note, note) || other.note == note) &&
+            (identical(other.isTalangan, isTalangan) ||
+                other.isTalangan == isTalangan) &&
             (identical(other.currency, currency) ||
                 other.currency == currency) &&
             (identical(other.exchangeRateToBase, exchangeRateToBase) ||
@@ -376,6 +395,7 @@ class _$TransactionEntityImpl extends _TransactionEntity {
       amount,
       type,
       note,
+      isTalangan,
       currency,
       exchangeRateToBase,
       baseAmount,
@@ -402,6 +422,7 @@ abstract class _TransactionEntity extends TransactionEntity {
       required final int amount,
       required final TransactionType type,
       final String note,
+      final bool isTalangan,
       final String currency,
       final BigInt? exchangeRateToBase,
       final BigInt? baseAmount,
@@ -426,6 +447,8 @@ abstract class _TransactionEntity extends TransactionEntity {
   TransactionType get type;
   @override
   String get note;
+  @override
+  bool get isTalangan;
   @override
   String get currency;
   @override

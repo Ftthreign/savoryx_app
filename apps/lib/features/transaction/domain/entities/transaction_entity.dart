@@ -55,6 +55,7 @@ class TransactionEntity with _$TransactionEntity {
     required int amount,
     required TransactionType type,
     @Default('') String note,
+    @Default(false) bool isTalangan,
     @Default('IDR') String currency,
     BigInt? exchangeRateToBase,
     BigInt? baseAmount,

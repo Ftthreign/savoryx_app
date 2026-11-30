@@ -16,13 +16,15 @@ void main() {
       type: 'EXPENSE',
       transactionTime: DateTime(2026, 11, 4, 10, 30),
       note: 'Ngopi pagi di Starbucks Senopati #coffee',
+      isTalangan: false,
       createdAt: DateTime(2026, 11, 4, 10, 30),
       updatedAt: DateTime(2026, 11, 4, 10, 30),
       deletedAt: null,
       isSynced: false,
     );
 
-    testWidgets('renders transaction note, account name, and formatted amount', (tester) async {
+    testWidgets('renders transaction note, account name, and formatted amount',
+        (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -46,7 +48,9 @@ void main() {
       expect(find.textContaining('3.500.000'), findsOneWidget);
     });
 
-    testWidgets('dual-currency transaction displays both foreign amount and base conversion', (tester) async {
+    testWidgets(
+        'dual-currency transaction displays both foreign amount and base conversion',
+        (tester) async {
       final foreignTx = sampleTx.copyWith(
         currency: 'USD',
         amount: BigInt.from(1500), // $15.00
@@ -70,7 +74,8 @@ void main() {
       expect(find.textContaining('24.376.125'), findsOneWidget);
     });
 
-    testWidgets('onTap callback is triggered when tile is tapped', (tester) async {
+    testWidgets('onTap callback is triggered when tile is tapped',
+        (tester) async {
       var tapped = false;
 
       await tester.pumpWidget(

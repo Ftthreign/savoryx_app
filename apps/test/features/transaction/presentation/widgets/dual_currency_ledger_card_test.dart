@@ -19,7 +19,8 @@ void main() {
   }
 
   group('DualCurrencyLedgerCard Widget Tests (Task #34)', () {
-    testWidgets('renders single-currency IDR transaction cleanly without conversion badge',
+    testWidgets(
+        'renders single-currency IDR transaction cleanly without conversion badge',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         buildCard(
@@ -45,7 +46,8 @@ void main() {
       expect(find.text('-Rp 38.000'), findsOneWidget);
 
       // No secondary foreign conversion or locked rate badge for IDR
-      expect(find.byKey(const Key('ledger_secondary_base_amount')), findsNothing);
+      expect(
+          find.byKey(const Key('ledger_secondary_base_amount')), findsNothing);
       expect(find.textContaining('@ Rp'), findsNothing);
       expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
     });
@@ -80,7 +82,8 @@ void main() {
       expect(find.text('-\$15 USD'), findsOneWidget);
 
       // Secondary Base Converted Amount
-      expect(find.byKey(const Key('ledger_secondary_base_amount')), findsOneWidget);
+      expect(find.byKey(const Key('ledger_secondary_base_amount')),
+          findsOneWidget);
       expect(find.text('≈ Rp 243.750'), findsOneWidget);
 
       // Locked exchange rate badge
@@ -88,7 +91,8 @@ void main() {
       expect(find.text('@ Rp 16.250 / USD'), findsOneWidget);
     });
 
-    testWidgets('renders dual-currency income with sage green color and plus sign',
+    testWidgets(
+        'renders dual-currency income with sage green color and plus sign',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         buildCard(
@@ -110,7 +114,8 @@ void main() {
       expect(find.text('≈ Rp 4.062.500'), findsOneWidget);
     });
 
-    testWidgets('respects privacy masking by censoring primary and secondary amounts',
+    testWidgets(
+        'respects privacy masking by censoring primary and secondary amounts',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         buildCard(
@@ -150,6 +155,7 @@ void main() {
         type: 'EXPENSE',
         transactionTime: now,
         note: 'Apple Store Marina Bay',
+        isTalangan: false,
         createdAt: now,
         updatedAt: now,
         isSynced: false,

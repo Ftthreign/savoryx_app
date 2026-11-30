@@ -464,6 +464,7 @@ class SyncRemoteTransactionModel {
   const SyncRemoteTransactionModel({
     required this.id,
     required this.accountId,
+    this.destinationAccountId,
     this.categoryId,
     required this.type,
     required this.amountMinor,
@@ -471,6 +472,7 @@ class SyncRemoteTransactionModel {
     required this.exchangeRateToBase,
     required this.baseAmountMinor,
     this.note,
+    this.isTalangan = false,
     required this.transactionDate,
     required this.createdAt,
     required this.updatedAt,
@@ -479,6 +481,7 @@ class SyncRemoteTransactionModel {
 
   final String id;
   final String accountId;
+  final String? destinationAccountId;
   final String? categoryId;
   final String type;
   final BigInt amountMinor;
@@ -486,6 +489,7 @@ class SyncRemoteTransactionModel {
   final BigInt exchangeRateToBase;
   final BigInt baseAmountMinor;
   final String? note;
+  final bool isTalangan;
   final DateTime transactionDate;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -513,6 +517,7 @@ class SyncRemoteTransactionModel {
     return SyncRemoteTransactionModel(
       id: json['id'] as String,
       accountId: json['account_id'] as String,
+      destinationAccountId: json['destination_account_id'] as String?,
       categoryId: json['category_id'] as String?,
       type: json['type'] as String,
       amountMinor: amountMinor,
@@ -520,6 +525,7 @@ class SyncRemoteTransactionModel {
       exchangeRateToBase: rateScaled,
       baseAmountMinor: baseAmountMinor,
       note: json['note'] as String?,
+      isTalangan: json['is_talangan'] as bool? ?? false,
       transactionDate: _parseRequiredUtcTimestamp(
         json['transaction_date'],
         'transaction_date',
