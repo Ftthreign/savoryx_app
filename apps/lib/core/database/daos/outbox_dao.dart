@@ -50,11 +50,15 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> with _$OutboxDaoMixin {
         return;
       }
 
-      // Preserve CREATE when an unsent newly-created entity is updated before first push.
+      // Preserve CREATE when an unsent newly-created entity is updated before first push,
+      // and keep the original CREATE timestamp so parent entities stay ahead of child rows in FIFO.
       final coalescedOperation = existing.operation == OutboxOperation.create &&
               incomingOp == OutboxOperation.update
           ? OutboxOperation.create
           : incomingOp;
+      final preservedCreatedAt = coalescedOperation == OutboxOperation.create
+          ? existing.createdAt
+          : entry.createdAt.value;
 
       await (update(localOutboxMutations)
             ..where((t) => t.id.equals(existing.id)))
@@ -62,7 +66,7 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> with _$OutboxDaoMixin {
         LocalOutboxMutationsCompanion(
           operation: Value(coalescedOperation),
           payloadJson: entry.payloadJson,
-          createdAt: entry.createdAt,
+          createdAt: Value(preservedCreatedAt),
           retryCount: const Value(0),
           lastError: const Value(null),
         ),
@@ -132,12 +136,14 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> with _$OutboxDaoMixin {
     final payload = jsonEncode(<String, Object?>{
       'id': transactionRecord.id,
       'account_id': transactionRecord.accountId,
+      'destination_account_id': transactionRecord.destinationAccountId,
       'category_id': transactionRecord.categoryId,
       'type': transactionRecord.type,
       'amount_minor': transactionRecord.amount.toString(),
       'currency': transactionRecord.currency,
       'exchange_rate_to_base': transactionRecord.exchangeRateToBase.toString(),
       'base_amount_minor': transactionRecord.baseAmount.toString(),
+      'is_talangan': transactionRecord.isTalangan,
       'transaction_date':
           transactionRecord.transactionTime.toUtc().toIso8601String(),
       'note': transactionRecord.note,

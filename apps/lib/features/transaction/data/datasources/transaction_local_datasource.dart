@@ -28,10 +28,15 @@ class TransactionLocalDataSourceImpl
     final delta = transaction.type == TransactionType.income
         ? BigInt.from(transaction.amount)
         : -BigInt.from(transaction.amount);
+    final BigInt? destDelta = transaction.type == TransactionType.transfer &&
+            transaction.destinationAccountId != null
+        ? BigInt.from(transaction.amount)
+        : null;
 
     final companion = LocalTransactionsCompanion(
       id: Value(transaction.id),
       accountId: Value(transaction.accountId),
+      destinationAccountId: Value(transaction.destinationAccountId),
       categoryId: Value(transaction.categoryId),
       amount: Value(BigInt.from(transaction.amount)),
       currency: Value(transaction.currency),
@@ -40,6 +45,7 @@ class TransactionLocalDataSourceImpl
       type: Value(transaction.type.toDbString()),
       transactionTime: Value(transaction.transactionDate),
       note: Value(transaction.note.isEmpty ? null : transaction.note),
+      isTalangan: Value(transaction.isTalangan),
       createdAt: Value(transaction.createdAt),
       updatedAt: Value(transaction.updatedAt),
       deletedAt: Value(transaction.deletedAt),
@@ -50,6 +56,8 @@ class TransactionLocalDataSourceImpl
       transactionCompanion: companion,
       accountId: transaction.accountId,
       balanceDelta: delta,
+      destinationAccountId: transaction.destinationAccountId,
+      destinationBalanceDelta: destDelta,
     );
   }
 
@@ -69,11 +77,17 @@ class TransactionLocalDataSourceImpl
 
     final reversalDelta =
         existing.type == 'INCOME' ? -existing.amount : existing.amount;
+    final BigInt? destReversalDelta = existing.type == 'TRANSFER' &&
+            existing.destinationAccountId != null
+        ? -existing.amount
+        : null;
 
     await _db.transactionDao.softDeleteTransactionWithBalanceReversal(
       transactionId: id,
       accountId: existing.accountId,
       balanceReversalDelta: reversalDelta,
+      destinationAccountId: existing.destinationAccountId,
+      destinationReversalDelta: destReversalDelta,
     );
   }
 
@@ -103,11 +117,13 @@ class TransactionLocalDataSourceImpl
     return TransactionEntity(
       id: tx.id,
       accountId: tx.accountId,
+      destinationAccountId: tx.destinationAccountId,
       categoryId: tx.categoryId,
       amount:
           tx.amount.isValidInt ? tx.amount.toInt() : tx.amount.abs().toInt(),
       type: TransactionType.fromString(tx.type),
       note: tx.note ?? '',
+      isTalangan: tx.isTalangan,
       currency: tx.currency,
       exchangeRateToBase: tx.exchangeRateToBase,
       baseAmount: tx.baseAmount,

@@ -18,8 +18,7 @@ class SettingsTab extends StatelessWidget {
     return BlocBuilder<ThemeCubit, ThemeState>(
       builder: (context, state) {
         final themeCubit = context.read<ThemeCubit>();
-        final themeState =
-            state is ThemeLoaded ? state : const ThemeLoaded();
+        final themeState = state is ThemeLoaded ? state : const ThemeLoaded();
 
         return SafeArea(
           bottom: false,
@@ -66,7 +65,7 @@ class SettingsTab extends StatelessWidget {
                               mode.displayName,
                               style: ClayTypography.labelSm(
                                 color: isSelected
-                                    ? Colors.white
+                                    ? Theme.of(context).colorScheme.onPrimary
                                     : Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
@@ -110,9 +109,8 @@ class SettingsTab extends StatelessWidget {
                                 Text(
                                   font.displayName,
                                   style: ClayTypography.bodyLg(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface,
+                                    color:
+                                        Theme.of(context).colorScheme.onSurface,
                                   ),
                                 ),
                                 Text(

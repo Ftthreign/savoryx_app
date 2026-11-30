@@ -5,6 +5,8 @@ import 'package:savoryx/core/typography/font_manager.dart';
 import 'package:savoryx/features/account/domain/entities/account_entity.dart';
 import 'package:savoryx/features/account/domain/repositories/account_repository.dart';
 import 'package:savoryx/features/account/domain/usecases/watch_accounts_usecase.dart';
+import 'package:savoryx/features/category/domain/entities/category_entity.dart';
+import 'package:savoryx/features/category/domain/repositories/category_repository.dart';
 import 'package:savoryx/features/navigation/domain/usecases/calculate_safe_to_spend_usecase.dart';
 import 'package:savoryx/features/navigation/domain/usecases/stash_impulse_fund_usecase.dart';
 import 'package:savoryx/features/navigation/presentation/bloc/overview_bloc.dart';
@@ -83,6 +85,38 @@ class _FakeAccountRepo implements AccountRepository {
   void dispose() => _controller.close();
 }
 
+class _FakeCategoryRepo implements CategoryRepository {
+  final List<CategoryEntity> _items = [];
+
+  @override
+  Future<List<CategoryEntity>> getActiveCategories() async =>
+      List.unmodifiable(_items);
+
+  @override
+  Stream<List<CategoryEntity>> watchActiveCategories() =>
+      const Stream.empty();
+
+  @override
+  Stream<List<CategoryEntity>> watchCategoriesByBudget({required bool isWants}) =>
+      const Stream.empty();
+
+  @override
+  Future<CategoryEntity?> getCategoryById(String id) async => _items
+      .cast<CategoryEntity?>()
+      .firstWhere((c) => c?.id == id, orElse: () => null);
+
+  @override
+  Future<void> createCategory(CategoryEntity category) async {
+    _items.add(category);
+  }
+
+  @override
+  Future<void> updateCategory(CategoryEntity category) async {}
+
+  @override
+  Future<void> deleteCategory(String id) async {}
+}
+
 class _FakeTransactionRepo implements TransactionRepository {
   final _controller = StreamController<List<TransactionEntity>>.broadcast();
   final List<TransactionEntity> _items = [];
@@ -133,7 +167,6 @@ class _FakeTransactionRepo implements TransactionRepository {
 void main() {
   late _FakeAccountRepo accountRepo;
   late _FakeTransactionRepo txRepo;
-  late OverviewBloc bloc;
 
   final now = DateTime.parse('2026-11-01T10:00:00Z');
   final sampleAccounts = [
@@ -163,21 +196,30 @@ void main() {
     accountRepo = _FakeAccountRepo();
     accountRepo.emit(sampleAccounts);
     txRepo = _FakeTransactionRepo();
-    bloc = OverviewBloc(
-      watchAccountsUseCase: WatchAccountsUseCase(accountRepo),
-      watchRecentTransactionsUseCase: WatchRecentTransactionsUseCase(txRepo),
-      calculateSafeToSpendUseCase: const CalculateSafeToSpendUseCase(),
-      stashImpulseFundUseCase: StashImpulseFundUseCase(accountRepo, txRepo),
-    )..add(const OverviewLoadStarted());
   });
 
   tearDown(() {
-    bloc.close();
     accountRepo.dispose();
     txRepo.dispose();
   });
 
+  OverviewBloc createAndStartBloc() {
+    final bloc = OverviewBloc(
+      watchAccountsUseCase: WatchAccountsUseCase(accountRepo),
+      watchRecentTransactionsUseCase: WatchRecentTransactionsUseCase(txRepo),
+      calculateSafeToSpendUseCase: const CalculateSafeToSpendUseCase(),
+      stashImpulseFundUseCase: StashImpulseFundUseCase(
+        accountRepo,
+        txRepo,
+        _FakeCategoryRepo(),
+      ),
+    )..add(const OverviewLoadStarted());
+    addTearDown(bloc.close);
+    return bloc;
+  }
+
   Widget buildTestableOverview() {
+    final bloc = createAndStartBloc();
     return MaterialApp(
       home: Scaffold(
         body: OverviewTab(bloc: bloc),
@@ -251,9 +293,13 @@ void main() {
 
       await tester.tap(find.text('Saya Batal Beli'));
       await tester.pumpAndSettle();
+      expect(find.text('+45k Stashed'), findsOneWidget);
+      expect(find.textContaining('Impulse deflected!'), findsOneWidget);
+
+      await tester.tap(find.text('Saya Batal Beli'));
+      await tester.pumpAndSettle();
 
       expect(find.text('+90k Stashed'), findsOneWidget);
-      expect(find.textContaining('Impulse deflected!'), findsOneWidget);
 
       // Advance SnackBar duration
       await tester.pump(const Duration(seconds: 2));

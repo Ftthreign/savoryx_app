@@ -63,29 +63,27 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
     required LocalTransactionsCompanion transactionCompanion,
     required String accountId,
     required BigInt balanceDelta,
+    String? destinationAccountId,
+    BigInt? destinationBalanceDelta,
   }) {
     return transaction(() async {
       final effectiveTx =
           transactionCompanion.copyWith(isSynced: const Value(false));
       await into(localTransactions).insert(effectiveTx);
 
-      final account = await (select(localAccounts)
-            ..where((t) => t.id.equals(accountId)))
-          .getSingleOrNull();
-      if (account == null) {
-        throw StateError('Cannot adjust balance: account $accountId not found');
-      }
-
-      final newBalance = account.balance + balanceDelta;
-      final now = DateTime.now().toUtc();
-
-      await (update(localAccounts)..where((t) => t.id.equals(accountId))).write(
-        LocalAccountsCompanion(
-          balance: Value(newBalance),
-          updatedAt: Value(now),
-          isSynced: const Value(false),
-        ),
+      await _adjustAccountBalanceAndEnqueue(
+        accountId: accountId,
+        delta: balanceDelta,
       );
+
+      if (destinationAccountId != null &&
+          destinationAccountId.isNotEmpty &&
+          destinationBalanceDelta != null) {
+        await _adjustAccountBalanceAndEnqueue(
+          accountId: destinationAccountId,
+          delta: destinationBalanceDelta,
+        );
+      }
 
       final insertedTx = await getTransactionById(effectiveTx.id.value);
       if (insertedTx != null) {
@@ -94,23 +92,48 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
           operation: OutboxOperation.create,
         );
       }
-
-      final updatedAccount = await (select(localAccounts)
-            ..where((t) => t.id.equals(accountId)))
-          .getSingleOrNull();
-      if (updatedAccount != null) {
-        await db.outboxDao.enqueueAccountMutation(
-          account: updatedAccount,
-          operation: OutboxOperation.update,
-        );
-      }
     });
+  }
+
+  Future<void> _adjustAccountBalanceAndEnqueue({
+    required String accountId,
+    required BigInt delta,
+  }) async {
+    final account = await (select(localAccounts)
+          ..where((t) => t.id.equals(accountId)))
+        .getSingleOrNull();
+    if (account == null) {
+      throw StateError('Cannot adjust balance: account $accountId not found');
+    }
+
+    final newBalance = account.balance + delta;
+    final now = DateTime.now().toUtc();
+
+    await (update(localAccounts)..where((t) => t.id.equals(accountId))).write(
+      LocalAccountsCompanion(
+        balance: Value(newBalance),
+        updatedAt: Value(now),
+        isSynced: const Value(false),
+      ),
+    );
+
+    final updatedAccount = await (select(localAccounts)
+          ..where((t) => t.id.equals(accountId)))
+        .getSingleOrNull();
+    if (updatedAccount != null) {
+      await db.outboxDao.enqueueAccountMutation(
+        account: updatedAccount,
+        operation: OutboxOperation.update,
+      );
+    }
   }
 
   Future<void> softDeleteTransactionWithBalanceReversal({
     required String transactionId,
     required String accountId,
     required BigInt balanceReversalDelta,
+    String? destinationAccountId,
+    BigInt? destinationReversalDelta,
   }) {
     return transaction(() async {
       final now = DateTime.now().toUtc();
@@ -135,30 +158,51 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
         }
       }
 
-      final account = await (select(localAccounts)
-            ..where((t) => t.id.equals(accountId)))
-          .getSingleOrNull();
-      if (account != null) {
-        final newBalance = account.balance + balanceReversalDelta;
-        await (update(localAccounts)..where((t) => t.id.equals(accountId)))
-            .write(
-          LocalAccountsCompanion(
-            balance: Value(newBalance),
-            updatedAt: Value(now),
-            isSynced: const Value(false),
-          ),
+      await _adjustAccountBalanceIfExistsAndEnqueue(
+        accountId: accountId,
+        delta: balanceReversalDelta,
+        now: now,
+      );
+
+      if (destinationAccountId != null &&
+          destinationAccountId.isNotEmpty &&
+          destinationReversalDelta != null) {
+        await _adjustAccountBalanceIfExistsAndEnqueue(
+          accountId: destinationAccountId,
+          delta: destinationReversalDelta,
+          now: now,
         );
-        final updatedAccount = await (select(localAccounts)
-              ..where((t) => t.id.equals(accountId)))
-            .getSingleOrNull();
-        if (updatedAccount != null) {
-          await db.outboxDao.enqueueAccountMutation(
-            account: updatedAccount,
-            operation: OutboxOperation.update,
-          );
-        }
       }
     });
+  }
+
+  Future<void> _adjustAccountBalanceIfExistsAndEnqueue({
+    required String accountId,
+    required BigInt delta,
+    required DateTime now,
+  }) async {
+    final account = await (select(localAccounts)
+          ..where((t) => t.id.equals(accountId)))
+        .getSingleOrNull();
+    if (account == null) return;
+
+    final newBalance = account.balance + delta;
+    await (update(localAccounts)..where((t) => t.id.equals(accountId))).write(
+      LocalAccountsCompanion(
+        balance: Value(newBalance),
+        updatedAt: Value(now),
+        isSynced: const Value(false),
+      ),
+    );
+    final updatedAccount = await (select(localAccounts)
+          ..where((t) => t.id.equals(accountId)))
+        .getSingleOrNull();
+    if (updatedAccount != null) {
+      await db.outboxDao.enqueueAccountMutation(
+        account: updatedAccount,
+        operation: OutboxOperation.update,
+      );
+    }
   }
 
   Future<List<LocalTransaction>> getPendingSyncTransactions() {

@@ -69,15 +69,29 @@ void main() {
     test(
         'Presentation screens, modals, and BLoCs must not import AppDatabase or data layer',
         () {
-      final guardedFiles = <String>[
-        'lib/features/navigation/presentation/widgets/overview_tab.dart',
-        'lib/features/navigation/presentation/bloc/overview_bloc.dart',
-        'lib/features/search/presentation/widgets/search_filter_bottom_sheet.dart',
-        'lib/features/search/presentation/bloc/search_bloc.dart',
-        'lib/features/transaction/presentation/widgets/rapid_input_modal.dart',
-        'lib/features/transaction/presentation/bloc/transaction_bloc.dart',
-        'lib/features/transaction/presentation/bloc/currency_bloc.dart',
-      ];
+      final featuresDir = Directory('lib/features');
+      expect(
+        featuresDir.existsSync(),
+        isTrue,
+        reason: 'lib/features directory must exist',
+      );
+
+      final presentationFiles = <File>[];
+      for (final entity in featuresDir.listSync(recursive: true)) {
+        if (entity is File &&
+            entity.path.endsWith('.dart') &&
+            entity.path.contains(
+              '${Platform.pathSeparator}presentation${Platform.pathSeparator}',
+            )) {
+          presentationFiles.add(entity);
+        }
+      }
+
+      expect(
+        presentationFiles.isNotEmpty,
+        isTrue,
+        reason: 'At least one presentation file must exist to be verified',
+      );
 
       final forbiddenSubstrings = <String>[
         'core/database/',
@@ -87,16 +101,15 @@ void main() {
 
       final violations = <String>[];
 
-      for (final path in guardedFiles) {
-        final file = File(path);
-        expect(file.existsSync(), isTrue, reason: '$path must exist');
+      for (final file in presentationFiles) {
+        final relativePath = file.path.replaceAll('\\', '/');
         for (final line in file.readAsLinesSync()) {
           final trimmed = line.trim();
           if (trimmed.startsWith('import ')) {
             for (final forbidden in forbiddenSubstrings) {
               if (trimmed.contains(forbidden)) {
                 violations.add(
-                  '$path: forbidden import "$trimmed" contains "$forbidden"',
+                  '$relativePath: forbidden import "$trimmed" contains "$forbidden"',
                 );
               }
             }

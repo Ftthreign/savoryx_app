@@ -44,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration {
@@ -57,6 +57,16 @@ class AppDatabase extends _$AppDatabase {
       onUpgrade: (Migrator m, int from, int to) async {
         if (from < 2) {
           await m.createTable(localOutboxMutations);
+        }
+        if (from < 3) {
+          await m.addColumn(
+            localTransactions,
+            localTransactions.destinationAccountId,
+          );
+          await m.addColumn(
+            localTransactions,
+            localTransactions.isTalangan,
+          );
         }
       },
       beforeOpen: (OpeningDetails details) async {

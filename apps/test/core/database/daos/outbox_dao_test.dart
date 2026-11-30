@@ -253,5 +253,72 @@ void main() {
           jsonDecode(accOutbox.payloadJson) as Map<String, dynamic>;
       expect(accPayload['balance_minor'], equals('0'));
     });
+
+    test(
+        'preserves original CREATE timestamp on UPDATE coalescing and serializes transfer/talangan fields',
+        () async {
+      final accId = uuid.v7();
+      final destAccId = uuid.v7();
+      final txId = uuid.v7();
+      final t1 = DateTime.utc(2026, 11, 10, 9, 0, 0);
+      final t2 = t1.add(const Duration(seconds: 5));
+      final t3 = t1.add(const Duration(seconds: 10));
+
+      await db.accountDao.insertAccount(
+        LocalAccountsCompanion.insert(
+          id: accId,
+          name: 'Sumber Awal',
+          type: 'BANK',
+          balance: Value(BigInt.from(500000)),
+          createdAt: t1,
+          updatedAt: t1,
+        ),
+      );
+      await db.accountDao.insertAccount(
+        LocalAccountsCompanion.insert(
+          id: destAccId,
+          name: 'Tujuan Awal',
+          type: 'CASH',
+          balance: Value(BigInt.zero),
+          createdAt: t1,
+          updatedAt: t1,
+        ),
+      );
+
+      await db.transactionDao.insertTransaction(
+        LocalTransactionsCompanion.insert(
+          id: txId,
+          accountId: accId,
+          destinationAccountId: Value(destAccId),
+          amount: BigInt.from(100000),
+          baseAmount: BigInt.from(100000),
+          type: 'TRANSFER',
+          transactionTime: t2,
+          isTalangan: const Value(true),
+          createdAt: t2,
+          updatedAt: t2,
+        ),
+      );
+
+      // Update parent account at t3 (> t2): coalesced CREATE must keep t1 ahead of tx at t2.
+      await db.accountDao.updateAccount(
+        LocalAccountsCompanion(
+          id: Value(accId),
+          name: const Value('Sumber Renamed'),
+          updatedAt: Value(t3),
+        ),
+      );
+
+      final pending = await db.outboxDao.getPendingMutations(limit: 50);
+      expect(pending, hasLength(3));
+      expect(pending.first.entityId, equals(accId));
+      expect(pending.first.operation, equals(OutboxOperation.create));
+      expect(pending.last.entityId, equals(txId));
+
+      final txPayload =
+          jsonDecode(pending.last.payloadJson) as Map<String, dynamic>;
+      expect(txPayload['destination_account_id'], equals(destAccId));
+      expect(txPayload['is_talangan'], isTrue);
+    });
   });
 }

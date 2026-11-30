@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:savoryx/core/database/app_database.dart';
 import 'package:savoryx/core/theme/clay_colors.dart';
 import 'package:savoryx/core/theme/clay_typography.dart';
 import 'package:savoryx/core/utils/currency_converter.dart';
@@ -52,39 +51,6 @@ class DualCurrencyLedgerCard extends StatelessWidget {
       baseAmount: entity.baseAmount,
       exchangeRateToBase: entity.exchangeRateToBase,
       type: entity.type,
-      time: timeStr,
-      pocketOrAccount: accountName,
-      categoryName: categoryName,
-      categoryColor: categoryColor,
-      categoryIcon: categoryIcon,
-      isMasked: isMasked,
-      onTap: onTap,
-    );
-  }
-
-  factory DualCurrencyLedgerCard.fromLocal({
-    Key? key,
-    required LocalTransaction transaction,
-    required String accountName,
-    String? categoryName,
-    String? categoryColor,
-    String? categoryIcon,
-    bool isMasked = false,
-    VoidCallback? onTap,
-  }) {
-    final timeStr = DateFormat('HH:mm').format(transaction.transactionTime);
-    final titleText = (transaction.note?.trim().isNotEmpty == true)
-        ? transaction.note!.trim()
-        : (categoryName ?? 'Pengeluaran');
-
-    return DualCurrencyLedgerCard(
-      key: key,
-      title: titleText,
-      amount: transaction.amount.toInt(),
-      currency: transaction.currency,
-      baseAmount: transaction.baseAmount.toInt(),
-      exchangeRateToBase: transaction.exchangeRateToBase,
-      type: TransactionType.fromString(transaction.type),
       time: timeStr,
       pocketOrAccount: accountName,
       categoryName: categoryName,
@@ -295,9 +261,13 @@ class DualCurrencyLedgerCard extends StatelessWidget {
                             color: subtitleColor,
                           ),
                           const SizedBox(width: 3.5),
-                          Text(
-                            '@ Rp $lockedRateFormatted / $currency',
-                            style: ClayTypography.labelSm(color: subtitleColor),
+                          Flexible(
+                            child: Text(
+                              '@ Rp $lockedRateFormatted / $currency',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ClayTypography.labelSm(color: subtitleColor),
+                            ),
                           ),
                         ],
                       ),

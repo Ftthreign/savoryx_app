@@ -969,6 +969,15 @@ class $LocalTransactionsTable extends LocalTransactions
       requiredDuringInsert: true,
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('REFERENCES local_accounts (id)'));
+  static const VerificationMeta _destinationAccountIdMeta =
+      const VerificationMeta('destinationAccountId');
+  @override
+  late final GeneratedColumn<String> destinationAccountId = GeneratedColumn<
+          String>('destination_account_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES local_accounts (id)'));
   static const VerificationMeta _categoryIdMeta =
       const VerificationMeta('categoryId');
   @override
@@ -1023,6 +1032,16 @@ class $LocalTransactionsTable extends LocalTransactions
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
       'note', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _isTalanganMeta =
+      const VerificationMeta('isTalangan');
+  @override
+  late final GeneratedColumn<bool> isTalangan = GeneratedColumn<bool>(
+      'is_talangan', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_talangan" IN (0, 1))'),
+      defaultValue: const Constant(false));
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -1055,6 +1074,7 @@ class $LocalTransactionsTable extends LocalTransactions
   List<GeneratedColumn> get $columns => [
         id,
         accountId,
+        destinationAccountId,
         categoryId,
         amount,
         currency,
@@ -1063,6 +1083,7 @@ class $LocalTransactionsTable extends LocalTransactions
         type,
         transactionTime,
         note,
+        isTalangan,
         createdAt,
         updatedAt,
         deletedAt,
@@ -1088,6 +1109,12 @@ class $LocalTransactionsTable extends LocalTransactions
           accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta));
     } else if (isInserting) {
       context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('destination_account_id')) {
+      context.handle(
+          _destinationAccountIdMeta,
+          destinationAccountId.isAcceptableOrUnknown(
+              data['destination_account_id']!, _destinationAccountIdMeta));
     }
     if (data.containsKey('category_id')) {
       context.handle(
@@ -1137,6 +1164,12 @@ class $LocalTransactionsTable extends LocalTransactions
       context.handle(
           _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
     }
+    if (data.containsKey('is_talangan')) {
+      context.handle(
+          _isTalanganMeta,
+          isTalangan.isAcceptableOrUnknown(
+              data['is_talangan']!, _isTalanganMeta));
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -1170,6 +1203,9 @@ class $LocalTransactionsTable extends LocalTransactions
           .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
       accountId: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}account_id'])!,
+      destinationAccountId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}destination_account_id']),
       categoryId: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}category_id']),
       amount: attachedDatabase.typeMapping
@@ -1186,6 +1222,8 @@ class $LocalTransactionsTable extends LocalTransactions
           DriftSqlType.dateTime, data['${effectivePrefix}transaction_time'])!,
       note: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}note']),
+      isTalangan: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_talangan'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -1207,6 +1245,7 @@ class LocalTransaction extends DataClass
     implements Insertable<LocalTransaction> {
   final String id;
   final String accountId;
+  final String? destinationAccountId;
   final String? categoryId;
   final BigInt amount;
   final String currency;
@@ -1215,6 +1254,7 @@ class LocalTransaction extends DataClass
   final String type;
   final DateTime transactionTime;
   final String? note;
+  final bool isTalangan;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -1222,6 +1262,7 @@ class LocalTransaction extends DataClass
   const LocalTransaction(
       {required this.id,
       required this.accountId,
+      this.destinationAccountId,
       this.categoryId,
       required this.amount,
       required this.currency,
@@ -1230,6 +1271,7 @@ class LocalTransaction extends DataClass
       required this.type,
       required this.transactionTime,
       this.note,
+      required this.isTalangan,
       required this.createdAt,
       required this.updatedAt,
       this.deletedAt,
@@ -1239,6 +1281,9 @@ class LocalTransaction extends DataClass
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['account_id'] = Variable<String>(accountId);
+    if (!nullToAbsent || destinationAccountId != null) {
+      map['destination_account_id'] = Variable<String>(destinationAccountId);
+    }
     if (!nullToAbsent || categoryId != null) {
       map['category_id'] = Variable<String>(categoryId);
     }
@@ -1251,6 +1296,7 @@ class LocalTransaction extends DataClass
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
+    map['is_talangan'] = Variable<bool>(isTalangan);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -1264,6 +1310,9 @@ class LocalTransaction extends DataClass
     return LocalTransactionsCompanion(
       id: Value(id),
       accountId: Value(accountId),
+      destinationAccountId: destinationAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(destinationAccountId),
       categoryId: categoryId == null && nullToAbsent
           ? const Value.absent()
           : Value(categoryId),
@@ -1274,6 +1323,7 @@ class LocalTransaction extends DataClass
       type: Value(type),
       transactionTime: Value(transactionTime),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      isTalangan: Value(isTalangan),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -1289,6 +1339,8 @@ class LocalTransaction extends DataClass
     return LocalTransaction(
       id: serializer.fromJson<String>(json['id']),
       accountId: serializer.fromJson<String>(json['accountId']),
+      destinationAccountId:
+          serializer.fromJson<String?>(json['destinationAccountId']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       amount: serializer.fromJson<BigInt>(json['amount']),
       currency: serializer.fromJson<String>(json['currency']),
@@ -1298,6 +1350,7 @@ class LocalTransaction extends DataClass
       type: serializer.fromJson<String>(json['type']),
       transactionTime: serializer.fromJson<DateTime>(json['transactionTime']),
       note: serializer.fromJson<String?>(json['note']),
+      isTalangan: serializer.fromJson<bool>(json['isTalangan']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -1310,6 +1363,7 @@ class LocalTransaction extends DataClass
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'accountId': serializer.toJson<String>(accountId),
+      'destinationAccountId': serializer.toJson<String?>(destinationAccountId),
       'categoryId': serializer.toJson<String?>(categoryId),
       'amount': serializer.toJson<BigInt>(amount),
       'currency': serializer.toJson<String>(currency),
@@ -1318,6 +1372,7 @@ class LocalTransaction extends DataClass
       'type': serializer.toJson<String>(type),
       'transactionTime': serializer.toJson<DateTime>(transactionTime),
       'note': serializer.toJson<String?>(note),
+      'isTalangan': serializer.toJson<bool>(isTalangan),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -1328,6 +1383,7 @@ class LocalTransaction extends DataClass
   LocalTransaction copyWith(
           {String? id,
           String? accountId,
+          Value<String?> destinationAccountId = const Value.absent(),
           Value<String?> categoryId = const Value.absent(),
           BigInt? amount,
           String? currency,
@@ -1336,6 +1392,7 @@ class LocalTransaction extends DataClass
           String? type,
           DateTime? transactionTime,
           Value<String?> note = const Value.absent(),
+          bool? isTalangan,
           DateTime? createdAt,
           DateTime? updatedAt,
           Value<DateTime?> deletedAt = const Value.absent(),
@@ -1343,6 +1400,9 @@ class LocalTransaction extends DataClass
       LocalTransaction(
         id: id ?? this.id,
         accountId: accountId ?? this.accountId,
+        destinationAccountId: destinationAccountId.present
+            ? destinationAccountId.value
+            : this.destinationAccountId,
         categoryId: categoryId.present ? categoryId.value : this.categoryId,
         amount: amount ?? this.amount,
         currency: currency ?? this.currency,
@@ -1351,6 +1411,7 @@ class LocalTransaction extends DataClass
         type: type ?? this.type,
         transactionTime: transactionTime ?? this.transactionTime,
         note: note.present ? note.value : this.note,
+        isTalangan: isTalangan ?? this.isTalangan,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -1360,6 +1421,9 @@ class LocalTransaction extends DataClass
     return LocalTransaction(
       id: data.id.present ? data.id.value : this.id,
       accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      destinationAccountId: data.destinationAccountId.present
+          ? data.destinationAccountId.value
+          : this.destinationAccountId,
       categoryId:
           data.categoryId.present ? data.categoryId.value : this.categoryId,
       amount: data.amount.present ? data.amount.value : this.amount,
@@ -1374,6 +1438,8 @@ class LocalTransaction extends DataClass
           ? data.transactionTime.value
           : this.transactionTime,
       note: data.note.present ? data.note.value : this.note,
+      isTalangan:
+          data.isTalangan.present ? data.isTalangan.value : this.isTalangan,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -1386,6 +1452,7 @@ class LocalTransaction extends DataClass
     return (StringBuffer('LocalTransaction(')
           ..write('id: $id, ')
           ..write('accountId: $accountId, ')
+          ..write('destinationAccountId: $destinationAccountId, ')
           ..write('categoryId: $categoryId, ')
           ..write('amount: $amount, ')
           ..write('currency: $currency, ')
@@ -1394,6 +1461,7 @@ class LocalTransaction extends DataClass
           ..write('type: $type, ')
           ..write('transactionTime: $transactionTime, ')
           ..write('note: $note, ')
+          ..write('isTalangan: $isTalangan, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -1406,6 +1474,7 @@ class LocalTransaction extends DataClass
   int get hashCode => Object.hash(
       id,
       accountId,
+      destinationAccountId,
       categoryId,
       amount,
       currency,
@@ -1414,6 +1483,7 @@ class LocalTransaction extends DataClass
       type,
       transactionTime,
       note,
+      isTalangan,
       createdAt,
       updatedAt,
       deletedAt,
@@ -1424,6 +1494,7 @@ class LocalTransaction extends DataClass
       (other is LocalTransaction &&
           other.id == this.id &&
           other.accountId == this.accountId &&
+          other.destinationAccountId == this.destinationAccountId &&
           other.categoryId == this.categoryId &&
           other.amount == this.amount &&
           other.currency == this.currency &&
@@ -1432,6 +1503,7 @@ class LocalTransaction extends DataClass
           other.type == this.type &&
           other.transactionTime == this.transactionTime &&
           other.note == this.note &&
+          other.isTalangan == this.isTalangan &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
@@ -1441,6 +1513,7 @@ class LocalTransaction extends DataClass
 class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
   final Value<String> id;
   final Value<String> accountId;
+  final Value<String?> destinationAccountId;
   final Value<String?> categoryId;
   final Value<BigInt> amount;
   final Value<String> currency;
@@ -1449,6 +1522,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
   final Value<String> type;
   final Value<DateTime> transactionTime;
   final Value<String?> note;
+  final Value<bool> isTalangan;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -1457,6 +1531,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
   const LocalTransactionsCompanion({
     this.id = const Value.absent(),
     this.accountId = const Value.absent(),
+    this.destinationAccountId = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.amount = const Value.absent(),
     this.currency = const Value.absent(),
@@ -1465,6 +1540,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
     this.type = const Value.absent(),
     this.transactionTime = const Value.absent(),
     this.note = const Value.absent(),
+    this.isTalangan = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -1474,6 +1550,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
   LocalTransactionsCompanion.insert({
     required String id,
     required String accountId,
+    this.destinationAccountId = const Value.absent(),
     this.categoryId = const Value.absent(),
     required BigInt amount,
     this.currency = const Value.absent(),
@@ -1482,6 +1559,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
     required String type,
     required DateTime transactionTime,
     this.note = const Value.absent(),
+    this.isTalangan = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -1498,6 +1576,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
   static Insertable<LocalTransaction> custom({
     Expression<String>? id,
     Expression<String>? accountId,
+    Expression<String>? destinationAccountId,
     Expression<String>? categoryId,
     Expression<BigInt>? amount,
     Expression<String>? currency,
@@ -1506,6 +1585,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
     Expression<String>? type,
     Expression<DateTime>? transactionTime,
     Expression<String>? note,
+    Expression<bool>? isTalangan,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -1515,6 +1595,8 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (accountId != null) 'account_id': accountId,
+      if (destinationAccountId != null)
+        'destination_account_id': destinationAccountId,
       if (categoryId != null) 'category_id': categoryId,
       if (amount != null) 'amount': amount,
       if (currency != null) 'currency': currency,
@@ -1524,6 +1606,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
       if (type != null) 'type': type,
       if (transactionTime != null) 'transaction_time': transactionTime,
       if (note != null) 'note': note,
+      if (isTalangan != null) 'is_talangan': isTalangan,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -1535,6 +1618,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
   LocalTransactionsCompanion copyWith(
       {Value<String>? id,
       Value<String>? accountId,
+      Value<String?>? destinationAccountId,
       Value<String?>? categoryId,
       Value<BigInt>? amount,
       Value<String>? currency,
@@ -1543,6 +1627,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
       Value<String>? type,
       Value<DateTime>? transactionTime,
       Value<String?>? note,
+      Value<bool>? isTalangan,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
       Value<DateTime?>? deletedAt,
@@ -1551,6 +1636,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
     return LocalTransactionsCompanion(
       id: id ?? this.id,
       accountId: accountId ?? this.accountId,
+      destinationAccountId: destinationAccountId ?? this.destinationAccountId,
       categoryId: categoryId ?? this.categoryId,
       amount: amount ?? this.amount,
       currency: currency ?? this.currency,
@@ -1559,6 +1645,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
       type: type ?? this.type,
       transactionTime: transactionTime ?? this.transactionTime,
       note: note ?? this.note,
+      isTalangan: isTalangan ?? this.isTalangan,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -1575,6 +1662,10 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
     }
     if (accountId.present) {
       map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (destinationAccountId.present) {
+      map['destination_account_id'] =
+          Variable<String>(destinationAccountId.value);
     }
     if (categoryId.present) {
       map['category_id'] = Variable<String>(categoryId.value);
@@ -1600,6 +1691,9 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (isTalangan.present) {
+      map['is_talangan'] = Variable<bool>(isTalangan.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1623,6 +1717,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
     return (StringBuffer('LocalTransactionsCompanion(')
           ..write('id: $id, ')
           ..write('accountId: $accountId, ')
+          ..write('destinationAccountId: $destinationAccountId, ')
           ..write('categoryId: $categoryId, ')
           ..write('amount: $amount, ')
           ..write('currency: $currency, ')
@@ -1631,6 +1726,7 @@ class LocalTransactionsCompanion extends UpdateCompanion<LocalTransaction> {
           ..write('type: $type, ')
           ..write('transactionTime: $transactionTime, ')
           ..write('note: $note, ')
+          ..write('isTalangan: $isTalangan, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -2634,23 +2730,6 @@ class $$LocalAccountsTableFilterComposer
       column: $state.table.isSynced,
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
-
-  ComposableFilter localTransactionsRefs(
-      ComposableFilter Function($$LocalTransactionsTableFilterComposer f) f) {
-    final $$LocalTransactionsTableFilterComposer composer =
-        $state.composerBuilder(
-            composer: this,
-            getCurrentColumn: (t) => t.id,
-            referencedTable: $state.db.localTransactions,
-            getReferencedColumn: (t) => t.accountId,
-            builder: (joinBuilder, parentComposers) =>
-                $$LocalTransactionsTableFilterComposer(ComposerState(
-                    $state.db,
-                    $state.db.localTransactions,
-                    joinBuilder,
-                    parentComposers)));
-    return f(composer);
-  }
 }
 
 class $$LocalAccountsTableOrderingComposer
@@ -2916,6 +2995,7 @@ typedef $$LocalTransactionsTableCreateCompanionBuilder
     = LocalTransactionsCompanion Function({
   required String id,
   required String accountId,
+  Value<String?> destinationAccountId,
   Value<String?> categoryId,
   required BigInt amount,
   Value<String> currency,
@@ -2924,6 +3004,7 @@ typedef $$LocalTransactionsTableCreateCompanionBuilder
   required String type,
   required DateTime transactionTime,
   Value<String?> note,
+  Value<bool> isTalangan,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
@@ -2934,6 +3015,7 @@ typedef $$LocalTransactionsTableUpdateCompanionBuilder
     = LocalTransactionsCompanion Function({
   Value<String> id,
   Value<String> accountId,
+  Value<String?> destinationAccountId,
   Value<String?> categoryId,
   Value<BigInt> amount,
   Value<String> currency,
@@ -2942,6 +3024,7 @@ typedef $$LocalTransactionsTableUpdateCompanionBuilder
   Value<String> type,
   Value<DateTime> transactionTime,
   Value<String?> note,
+  Value<bool> isTalangan,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
@@ -2969,6 +3052,7 @@ class $$LocalTransactionsTableTableManager extends RootTableManager<
           updateCompanionCallback: ({
             Value<String> id = const Value.absent(),
             Value<String> accountId = const Value.absent(),
+            Value<String?> destinationAccountId = const Value.absent(),
             Value<String?> categoryId = const Value.absent(),
             Value<BigInt> amount = const Value.absent(),
             Value<String> currency = const Value.absent(),
@@ -2977,6 +3061,7 @@ class $$LocalTransactionsTableTableManager extends RootTableManager<
             Value<String> type = const Value.absent(),
             Value<DateTime> transactionTime = const Value.absent(),
             Value<String?> note = const Value.absent(),
+            Value<bool> isTalangan = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
             Value<DateTime?> deletedAt = const Value.absent(),
@@ -2986,6 +3071,7 @@ class $$LocalTransactionsTableTableManager extends RootTableManager<
               LocalTransactionsCompanion(
             id: id,
             accountId: accountId,
+            destinationAccountId: destinationAccountId,
             categoryId: categoryId,
             amount: amount,
             currency: currency,
@@ -2994,6 +3080,7 @@ class $$LocalTransactionsTableTableManager extends RootTableManager<
             type: type,
             transactionTime: transactionTime,
             note: note,
+            isTalangan: isTalangan,
             createdAt: createdAt,
             updatedAt: updatedAt,
             deletedAt: deletedAt,
@@ -3003,6 +3090,7 @@ class $$LocalTransactionsTableTableManager extends RootTableManager<
           createCompanionCallback: ({
             required String id,
             required String accountId,
+            Value<String?> destinationAccountId = const Value.absent(),
             Value<String?> categoryId = const Value.absent(),
             required BigInt amount,
             Value<String> currency = const Value.absent(),
@@ -3011,6 +3099,7 @@ class $$LocalTransactionsTableTableManager extends RootTableManager<
             required String type,
             required DateTime transactionTime,
             Value<String?> note = const Value.absent(),
+            Value<bool> isTalangan = const Value.absent(),
             required DateTime createdAt,
             required DateTime updatedAt,
             Value<DateTime?> deletedAt = const Value.absent(),
@@ -3020,6 +3109,7 @@ class $$LocalTransactionsTableTableManager extends RootTableManager<
               LocalTransactionsCompanion.insert(
             id: id,
             accountId: accountId,
+            destinationAccountId: destinationAccountId,
             categoryId: categoryId,
             amount: amount,
             currency: currency,
@@ -3028,6 +3118,7 @@ class $$LocalTransactionsTableTableManager extends RootTableManager<
             type: type,
             transactionTime: transactionTime,
             note: note,
+            isTalangan: isTalangan,
             createdAt: createdAt,
             updatedAt: updatedAt,
             deletedAt: deletedAt,
@@ -3080,6 +3171,11 @@ class $$LocalTransactionsTableFilterComposer
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
 
+  ColumnFilters<bool> get isTalangan => $state.composableBuilder(
+      column: $state.table.isTalangan,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
   ColumnFilters<DateTime> get createdAt => $state.composableBuilder(
       column: $state.table.createdAt,
       builder: (column, joinBuilders) =>
@@ -3104,6 +3200,18 @@ class $$LocalTransactionsTableFilterComposer
     final $$LocalAccountsTableFilterComposer composer = $state.composerBuilder(
         composer: this,
         getCurrentColumn: (t) => t.accountId,
+        referencedTable: $state.db.localAccounts,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) =>
+            $$LocalAccountsTableFilterComposer(ComposerState($state.db,
+                $state.db.localAccounts, joinBuilder, parentComposers)));
+    return composer;
+  }
+
+  $$LocalAccountsTableFilterComposer get destinationAccountId {
+    final $$LocalAccountsTableFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.destinationAccountId,
         referencedTable: $state.db.localAccounts,
         getReferencedColumn: (t) => t.id,
         builder: (joinBuilder, parentComposers) =>
@@ -3169,6 +3277,11 @@ class $$LocalTransactionsTableOrderingComposer
       builder: (column, joinBuilders) =>
           ColumnOrderings(column, joinBuilders: joinBuilders));
 
+  ColumnOrderings<bool> get isTalangan => $state.composableBuilder(
+      column: $state.table.isTalangan,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
   ColumnOrderings<DateTime> get createdAt => $state.composableBuilder(
       column: $state.table.createdAt,
       builder: (column, joinBuilders) =>
@@ -3194,6 +3307,19 @@ class $$LocalTransactionsTableOrderingComposer
         $state.composerBuilder(
             composer: this,
             getCurrentColumn: (t) => t.accountId,
+            referencedTable: $state.db.localAccounts,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder, parentComposers) =>
+                $$LocalAccountsTableOrderingComposer(ComposerState($state.db,
+                    $state.db.localAccounts, joinBuilder, parentComposers)));
+    return composer;
+  }
+
+  $$LocalAccountsTableOrderingComposer get destinationAccountId {
+    final $$LocalAccountsTableOrderingComposer composer =
+        $state.composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.destinationAccountId,
             referencedTable: $state.db.localAccounts,
             getReferencedColumn: (t) => t.id,
             builder: (joinBuilder, parentComposers) =>

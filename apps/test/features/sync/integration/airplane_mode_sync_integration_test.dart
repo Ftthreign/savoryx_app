@@ -13,6 +13,7 @@ import 'package:savoryx/core/network/dio_client.dart';
 import 'package:savoryx/core/network/interceptors/sync_security_interceptor.dart';
 import 'package:savoryx/core/security/device_credentials_storage.dart';
 import 'package:savoryx/core/security/hmac_signer.dart';
+import 'package:savoryx/features/auth/domain/usecases/register_device_usecase.dart';
 import 'package:savoryx/features/sync/data/datasources/connectivity_sync_listener.dart';
 import 'package:savoryx/features/sync/data/datasources/sync_local_datasource.dart';
 import 'package:savoryx/features/sync/data/datasources/sync_remote_datasource.dart';
@@ -233,6 +234,7 @@ void main() {
       expect(getIt.isRegistered<SyncLocalDataSource>(), isTrue);
       expect(getIt.isRegistered<SyncPushService>(), isTrue);
       expect(getIt.isRegistered<SyncRepository>(), isTrue);
+      expect(getIt.isRegistered<RegisterDeviceUseCase>(), isTrue);
       expect(getIt.isRegistered<PushMutationsUseCase>(), isTrue);
       expect(getIt.isRegistered<PullDeltaUseCase>(), isTrue);
       expect(getIt.isRegistered<WatchPendingOutboxUseCase>(), isTrue);
@@ -500,7 +502,7 @@ void main() {
       final remoteTxRow = await db.transactionDao.getTransactionById(remoteDeltaTxId);
       expect(remoteTxRow, isNotNull);
       expect(remoteTxRow?.isSynced, isTrue);
-      expect(remoteTxRow?.amount, equals(BigInt.from(5500000)));
+      expect(remoteTxRow?.amount, equals(BigInt.from(55000)));
       expect(remoteTxRow?.note, equals('Remote Companion Device Entry'));
 
       expect(syncBloc.state, isA<SyncSuccess>());

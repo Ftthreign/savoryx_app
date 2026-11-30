@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:savoryx/core/database/app_database.dart';
 import 'package:savoryx/features/transaction/domain/entities/transaction_entity.dart';
 import 'package:savoryx/features/transaction/presentation/widgets/dual_currency_ledger_card.dart';
 
@@ -19,7 +18,8 @@ void main() {
   }
 
   group('DualCurrencyLedgerCard Widget Tests (Task #34)', () {
-    testWidgets('renders single-currency IDR transaction cleanly without conversion badge',
+    testWidgets(
+        'renders single-currency IDR transaction cleanly without conversion badge',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         buildCard(
@@ -45,7 +45,8 @@ void main() {
       expect(find.text('-Rp 38.000'), findsOneWidget);
 
       // No secondary foreign conversion or locked rate badge for IDR
-      expect(find.byKey(const Key('ledger_secondary_base_amount')), findsNothing);
+      expect(
+          find.byKey(const Key('ledger_secondary_base_amount')), findsNothing);
       expect(find.textContaining('@ Rp'), findsNothing);
       expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
     });
@@ -80,7 +81,8 @@ void main() {
       expect(find.text('-\$15 USD'), findsOneWidget);
 
       // Secondary Base Converted Amount
-      expect(find.byKey(const Key('ledger_secondary_base_amount')), findsOneWidget);
+      expect(find.byKey(const Key('ledger_secondary_base_amount')),
+          findsOneWidget);
       expect(find.text('≈ Rp 243.750'), findsOneWidget);
 
       // Locked exchange rate badge
@@ -88,7 +90,8 @@ void main() {
       expect(find.text('@ Rp 16.250 / USD'), findsOneWidget);
     });
 
-    testWidgets('renders dual-currency income with sage green color and plus sign',
+    testWidgets(
+        'renders dual-currency income with sage green color and plus sign',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         buildCard(
@@ -110,7 +113,8 @@ void main() {
       expect(find.text('≈ Rp 4.062.500'), findsOneWidget);
     });
 
-    testWidgets('respects privacy masking by censoring primary and secondary amounts',
+    testWidgets(
+        'respects privacy masking by censoring primary and secondary amounts',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         buildCard(
@@ -135,42 +139,6 @@ void main() {
       // Sensitive numbers hidden
       expect(find.text('-\$48 USD'), findsNothing);
       expect(find.text('≈ Rp 780.000'), findsNothing);
-    });
-
-    testWidgets('factory fromLocal correctly maps Drift LocalTransaction',
-        (WidgetTester tester) async {
-      final now = DateTime.now().toUtc();
-      final localTx = LocalTransaction(
-        id: '0192e4a1-0000-7000-8000-000000000001',
-        accountId: 'acc-1',
-        amount: BigInt.from(85),
-        currency: 'SGD',
-        exchangeRateToBase: BigInt.from(12200000000), // 12.200 * 10^6
-        baseAmount: BigInt.from(1037000),
-        type: 'EXPENSE',
-        transactionTime: now,
-        note: 'Apple Store Marina Bay',
-        createdAt: now,
-        updatedAt: now,
-        isSynced: false,
-      );
-
-      await tester.pumpWidget(
-        buildCard(
-          DualCurrencyLedgerCard.fromLocal(
-            transaction: localTx,
-            accountName: 'OCBC Bank',
-            categoryName: 'Tech',
-            categoryIcon: 'shopping',
-          ),
-        ),
-      );
-
-      expect(find.text('Apple Store Marina Bay'), findsOneWidget);
-      expect(find.text('SGD'), findsOneWidget);
-      expect(find.text('-S\$85 SGD'), findsOneWidget);
-      expect(find.text('≈ Rp 1.037.000'), findsOneWidget);
-      expect(find.text('@ Rp 12.200 / SGD'), findsOneWidget);
     });
 
     testWidgets('factory fromEntity correctly maps domain TransactionEntity',

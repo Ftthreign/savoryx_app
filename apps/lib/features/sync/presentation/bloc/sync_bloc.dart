@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:savoryx/core/error/exceptions.dart';
+import 'package:savoryx/core/network/interceptors/sync_security_interceptor.dart';
 import 'package:savoryx/features/sync/domain/usecases/pull_delta_usecase.dart';
 import 'package:savoryx/features/sync/domain/usecases/push_mutations_usecase.dart';
 import 'package:savoryx/features/sync/domain/usecases/watch_pending_outbox_usecase.dart';
@@ -140,11 +143,52 @@ class SyncBloc extends Bloc<SyncEvent, SyncState> {
   }
 
   String _sanitizeErrorMessage(Object error) {
-    final raw = error.toString().trim();
-    if (raw.isEmpty) {
-      return 'Sinkronisasi gagal. Ketuk untuk mencoba lagi.';
+    if (error is MissingDeviceCredentialsException) {
+      return 'Perangkat belum terdaftar untuk sinkronisasi.';
     }
-    return raw;
+    if (error is ServerException) {
+      final code = (error.code ?? '').toLowerCase();
+      if (code == 'unauthorized' ||
+          code == 'token_expired' ||
+          code == 'device_revoked') {
+        return 'Sesi perangkat kedaluwarsa. Silakan registrasi ulang.';
+      }
+      if (code == 'rate_limit_exceeded') {
+        return 'Batas frekuensi sinkronisasi tercapai. Coba lagi sebentar.';
+      }
+      if (code == 'clock_skew_exceeded') {
+        return 'Waktu perangkat tidak selaras dengan server.';
+      }
+      return 'Sinkronisasi server gagal. Ketuk untuk mencoba lagi.';
+    }
+    if (error is DioException) {
+      if (error.error is MissingDeviceCredentialsException) {
+        return 'Perangkat belum terdaftar untuk sinkronisasi.';
+      }
+      switch (error.type) {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+        case DioExceptionType.connectionError:
+          return 'Koneksi ke server terputus. Periksa jaringan Anda.';
+        case DioExceptionType.badResponse:
+          final status = error.response?.statusCode ?? 0;
+          if (status == 401 || status == 403) {
+            return 'Sesi perangkat tidak valid. Silakan registrasi ulang.';
+          }
+          if (status == 429) {
+            return 'Terlalu banyak permintaan sinkronisasi. Coba lagi nanti.';
+          }
+          return 'Server gagal memproses sinkronisasi. Ketuk untuk ulang.';
+        case DioExceptionType.badCertificate:
+          return 'Sertifikat keamanan server tidak valid.';
+        case DioExceptionType.cancel:
+        case DioExceptionType.transformTimeout:
+        case DioExceptionType.unknown:
+          return 'Sinkronisasi gagal. Ketuk untuk mencoba lagi.';
+      }
+    }
+    return 'Sinkronisasi gagal. Ketuk untuk mencoba lagi.';
   }
 
   @override

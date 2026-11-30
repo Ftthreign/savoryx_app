@@ -138,12 +138,12 @@ void main() {
 
       final acc = await db.accountDao.getAccountById(accId);
       expect(acc, isNotNull);
-      expect(acc!.balance, equals(BigInt.from(150000000)));
+      expect(acc!.balance, equals(BigInt.from(1500000)));
       expect(acc.isSynced, isTrue);
 
       final tx = await db.transactionDao.getTransactionById(txId);
       expect(tx, isNotNull);
-      expect(tx!.amount, equals(BigInt.from(15000000)));
+      expect(tx!.amount, equals(BigInt.from(150000)));
       expect(tx.isSynced, isTrue);
 
       // Must NOT echo remote pulled rows back into outbox queue
@@ -366,6 +366,70 @@ void main() {
 
       await expectLater(() => repo.pullDelta(), throwsException);
       expect(cursorStorage.cursor, equals('2026-11-10T05:00:00Z'));
+    });
+
+    test('persists destination_account_id and is_talangan on pulled TRANSFER transactions',
+        () async {
+      final sourceId = uuid.v7();
+      final destId = uuid.v7();
+      final txId = uuid.v7();
+      final t1 = DateTime.utc(2026, 11, 10, 6, 30, 0);
+
+      final stats = await localDataSource.mergePullDelta(
+        SyncPullResponseModel.fromJson(<String, dynamic>{
+          'data': <String, dynamic>{
+            'accounts': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'id': sourceId,
+                'name': 'BCA Source',
+                'type': 'BANK',
+                'currency': 'IDR',
+                'balance': '900000.00',
+                'created_at': t1.toIso8601String(),
+                'updated_at': t1.toIso8601String(),
+              },
+              <String, dynamic>{
+                'id': destId,
+                'name': 'Cash Dest',
+                'type': 'CASH',
+                'currency': 'IDR',
+                'balance': '100000.00',
+                'created_at': t1.toIso8601String(),
+                'updated_at': t1.toIso8601String(),
+              },
+            ],
+            'categories': const <Map<String, dynamic>>[],
+            'transactions': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'id': txId,
+                'account_id': sourceId,
+                'destination_account_id': destId,
+                'type': 'TRANSFER',
+                'amount': '100000.00',
+                'currency': 'IDR',
+                'exchange_rate_to_base': '1.000000',
+                'base_amount': '100000.00',
+                'is_talangan': true,
+                'note': 'Talangan Teman',
+                'transaction_date': t1.toIso8601String(),
+                'created_at': t1.toIso8601String(),
+                'updated_at': t1.toIso8601String(),
+              },
+            ],
+            'pulled_at': t1.toIso8601String(),
+          },
+        }),
+      );
+
+      expect(stats.accountsUpserted, equals(2));
+      expect(stats.transactionsInserted, equals(1));
+
+      final savedTx = await db.transactionDao.getTransactionById(txId);
+      expect(savedTx, isNotNull);
+      expect(savedTx!.type, equals('TRANSFER'));
+      expect(savedTx.destinationAccountId, equals(destId));
+      expect(savedTx.isTalangan, isTrue);
+      expect(savedTx.isSynced, isTrue);
     });
   });
 }

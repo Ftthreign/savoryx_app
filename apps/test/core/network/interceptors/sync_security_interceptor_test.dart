@@ -279,5 +279,59 @@ void main() {
       );
       expect(calls, equals(2), reason: 'initial attempt + single retry max');
     });
+
+    test('fails fast with MissingDeviceCredentialsException when credentials are missing',
+        () async {
+      final emptyStore = _InMemorySecureStore();
+      final emptyStorage = DeviceCredentialsStorage(store: emptyStore);
+      var networkCalled = false;
+
+      final adapter = _FakeHttpClientAdapter((options, _) async {
+        networkCalled = true;
+        return _jsonResponse(200, <String, dynamic>{});
+      });
+
+      final client = DioClient(
+        baseUrl: 'https://api.savoryx.local',
+        credentialsStorage: emptyStorage,
+        httpClientAdapter: adapter,
+        enforceHttps: true,
+      );
+
+      await expectLater(
+        () => client.dio.post<Map<String, dynamic>>(
+          '/api/v1/sync/push',
+          data: const <String, dynamic>{},
+        ),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.error,
+            'error',
+            isA<MissingDeviceCredentialsException>(),
+          ),
+        ),
+      );
+      expect(networkCalled, isFalse);
+    });
+
+    test('enforces HTTPS baseUrl when enforceHttps is true', () {
+      expect(
+        () => DioClient(
+          baseUrl: 'http://api.savoryx.local',
+          credentialsStorage: credentialsStorage,
+          enforceHttps: true,
+        ),
+        throwsArgumentError,
+      );
+
+      expect(
+        () => DioClient(
+          baseUrl: 'https://api.savoryx.local',
+          credentialsStorage: credentialsStorage,
+          enforceHttps: true,
+        ),
+        returnsNormally,
+      );
+    });
   });
 }

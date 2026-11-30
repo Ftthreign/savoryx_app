@@ -1,33 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:savoryx/core/database/app_database.dart';
 import 'package:savoryx/features/search/presentation/widgets/search_result_tile.dart';
+import 'package:savoryx/features/transaction/domain/entities/transaction_entity.dart';
 
 void main() {
   group('SearchResultTile Widget Tests (Task #31)', () {
-    final sampleTx = LocalTransaction(
+    final sampleTx = TransactionEntity(
       id: 'tx-1',
       accountId: 'acc-1',
       categoryId: 'cat-1',
-      amount: BigInt.from(3500000), // Rp 35.000,00
+      amount: 3500000, // Rp 3.500.000
       currency: 'IDR',
       exchangeRateToBase: BigInt.from(1000000),
       baseAmount: BigInt.from(3500000),
-      type: 'EXPENSE',
-      transactionTime: DateTime(2026, 11, 4, 10, 30),
+      type: TransactionType.expense,
+      transactionDate: DateTime(2026, 11, 4, 10, 30),
       note: 'Ngopi pagi di Starbucks Senopati #coffee',
+      isTalangan: false,
       createdAt: DateTime(2026, 11, 4, 10, 30),
       updatedAt: DateTime(2026, 11, 4, 10, 30),
-      deletedAt: null,
       isSynced: false,
     );
 
-    testWidgets('renders transaction note, account name, and formatted amount', (tester) async {
+    testWidgets('renders transaction note, account name, and formatted amount',
+        (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SearchResultTile(
-              transaction: sampleTx,
+              transactionEntity: sampleTx,
               accountName: 'BCA Checking',
               categoryName: 'Food & Drink',
               categoryIcon: 'coffee',
@@ -46,18 +47,20 @@ void main() {
       expect(find.textContaining('3.500.000'), findsOneWidget);
     });
 
-    testWidgets('dual-currency transaction displays both foreign amount and base conversion', (tester) async {
+    testWidgets(
+        'dual-currency transaction displays both foreign amount and base conversion',
+        (tester) async {
       final foreignTx = sampleTx.copyWith(
         currency: 'USD',
-        amount: BigInt.from(1500), // $15.00
-        baseAmount: BigInt.from(24376125), // Rp 243.761,25
+        amount: 1500, // $15.00
+        baseAmount: BigInt.from(24376125), // Rp 24.376.125
       );
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SearchResultTile(
-              transaction: foreignTx,
+              transactionEntity: foreignTx,
               accountName: 'Cash Wallet',
             ),
           ),
@@ -65,19 +68,20 @@ void main() {
       );
 
       // Foreign USD amount
-      expect(find.textContaining('\$15.00'), findsOneWidget);
+      expect(find.textContaining('\$1,500'), findsOneWidget);
       // Base IDR conversion preview
       expect(find.textContaining('24.376.125'), findsOneWidget);
     });
 
-    testWidgets('onTap callback is triggered when tile is tapped', (tester) async {
+    testWidgets('onTap callback is triggered when tile is tapped',
+        (tester) async {
       var tapped = false;
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SearchResultTile(
-              transaction: sampleTx,
+              transactionEntity: sampleTx,
               onTap: () {
                 tapped = true;
               },

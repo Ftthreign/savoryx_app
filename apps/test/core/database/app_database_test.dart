@@ -16,8 +16,15 @@ void main() {
       await database.close();
     });
 
-    test('schemaVersion should be 2', () {
-      expect(database.schemaVersion, equals(2));
+    test('schemaVersion should be 3 with transfer and talangan columns', () async {
+      expect(database.schemaVersion, equals(3));
+
+      final cols = await database
+          .customSelect("PRAGMA table_info('local_transactions')")
+          .get();
+      final colNames = cols.map((r) => r.read<String>('name')).toSet();
+      expect(colNames, contains('destination_account_id'));
+      expect(colNames, contains('is_talangan'));
     });
 
     test('registers local_outbox_mutations table and indexes in sqlite_master',

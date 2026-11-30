@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:savoryx/core/network/interceptors/sync_security_interceptor.dart';
 import 'package:savoryx/features/sync/domain/repositories/sync_repository.dart';
 import 'package:savoryx/features/sync/domain/usecases/pull_delta_usecase.dart';
 import 'package:savoryx/features/sync/domain/usecases/push_mutations_usecase.dart';
@@ -198,7 +200,7 @@ void main() {
       expect: () => <SyncState>[
         const SyncState.syncing(pendingCount: 0),
         const SyncState.failure(
-          message: 'Exception: Server timeout',
+          message: 'Sinkronisasi gagal. Ketuk untuk mencoba lagi.',
           pendingCount: 0,
         ),
         const SyncState.syncing(pendingCount: 0),
@@ -249,5 +251,31 @@ void main() {
       await bloc.close();
       expect(monitorDisposed, isTrue);
     });
+
+    blocTest<SyncBloc, SyncState>(
+      'sanitizes MissingDeviceCredentialsException wrapped in DioException without leaking internal URLs',
+      build: () {
+        fakeRepo = _FakeSyncRepository(
+          onPush: (_) async {
+            throw DioException(
+              requestOptions: RequestOptions(
+                path: 'https://internal-prod.savoryx.local/api/v1/sync/push',
+              ),
+              type: DioExceptionType.cancel,
+              error: const MissingDeviceCredentialsException(),
+            );
+          },
+        );
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const SyncEvent.manualRequested()),
+      expect: () => const <SyncState>[
+        SyncState.syncing(pendingCount: 0),
+        SyncState.failure(
+          message: 'Perangkat belum terdaftar untuk sinkronisasi.',
+          pendingCount: 0,
+        ),
+      ],
+    );
   });
 }

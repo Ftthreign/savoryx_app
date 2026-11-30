@@ -13,6 +13,8 @@ import 'package:savoryx/core/database/tables/categories_table.dart';
 class LocalTransactions extends Table {
   TextColumn get id => text()();
   TextColumn get accountId => text().references(LocalAccounts, #id)();
+  TextColumn get destinationAccountId =>
+      text().nullable().references(LocalAccounts, #id)();
   TextColumn get categoryId =>
       text().nullable().references(LocalCategories, #id)();
   Int64Column get amount => int64()();
@@ -24,6 +26,7 @@ class LocalTransactions extends Table {
   TextColumn get type => text()();
   DateTimeColumn get transactionTime => dateTime()();
   TextColumn get note => text().nullable()();
+  BoolColumn get isTalangan => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();

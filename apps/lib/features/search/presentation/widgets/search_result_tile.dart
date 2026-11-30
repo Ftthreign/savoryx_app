@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:savoryx/core/database/app_database.dart';
 import 'package:savoryx/core/theme/clay_colors.dart';
 import 'package:savoryx/core/theme/clay_shadows.dart';
 import 'package:savoryx/core/theme/clay_typography.dart';
@@ -12,18 +11,14 @@ import 'package:savoryx/features/transaction/domain/entities/transaction_entity.
 class SearchResultTile extends StatelessWidget {
   const SearchResultTile({
     super.key,
-    this.transaction,
-    this.transactionEntity,
+    required this.transactionEntity,
     this.highlightQuery = '',
     this.accountName,
     this.categoryName,
     this.categoryColor,
     this.categoryIcon,
     this.onTap,
-  }) : assert(
-          transaction != null || transactionEntity != null,
-          'Either transaction or transactionEntity must be provided',
-        );
+  });
 
   factory SearchResultTile.fromEntity({
     Key? key,
@@ -47,8 +42,7 @@ class SearchResultTile extends StatelessWidget {
     );
   }
 
-  final LocalTransaction? transaction;
-  final TransactionEntity? transactionEntity;
+  final TransactionEntity transactionEntity;
   final String highlightQuery;
   final String? accountName;
   final String? categoryName;
@@ -158,8 +152,7 @@ class SearchResultTile extends StatelessWidget {
     final accentHighlight =
         isDark ? ClayColors.primaryHighlight : ClayColors.primary;
 
-    final typeStr = transaction?.type.toUpperCase() ??
-        transactionEntity!.type.toDbString().toUpperCase();
+    final typeStr = transactionEntity.type.toDbString().toUpperCase();
     final isExpense = typeStr == 'EXPENSE';
     final isIncome = typeStr == 'INCOME';
 
@@ -176,13 +169,10 @@ class SearchResultTile extends StatelessWidget {
       amountPrefix = '';
     }
 
-    final int amountInt = transaction != null
-        ? transaction!.amount.toInt()
-        : transactionEntity!.amount;
-    final currency = transaction?.currency ?? transactionEntity!.currency;
-    final int baseAmountInt = transaction != null
-        ? transaction!.baseAmount.toInt()
-        : (transactionEntity!.baseAmount?.toInt() ?? transactionEntity!.amount);
+    final int amountInt = transactionEntity.amount;
+    final currency = transactionEntity.currency;
+    final int baseAmountInt =
+        transactionEntity.baseAmount?.toInt() ?? transactionEntity.amount;
 
     final isForeign = currency.toUpperCase() != 'IDR';
     final currencyInfo = CurrencyConverter.supportedCurrencies[currency.toUpperCase()];
@@ -192,10 +182,9 @@ class SearchResultTile extends StatelessWidget {
         ? '$currencySymbol${NumberFormat('#,##0').format(amountInt)}'
         : CurrencyFormatter.formatMinorUnit(amountInt);
 
-    final txDate =
-        transaction?.transactionTime ?? transactionEntity!.transactionDate;
+    final txDate = transactionEntity.transactionDate;
     final dateStr = DateFormat('dd MMM yyyy, HH:mm').format(txDate.toLocal());
-    final rawNote = transaction?.note ?? transactionEntity!.note;
+    final rawNote = transactionEntity.note;
     final displayNote =
         rawNote.isNotEmpty ? rawNote : (categoryName ?? 'Transaksi');
 
