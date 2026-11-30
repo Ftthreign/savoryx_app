@@ -518,4 +518,103 @@ func TestE2E_MergeCheckpoint1_FullHandshakeToSyncLogsAndSecurity(t *testing.T) {
 		assert.NotContains(t, logs, "Private Groceries Receipt")
 		assert.NotContains(t, logs, "Secret Utility Refund")
 	})
+
+	t.Run("Scenario 5: Cross-Device Backdated Offline Push, Tombstone Retry Idempotency & Paginated Pull", func(t *testing.T) {
+		// Register a second companion device (fresh rate-limit window after Scenario 3d)
+		deviceB := domain.NewUUIDv7()
+		regBodyB, err := json.Marshal(dto.RegisterDeviceRequest{
+			DeviceID:   deviceB.String(),
+			DeviceName: "iPad Pro Companion",
+			Platform:   "ios",
+			AppVersion: "1.0.0",
+		})
+		require.NoError(t, err)
+		regReqB := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register-device", bytes.NewReader(regBodyB))
+		regReqB.Header.Set("Content-Type", "application/json")
+		regRecB := httptest.NewRecorder()
+		router.ServeHTTP(regRecB, regReqB)
+		require.Equal(t, http.StatusCreated, regRecB.Code)
+
+		var regEnvB struct {
+			Data dto.RegisterDeviceResponse `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(regRecB.Body.Bytes(), &regEnvB))
+		tokenB := regEnvB.Data.Token
+
+		signAsDeviceB := func(method, path string, payload any) *http.Request {
+			var bodyBytes []byte
+			if payload != nil {
+				b, marshalErr := json.Marshal(payload)
+				require.NoError(t, marshalErr)
+				bodyBytes = b
+			}
+			req := httptest.NewRequest(method, path, bytes.NewReader(bodyBytes))
+			req.Header.Set("Authorization", "Bearer "+tokenB)
+			req.Header.Set("Content-Type", "application/json")
+			ts := time.Now().UTC().Format(time.RFC3339Nano)
+			if method == http.MethodPost || method == http.MethodPut || method == http.MethodPatch || method == http.MethodDelete {
+				sig := httpAdapter.ComputePipeHMACSignature(hmacSecret, ts, method, path, bodyBytes)
+				req.Header.Set("X-Device-ID", deviceB.String())
+				req.Header.Set("X-Timestamp", ts)
+				req.Header.Set("X-Signature", sig)
+			}
+			return req
+		}
+
+		// Re-pushing already-tombstoned expTxID must be idempotent and leave BCA balance unchanged
+		beforeCash := httptest.NewRecorder()
+		router.ServeHTTP(beforeCash, signAsDeviceB(http.MethodGet, "/api/v1/accounts/"+bcaID, nil))
+		require.Equal(t, http.StatusOK, beforeCash.Code)
+
+		delStr := tTombstone.Format(time.RFC3339Nano)
+		retryTombstone := dto.SyncPushRequest{
+			Transactions: []dto.SyncTransactionDTO{
+				{ID: expTxID, AccountID: bcaID, CategoryID: foodCatID, Type: "EXPENSE", Amount: "150000.00", Currency: "IDR", TransactionDate: t1.Format(time.RFC3339Nano), CreatedAt: t1.Format(time.RFC3339Nano), UpdatedAt: delStr, DeletedAt: &delStr},
+			},
+		}
+		retryRec := httptest.NewRecorder()
+		router.ServeHTTP(retryRec, signAsDeviceB(http.MethodPost, "/api/v1/sync/push", retryTombstone))
+		require.Equal(t, http.StatusOK, retryRec.Code)
+
+		afterCash := httptest.NewRecorder()
+		router.ServeHTTP(afterCash, signAsDeviceB(http.MethodGet, "/api/v1/accounts/"+bcaID, nil))
+		require.Equal(t, http.StatusOK, afterCash.Code)
+		assert.Equal(t, beforeCash.Body.String(), afterCash.Body.String())
+
+		// Push an offline transaction with a backdated UpdatedAt older than lastServerCursor
+		backdatedTxID := domain.NewUUIDv7().String()
+		backdatedTime := baseTime.Add(-30 * time.Minute).Format(time.RFC3339Nano)
+		backdatedPush := dto.SyncPushRequest{
+			Transactions: []dto.SyncTransactionDTO{
+				{ID: backdatedTxID, AccountID: cashID, CategoryID: utilCatID, Type: "EXPENSE", Amount: "25000.00", Currency: "IDR", TransactionDate: backdatedTime, CreatedAt: backdatedTime, UpdatedAt: backdatedTime},
+			},
+		}
+		backdatedRec := httptest.NewRecorder()
+		router.ServeHTTP(backdatedRec, signAsDeviceB(http.MethodPost, "/api/v1/sync/push", backdatedPush))
+		require.Equal(t, http.StatusOK, backdatedRec.Code)
+
+		// Pulling after lastServerCursor must still return the backdated transaction via server_updated_at
+		pullBackdated := httptest.NewRecorder()
+		router.ServeHTTP(pullBackdated, signAsDeviceB(http.MethodPost, "/api/v1/sync/pull", dto.SyncPullRequest{
+			LastPulledAt: lastServerCursor,
+		}))
+		require.Equal(t, http.StatusOK, pullBackdated.Code)
+		assert.Contains(t, pullBackdated.Body.String(), backdatedTxID)
+
+		// Paginated pull with limit=1 must set has_more=true and non-empty next_cursor
+		paginatedRec := httptest.NewRecorder()
+		router.ServeHTTP(paginatedRec, signAsDeviceB(http.MethodPost, "/api/v1/sync/pull", dto.SyncPullRequest{
+			LastPulledAt: baseTime.Format(time.RFC3339Nano),
+			Limit:        1,
+		}))
+		require.Equal(t, http.StatusOK, paginatedRec.Code)
+
+		var pageEnv struct {
+			Data dto.SyncPullResponse `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(paginatedRec.Body.Bytes(), &pageEnv))
+		assert.True(t, pageEnv.Data.HasMore)
+		assert.NotEmpty(t, pageEnv.Data.NextCursor)
+		assert.LessOrEqual(t, len(pageEnv.Data.Transactions), 1)
+	})
 }

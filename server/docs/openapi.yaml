@@ -599,6 +599,12 @@ components:
           format: date-time
           example: "2026-11-10T00:00:00Z"
           description: RFC3339Nano UTC watermark cursor (or "0"/empty for full initial pull)
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 2000
+          default: 500
+          description: Maximum number of records per entity returned in a single page
 
     SyncPullResponse:
       type: object
@@ -622,12 +628,20 @@ components:
           type: string
           format: date-time
           description: Authoritative microsecond-precision UTC server timestamp for next pull cursor
+        has_more:
+          type: boolean
+          description: True when additional pages remain beyond this batch limit
+        next_cursor:
+          type: string
+          format: date-time
+          description: Optional cursor timestamp to resume paginated pull when has_more is true
       required:
         - accounts
         - categories
         - transactions
         - pulled_at
         - server_time
+        - has_more
 
     SyncPushRequest:
       type: object
@@ -1385,48 +1399,6 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
 
   /api/v1/sync/pull:
-    get:
-      summary: Pull incremental delta changes since cursor (query param)
-      description: Returns accounts, categories, and transactions modified after `since` (including soft-deleted tombstones) and records a PULL audit entry. Rate limited to 120 req/min per device.
-      tags:
-        - Sync
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: since
-          in: query
-          required: false
-          schema:
-            type: string
-            format: date-time
-          description: RFC3339Nano UTC watermark cursor (omit or set to "0" for initial pull)
-      responses:
-        '200':
-          description: Incremental delta snapshot with server_time cursor
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    $ref: '#/components/schemas/SyncPullResponse'
-                required:
-                  - data
-        '400':
-          description: Invalid timestamp cursor
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorEnvelope'
-        '401':
-          description: Unauthorized or invalid PASETO token
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorEnvelope'
-        '429':
-          $ref: '#/components/responses/SyncTooManyRequests'
-
     post:
       summary: Pull incremental delta changes since cursor (signed POST)
       description: Returns accounts, categories, and transactions modified after `last_pulled_at` (including soft-deleted tombstones). Protected by PASETO, HMAC-SHA256, and 120 req/min sliding window rate limiter.
