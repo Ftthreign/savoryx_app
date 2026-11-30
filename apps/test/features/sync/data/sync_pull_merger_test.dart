@@ -138,12 +138,12 @@ void main() {
 
       final acc = await db.accountDao.getAccountById(accId);
       expect(acc, isNotNull);
-      expect(acc!.balance, equals(BigInt.from(150000000)));
+      expect(acc!.balance, equals(BigInt.from(1500000)));
       expect(acc.isSynced, isTrue);
 
       final tx = await db.transactionDao.getTransactionById(txId);
       expect(tx, isNotNull);
-      expect(tx!.amount, equals(BigInt.from(15000000)));
+      expect(tx!.amount, equals(BigInt.from(150000)));
       expect(tx.isSynced, isTrue);
 
       // Must NOT echo remote pulled rows back into outbox queue

@@ -500,7 +500,7 @@ void main() {
       final remoteTxRow = await db.transactionDao.getTransactionById(remoteDeltaTxId);
       expect(remoteTxRow, isNotNull);
       expect(remoteTxRow?.isSynced, isTrue);
-      expect(remoteTxRow?.amount, equals(BigInt.from(5500000)));
+      expect(remoteTxRow?.amount, equals(BigInt.from(55000)));
       expect(remoteTxRow?.note, equals('Remote Companion Device Entry'));
 
       expect(syncBloc.state, isA<SyncSuccess>());

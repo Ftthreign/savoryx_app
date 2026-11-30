@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:savoryx/core/theme/clay_colors.dart';
 import 'package:savoryx/core/theme/clay_typography.dart';
 import 'package:savoryx/core/utils/currency_formatter.dart';
+import 'package:savoryx/core/utils/financial_math.dart';
 import 'package:savoryx/core/widgets/clay_card.dart';
 
 /// Vaults tab displaying sinking funds and emergency fund allocations.
@@ -71,7 +72,9 @@ class VaultsTab extends StatelessWidget {
     required IconData icon,
     required Color accent,
   }) {
-    final progress = (saved / target).clamp(0.0, 1.0);
+    final int progressBps = FinancialMath.toBasisPoints(saved, target)
+        .clamp(0, FinancialMath.basisPointsScale);
+    final int progressPercent = progressBps ~/ 100;
 
     return ClayCard(
       borderRadius: BorderRadius.circular(24.0),
@@ -102,7 +105,7 @@ class VaultsTab extends StatelessWidget {
               ),
               const SizedBox(width: 8.0),
               Text(
-                '${(progress * 100).toInt()}%',
+                '$progressPercent%',
                 style: ClayTypography.labelLg(color: accent),
               ),
             ],
@@ -111,7 +114,7 @@ class VaultsTab extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(8.0),
             child: LinearProgressIndicator(
-              value: progress,
+              value: progressBps / FinancialMath.basisPointsScale,
               minHeight: 10.0,
               backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
               valueColor: AlwaysStoppedAnimation<Color>(accent),

@@ -30,7 +30,7 @@ abstract final class CurrencyConverter {
 
   static const Map<String, CurrencyInfo> supportedCurrencies = {
     'IDR': CurrencyInfo(
-        code: 'IDR', symbol: 'Rp', name: 'Indonesian Rupiah', decimalDigits: 2),
+        code: 'IDR', symbol: 'Rp', name: 'Indonesian Rupiah', decimalDigits: 0),
     'USD': CurrencyInfo(
         code: 'USD', symbol: '\$', name: 'US Dollar', decimalDigits: 2),
     'SGD': CurrencyInfo(

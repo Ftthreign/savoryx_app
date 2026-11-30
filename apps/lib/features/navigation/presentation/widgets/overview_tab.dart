@@ -603,7 +603,7 @@ class _OverviewContentView extends StatelessWidget {
         const SizedBox(height: 10.0),
         DualCurrencyLedgerCard(
           title: 'Figma Pro Subscription',
-          amount: 15,
+          amount: 1500,
           currency: 'USD',
           baseAmount: 243750,
           exchangeRateToBase: BigInt.from(16250000000),

@@ -5,6 +5,8 @@ import 'package:savoryx/core/typography/font_manager.dart';
 import 'package:savoryx/features/account/domain/entities/account_entity.dart';
 import 'package:savoryx/features/account/domain/repositories/account_repository.dart';
 import 'package:savoryx/features/account/domain/usecases/watch_accounts_usecase.dart';
+import 'package:savoryx/features/category/domain/entities/category_entity.dart';
+import 'package:savoryx/features/category/domain/repositories/category_repository.dart';
 import 'package:savoryx/features/navigation/domain/usecases/calculate_safe_to_spend_usecase.dart';
 import 'package:savoryx/features/navigation/domain/usecases/stash_impulse_fund_usecase.dart';
 import 'package:savoryx/features/navigation/presentation/bloc/overview_bloc.dart';
@@ -81,6 +83,31 @@ class _FakeAccountRepo implements AccountRepository {
   }
 
   void dispose() => _controller.close();
+}
+
+class _FakeCategoryRepo implements CategoryRepository {
+  @override
+  Future<List<CategoryEntity>> getActiveCategories() async => const [];
+
+  @override
+  Stream<List<CategoryEntity>> watchActiveCategories() =>
+      const Stream.empty();
+
+  @override
+  Stream<List<CategoryEntity>> watchCategoriesByBudget({required bool isWants}) =>
+      const Stream.empty();
+
+  @override
+  Future<CategoryEntity?> getCategoryById(String id) async => null;
+
+  @override
+  Future<void> createCategory(CategoryEntity category) async {}
+
+  @override
+  Future<void> updateCategory(CategoryEntity category) async {}
+
+  @override
+  Future<void> deleteCategory(String id) async {}
 }
 
 class _FakeTransactionRepo implements TransactionRepository {
@@ -167,7 +194,11 @@ void main() {
       watchAccountsUseCase: WatchAccountsUseCase(accountRepo),
       watchRecentTransactionsUseCase: WatchRecentTransactionsUseCase(txRepo),
       calculateSafeToSpendUseCase: const CalculateSafeToSpendUseCase(),
-      stashImpulseFundUseCase: StashImpulseFundUseCase(accountRepo, txRepo),
+      stashImpulseFundUseCase: StashImpulseFundUseCase(
+        accountRepo,
+        txRepo,
+        _FakeCategoryRepo(),
+      ),
     )..add(const OverviewLoadStarted());
   });
 

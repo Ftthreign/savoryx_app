@@ -295,9 +295,13 @@ class DualCurrencyLedgerCard extends StatelessWidget {
                             color: subtitleColor,
                           ),
                           const SizedBox(width: 3.5),
-                          Text(
-                            '@ Rp $lockedRateFormatted / $currency',
-                            style: ClayTypography.labelSm(color: subtitleColor),
+                          Flexible(
+                            child: Text(
+                              '@ Rp $lockedRateFormatted / $currency',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ClayTypography.labelSm(color: subtitleColor),
+                            ),
                           ),
                         ],
                       ),

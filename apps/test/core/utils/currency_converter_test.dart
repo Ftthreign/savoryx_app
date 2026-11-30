@@ -158,7 +158,10 @@ void main() {
 
       test('minorUnitFactor correctly reflects decimalDigits', () {
         final idr = CurrencyConverter.supportedCurrencies['IDR']!;
-        expect(idr.minorUnitFactor, equals(BigInt.from(100)));
+        expect(idr.minorUnitFactor, equals(BigInt.one)); // 0 digits
+
+        final usd = CurrencyConverter.supportedCurrencies['USD']!;
+        expect(usd.minorUnitFactor, equals(BigInt.from(100))); // 2 digits
 
         final jpy = CurrencyConverter.supportedCurrencies['JPY']!;
         expect(jpy.minorUnitFactor, equals(BigInt.one)); // 0 digits

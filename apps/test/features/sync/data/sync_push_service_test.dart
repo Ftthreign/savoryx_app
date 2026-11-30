@@ -34,10 +34,10 @@ void main() {
         () {
       expect(
         FixedPointDecimalCodec.formatCurrencyMinorUnits(
-          BigInt.from(15000000),
+          BigInt.from(150000),
           currency: 'IDR',
         ),
-        equals('150000.00'),
+        equals('150000'),
       );
       expect(
         FixedPointDecimalCodec.formatCurrencyMinorUnits(
@@ -48,10 +48,10 @@ void main() {
       );
       expect(
         FixedPointDecimalCodec.formatCurrencyMinorUnits(
-          BigInt.from(-3500050),
+          BigInt.from(-35000),
           currency: 'IDR',
         ),
-        equals('-35000.50'),
+        equals('-35000'),
       );
       expect(
         FixedPointDecimalCodec.formatCurrencyMinorUnits(
@@ -73,7 +73,7 @@ void main() {
           '150000.00',
           currency: 'IDR',
         ),
-        equals(BigInt.from(15000000)),
+        equals(BigInt.from(150000)),
       );
       expect(
         FixedPointDecimalCodec.parseCurrencyToMinorUnits(
@@ -191,8 +191,8 @@ void main() {
       expect(result.categoriesApplied, equals(1));
       expect(result.transactionsApplied, equals(1));
 
-      expect(capturedRequest.accounts.single.balance, equals('350000.00'));
-      expect(capturedRequest.transactions.single.amount, equals('150000.00'));
+      expect(capturedRequest.accounts.single.balance, equals('35000000'));
+      expect(capturedRequest.transactions.single.amount, equals('15000000'));
       expect(
         capturedRequest.transactions.single.exchangeRateToBase,
         equals('1.000000'),

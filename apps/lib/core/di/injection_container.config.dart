@@ -50,8 +50,8 @@ import '../../features/category/domain/usecases/watch_categories_usecase.dart'
 import '../../features/navigation/domain/usecases/calculate_safe_to_spend_usecase.dart'
     as _i8;
 import '../../features/navigation/domain/usecases/stash_impulse_fund_usecase.dart'
-    as _i47;
-import '../../features/navigation/presentation/bloc/overview_bloc.dart' as _i51;
+    as _i46;
+import '../../features/navigation/presentation/bloc/overview_bloc.dart' as _i47;
 import '../../features/settings/presentation/bloc/theme_cubit.dart' as _i9;
 import '../../features/sync/data/datasources/connectivity_sync_listener.dart'
     as _i7;
@@ -59,11 +59,11 @@ import '../../features/sync/data/datasources/sync_local_datasource.dart' as _i6;
 import '../../features/sync/data/datasources/sync_remote_datasource.dart'
     as _i24;
 import '../../features/sync/domain/repositories/sync_repository.dart' as _i33;
-import '../../features/sync/domain/usecases/pull_delta_usecase.dart' as _i49;
+import '../../features/sync/domain/usecases/pull_delta_usecase.dart' as _i50;
 import '../../features/sync/domain/usecases/push_mutations_usecase.dart'
-    as _i48;
+    as _i49;
 import '../../features/sync/domain/usecases/watch_pending_outbox_usecase.dart'
-    as _i50;
+    as _i51;
 import '../../features/sync/presentation/bloc/sync_bloc.dart' as _i52;
 import '../../features/transaction/data/datasources/transaction_local_datasource.dart'
     as _i25;
@@ -92,7 +92,7 @@ import '../../features/transaction/domain/usecases/watch_recent_transactions_use
 import '../../features/transaction/presentation/bloc/currency_bloc.dart'
     as _i32;
 import '../../features/transaction/presentation/bloc/transaction_bloc.dart'
-    as _i46;
+    as _i48;
 import '../database/app_database.dart' as _i3;
 import '../database/daos/outbox_dao.dart' as _i10;
 import '../network/dio_client.dart' as _i14;
@@ -210,34 +210,35 @@ extension GetItInjectableX on _i1.GetIt {
         _i44.WatchCategoriesByBudgetUseCase(gh<_i26.CategoryRepository>()));
     gh.lazySingleton<_i45.WatchCategoriesUseCase>(
         () => _i45.WatchCategoriesUseCase(gh<_i26.CategoryRepository>()));
-    gh.lazySingleton<_i46.TransactionBloc>(() => _i46.TransactionBloc(
+    gh.lazySingleton<_i46.StashImpulseFundUseCase>(
+        () => _i46.StashImpulseFundUseCase(
+              gh<_i15.AccountRepository>(),
+              gh<_i29.TransactionRepository>(),
+              gh<_i26.CategoryRepository>(),
+            ));
+    gh.factory<_i47.OverviewBloc>(() => _i47.OverviewBloc(
+          watchAccountsUseCase: gh<_i23.WatchAccountsUseCase>(),
+          watchRecentTransactionsUseCase:
+              gh<_i38.WatchRecentTransactionsUseCase>(),
+          calculateSafeToSpendUseCase: gh<_i8.CalculateSafeToSpendUseCase>(),
+          stashImpulseFundUseCase: gh<_i46.StashImpulseFundUseCase>(),
+        ));
+    gh.lazySingleton<_i48.TransactionBloc>(() => _i48.TransactionBloc(
           createTransactionUseCase: gh<_i36.CreateTransactionUseCase>(),
           watchRecentTransactionsUseCase:
               gh<_i38.WatchRecentTransactionsUseCase>(),
           deleteTransactionUseCase: gh<_i37.DeleteTransactionUseCase>(),
         ));
-    gh.lazySingleton<_i47.StashImpulseFundUseCase>(
-        () => _i47.StashImpulseFundUseCase(
-              gh<_i15.AccountRepository>(),
-              gh<_i29.TransactionRepository>(),
-            ));
-    gh.lazySingleton<_i48.PushMutationsUseCase>(
+    gh.lazySingleton<_i49.PushMutationsUseCase>(
         () => syncModule.pushMutationsUseCase(gh<_i33.SyncRepository>()));
-    gh.lazySingleton<_i49.PullDeltaUseCase>(
+    gh.lazySingleton<_i50.PullDeltaUseCase>(
         () => syncModule.pullDeltaUseCase(gh<_i33.SyncRepository>()));
-    gh.lazySingleton<_i50.WatchPendingOutboxUseCase>(
+    gh.lazySingleton<_i51.WatchPendingOutboxUseCase>(
         () => syncModule.watchPendingOutboxUseCase(gh<_i33.SyncRepository>()));
-    gh.factory<_i51.OverviewBloc>(() => _i51.OverviewBloc(
-          watchAccountsUseCase: gh<_i23.WatchAccountsUseCase>(),
-          watchRecentTransactionsUseCase:
-              gh<_i38.WatchRecentTransactionsUseCase>(),
-          calculateSafeToSpendUseCase: gh<_i8.CalculateSafeToSpendUseCase>(),
-          stashImpulseFundUseCase: gh<_i47.StashImpulseFundUseCase>(),
-        ));
     gh.lazySingleton<_i52.SyncBloc>(() => syncModule.syncBloc(
-          gh<_i48.PushMutationsUseCase>(),
-          gh<_i49.PullDeltaUseCase>(),
-          gh<_i50.WatchPendingOutboxUseCase>(),
+          gh<_i49.PushMutationsUseCase>(),
+          gh<_i50.PullDeltaUseCase>(),
+          gh<_i51.WatchPendingOutboxUseCase>(),
           gh<_i7.ConnectivitySyncListener>(),
         ));
     return this;
