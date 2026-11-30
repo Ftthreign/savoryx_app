@@ -535,4 +535,128 @@ func TestSyncService_PushChanges(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "Latest Server Name", stored[accID].Name)
 	})
+
+	t.Run("retried tombstoned transaction is idempotent and does not double-reconcile balance", func(t *testing.T) {
+		ctx := context.Background()
+		accID := domain.NewUUIDv7()
+		catID := domain.NewUUIDv7()
+		txID := domain.NewUUIDv7()
+		deletedAt := time.Date(2026, 11, 10, 12, 0, 0, 0, time.UTC)
+
+		acc := &domain.Account{
+			ID:        accID,
+			Name:      "Cash",
+			Type:      domain.AccountTypeCash,
+			Currency:  "IDR",
+			Balance:   decimal.NewFromInt(500000),
+			UpdatedAt: deletedAt,
+		}
+		balanceUpdates := 0
+
+		accRepo := &mocks.MockAccountRepository{
+			GetByIDForUpdateFunc: func(ctx context.Context, id domain.UUID) (*domain.Account, error) {
+				return acc, nil
+			},
+			UpdateBalanceFunc: func(ctx context.Context, id domain.UUID, balance decimal.Decimal) error {
+				balanceUpdates++
+				acc.Balance = balance
+				return nil
+			},
+		}
+		txRepo := &mocks.MockTransactionRepository{
+			GetByIDFunc: func(ctx context.Context, id domain.UUID) (*domain.Transaction, error) {
+				// Active-only lookup returns not found for soft-deleted rows
+				return nil, domain.ErrTransactionNotFound
+			},
+			GetByIDIncludingDeletedFunc: func(ctx context.Context, id domain.UUID) (*domain.Transaction, error) {
+				return &domain.Transaction{
+					ID:              txID,
+					AccountID:       accID,
+					CategoryID:      &catID,
+					Type:            domain.TransactionTypeExpense,
+					Amount:          decimal.NewFromInt(50000),
+					Currency:        "IDR",
+					TransactionDate: deletedAt,
+					DeletedAt:       &deletedAt,
+				}, nil
+			},
+		}
+
+		svc := service.NewSyncService(accRepo, &mocks.MockCategoryRepository{}, txRepo, &mocks.MockTxManager{})
+		_, err := svc.PushChanges(ctx, &port.SyncPushPayload{
+			Transactions: []*domain.Transaction{
+				{
+					ID:              txID,
+					AccountID:       accID,
+					CategoryID:      &catID,
+					Type:            domain.TransactionTypeExpense,
+					Amount:          decimal.NewFromInt(50000),
+					Currency:        "IDR",
+					TransactionDate: deletedAt,
+					DeletedAt:       &deletedAt,
+				},
+			},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, 0, balanceUpdates)
+		assert.True(t, acc.Balance.Equal(decimal.NewFromInt(500000)))
+	})
+
+	t.Run("transaction still reconciles balance when account snapshot in batch loses LWW", func(t *testing.T) {
+		ctx := context.Background()
+		accID := domain.NewUUIDv7()
+		catID := domain.NewUUIDv7()
+		txID := domain.NewUUIDv7()
+		tNew := time.Date(2026, 11, 10, 12, 0, 0, 0, time.UTC)
+		tStale := tNew.Add(-1 * time.Hour)
+
+		serverAcc := &domain.Account{
+			ID:        accID,
+			Name:      "Bank Server",
+			Type:      domain.AccountTypeBank,
+			Currency:  "IDR",
+			Balance:   decimal.NewFromInt(200000),
+			UpdatedAt: tNew,
+		}
+
+		accRepo := &mocks.MockAccountRepository{
+			UpsertSyncAppliedFunc: func(ctx context.Context, acc *domain.Account) (bool, error) {
+				// Simulate LWW loss: incoming stale snapshot is ignored
+				return false, nil
+			},
+			GetByIDForUpdateFunc: func(ctx context.Context, id domain.UUID) (*domain.Account, error) {
+				return serverAcc, nil
+			},
+			UpdateBalanceFunc: func(ctx context.Context, id domain.UUID, balance decimal.Decimal) error {
+				serverAcc.Balance = balance
+				return nil
+			},
+		}
+		txRepo := &mocks.MockTransactionRepository{
+			GetByIDIncludingDeletedFunc: func(ctx context.Context, id domain.UUID) (*domain.Transaction, error) {
+				return nil, domain.ErrTransactionNotFound
+			},
+		}
+
+		svc := service.NewSyncService(accRepo, &mocks.MockCategoryRepository{}, txRepo, &mocks.MockTxManager{})
+		_, err := svc.PushChanges(ctx, &port.SyncPushPayload{
+			Accounts: []*domain.Account{
+				{ID: accID, Name: "Stale Snapshot", Type: domain.AccountTypeBank, Currency: "IDR", Balance: decimal.NewFromInt(999999), UpdatedAt: tStale},
+			},
+			Transactions: []*domain.Transaction{
+				{
+					ID:              txID,
+					AccountID:       accID,
+					CategoryID:      &catID,
+					Type:            domain.TransactionTypeExpense,
+					Amount:          decimal.NewFromInt(50000),
+					Currency:        "IDR",
+					TransactionDate: tNew,
+					UpdatedAt:       tNew,
+				},
+			},
+		})
+		require.NoError(t, err)
+		assert.True(t, serverAcc.Balance.Equal(decimal.NewFromInt(150000)))
+	})
 }

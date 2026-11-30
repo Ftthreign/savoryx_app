@@ -155,9 +155,6 @@ func (s *syncService) PushChanges(ctx context.Context, payload *port.SyncPushPay
 	}
 
 	accountsInBatch := make(map[domain.UUID]struct{}, len(payload.Accounts))
-	for _, acc := range payload.Accounts {
-		accountsInBatch[acc.ID] = struct{}{}
-	}
 
 	serverNow := time.Now().UTC()
 	clientTS := serverNow
@@ -178,11 +175,15 @@ func (s *syncService) PushChanges(ctx context.Context, payload *port.SyncPushPay
 
 		// 2. Upsert Accounts (Last-Write-Wins based on microsecond updated_at)
 		for _, acc := range payload.Accounts {
-			if err := s.accountRepo.UpsertSync(txCtx, acc); err != nil {
+			applied, err := s.accountRepo.UpsertSyncApplied(txCtx, acc)
+			if err != nil {
 				return svcSyncErr().
 					Code("ERR_SYNC_PUSH_ACCOUNT").
 					With("account_id", acc.ID.String()).
 					Wrapf(err, "failed to upsert account during sync push")
+			}
+			if applied {
+				accountsInBatch[acc.ID] = struct{}{}
 			}
 			if acc.DeletedAt == nil {
 				if _, err := s.accountRepo.GetByIDForUpdate(txCtx, acc.ID); err != nil && !errors.Is(err, domain.ErrAccountNotFound) {
@@ -228,7 +229,7 @@ func (s *syncService) applySyncedTransaction(
 	tx *domain.Transaction,
 	accountsInBatch map[domain.UUID]struct{},
 ) error {
-	existingTx, getErr := s.txRepo.GetByID(ctx, tx.ID)
+	existingTx, getErr := s.txRepo.GetByIDIncludingDeleted(ctx, tx.ID)
 	if getErr != nil && !errors.Is(getErr, domain.ErrTransactionNotFound) {
 		return svcSyncErr().
 			Code("ERR_SYNC_CHECK_TRANSACTION").
@@ -237,7 +238,7 @@ func (s *syncService) applySyncedTransaction(
 	}
 
 	isNewActive := existingTx == nil && tx.DeletedAt == nil
-	isNewlyTombstoned := existingTx != nil && tx.DeletedAt != nil
+	isNewlyTombstoned := existingTx != nil && existingTx.DeletedAt == nil && tx.DeletedAt != nil
 
 	if isNewActive {
 		_, sourceSnapshotInBatch := accountsInBatch[tx.AccountID]

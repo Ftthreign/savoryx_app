@@ -141,6 +141,36 @@ func (q *Queries) GetTransactionByID(ctx context.Context, id pgtype.UUID) (Trans
 	return i, err
 }
 
+const getTransactionByIDIncludingDeleted = `-- name: GetTransactionByIDIncludingDeleted :one
+SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
+FROM transactions
+WHERE id = $1
+LIMIT 1
+`
+
+func (q *Queries) GetTransactionByIDIncludingDeleted(ctx context.Context, id pgtype.UUID) (Transaction, error) {
+	row := q.db.QueryRow(ctx, getTransactionByIDIncludingDeleted, id)
+	var i Transaction
+	err := row.Scan(
+		&i.ID,
+		&i.AccountID,
+		&i.CategoryID,
+		&i.DestinationAccountID,
+		&i.Type,
+		&i.Amount,
+		&i.Currency,
+		&i.ExchangeRateToBase,
+		&i.BaseAmount,
+		&i.Note,
+		&i.IsTalangan,
+		&i.TransactionDate,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const listTransactions = `-- name: ListTransactions :many
 SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
 FROM transactions
@@ -243,8 +273,8 @@ func (q *Queries) ListTransactionsByAccount(ctx context.Context, arg ListTransac
 const listTransactionsUpdatedAfter = `-- name: ListTransactionsUpdatedAfter :many
 SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
 FROM transactions
-WHERE updated_at > $1
-ORDER BY updated_at ASC
+WHERE server_updated_at > $1
+ORDER BY server_updated_at ASC, id ASC
 `
 
 func (q *Queries) ListTransactionsUpdatedAfter(ctx context.Context, updatedAt pgtype.Timestamptz) ([]Transaction, error) {
@@ -286,7 +316,8 @@ func (q *Queries) ListTransactionsUpdatedAfter(ctx context.Context, updatedAt pg
 const softDeleteTransaction = `-- name: SoftDeleteTransaction :exec
 UPDATE transactions
 SET deleted_at = CURRENT_TIMESTAMP,
-    updated_at = CURRENT_TIMESTAMP
+    updated_at = CURRENT_TIMESTAMP,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND deleted_at IS NULL
 `
 
@@ -317,7 +348,8 @@ INSERT INTO transactions (
 )
 ON CONFLICT (id) DO UPDATE SET
     deleted_at = EXCLUDED.deleted_at,
-    updated_at = EXCLUDED.updated_at
+    updated_at = EXCLUDED.updated_at,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE transactions.deleted_at IS NULL AND EXCLUDED.deleted_at IS NOT NULL
 RETURNING id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
 `

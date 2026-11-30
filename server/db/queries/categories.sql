@@ -29,21 +29,23 @@ SET name = $2,
     icon = $3,
     color = $4,
     is_wants = $5,
-    updated_at = CURRENT_TIMESTAMP
+    updated_at = CURRENT_TIMESTAMP,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING id, name, icon, color, is_wants, created_at, updated_at, deleted_at;
 
 -- name: SoftDeleteCategory :exec
 UPDATE categories
 SET deleted_at = CURRENT_TIMESTAMP,
-    updated_at = CURRENT_TIMESTAMP
+    updated_at = CURRENT_TIMESTAMP,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: ListCategoriesUpdatedAfter :many
 SELECT id, name, icon, color, is_wants, created_at, updated_at, deleted_at
 FROM categories
-WHERE updated_at > $1
-ORDER BY updated_at ASC;
+WHERE server_updated_at > $1
+ORDER BY server_updated_at ASC, id ASC;
 
 -- name: UpsertCategorySync :one
 INSERT INTO categories (
@@ -57,6 +59,7 @@ ON CONFLICT (id) DO UPDATE SET
     color = EXCLUDED.color,
     is_wants = EXCLUDED.is_wants,
     updated_at = EXCLUDED.updated_at,
-    deleted_at = EXCLUDED.deleted_at
+    deleted_at = EXCLUDED.deleted_at,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE categories.updated_at < EXCLUDED.updated_at
 RETURNING id, name, icon, color, is_wants, created_at, updated_at, deleted_at;

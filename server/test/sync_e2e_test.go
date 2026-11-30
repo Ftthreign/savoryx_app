@@ -303,6 +303,7 @@ func TestE2E_MergeCheckpoint1_FullHandshakeToSyncLogsAndSecurity(t *testing.T) {
 	expTxID := domain.NewUUIDv7().String()
 	incTxID := domain.NewUUIDv7().String()
 	trfTxID := domain.NewUUIDv7().String()
+	var lastServerCursor string
 
 	signPipe := func(method, path string, payload any, ts string) *http.Request {
 		var bodyBytes []byte
@@ -405,6 +406,7 @@ func TestE2E_MergeCheckpoint1_FullHandshakeToSyncLogsAndSecurity(t *testing.T) {
 		assert.Len(t, pullEnv.Data.Transactions, 3)
 		assert.False(t, pullEnv.Data.PulledAt.IsZero())
 		assert.NotEmpty(t, pullEnv.Data.ServerTime)
+		lastServerCursor = pullEnv.Data.ServerTime
 
 		// Step 4: Verify sync_logs recorded 2 PUSH entries + 1 PULL entry for this device
 		totalLogs, err := syncLogRepo.CountByDevice(t.Context(), deviceID)
@@ -443,10 +445,10 @@ func TestE2E_MergeCheckpoint1_FullHandshakeToSyncLogsAndSecurity(t *testing.T) {
 		router.ServeHTTP(recWin, signPipe(http.MethodPost, "/api/v1/sync/push", winAndDeletePush, ""))
 		require.Equal(t, http.StatusOK, recWin.Code)
 
-		// Pull after t1 returns updated category name (not stale) and tombstoned transaction
+		// Pull after Scenario 1's server cursor returns updated category name (not stale) and tombstoned transaction
 		pullRec := httptest.NewRecorder()
 		router.ServeHTTP(pullRec, signPipe(http.MethodPost, "/api/v1/sync/pull", dto.SyncPullRequest{
-			LastPulledAt: t1.Format(time.RFC3339Nano),
+			LastPulledAt: lastServerCursor,
 		}, ""))
 		require.Equal(t, http.StatusOK, pullRec.Code)
 

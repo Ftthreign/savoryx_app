@@ -41,7 +41,8 @@ INSERT INTO transactions (
 )
 ON CONFLICT (id) DO UPDATE SET
     deleted_at = EXCLUDED.deleted_at,
-    updated_at = EXCLUDED.updated_at
+    updated_at = EXCLUDED.updated_at,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE transactions.deleted_at IS NULL AND EXCLUDED.deleted_at IS NOT NULL
 RETURNING id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at;
 
@@ -49,6 +50,12 @@ RETURNING id, account_id, category_id, destination_account_id, type, amount, cur
 SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
 FROM transactions
 WHERE id = $1 AND deleted_at IS NULL
+LIMIT 1;
+
+-- name: GetTransactionByIDIncludingDeleted :one
+SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
+FROM transactions
+WHERE id = $1
 LIMIT 1;
 
 -- name: ListTransactions :many
@@ -78,11 +85,12 @@ WHERE (account_id = $1 OR destination_account_id = $1) AND deleted_at IS NULL;
 -- name: ListTransactionsUpdatedAfter :many
 SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
 FROM transactions
-WHERE updated_at > $1
-ORDER BY updated_at ASC;
+WHERE server_updated_at > $1
+ORDER BY server_updated_at ASC, id ASC;
 
 -- name: SoftDeleteTransaction :exec
 UPDATE transactions
 SET deleted_at = CURRENT_TIMESTAMP,
-    updated_at = CURRENT_TIMESTAMP
+    updated_at = CURRENT_TIMESTAMP,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND deleted_at IS NULL;

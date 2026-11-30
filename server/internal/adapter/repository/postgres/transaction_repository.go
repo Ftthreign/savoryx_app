@@ -140,6 +140,26 @@ func (r *TransactionRepository) GetByID(ctx context.Context, id domain.UUID) (*d
 	return &out, nil
 }
 
+func (r *TransactionRepository) GetByIDIncludingDeleted(ctx context.Context, id domain.UUID) (*domain.Transaction, error) {
+	row, err := r.queries(ctx).GetTransactionByIDIncludingDeleted(ctx, toPgUUID(id))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, repoTxErr().
+				Code("ERR_TRANSACTION_NOT_FOUND").
+				With("transaction_id", id.String()).
+				Wrap(domain.ErrTransactionNotFound)
+		}
+		return nil, repoTxErr().
+			Code("ERR_TRANSACTION_GET").
+			With("transaction_id", id.String()).
+			Wrapf(err, "failed to get transaction by id including deleted")
+	}
+
+	var out domain.Transaction
+	populateDomainTransaction(&out, row)
+	return &out, nil
+}
+
 func (r *TransactionRepository) List(ctx context.Context, limit, offset int) ([]*domain.Transaction, error) {
 	safeLimit, safeOffset := clampPaginationInt32(limit, offset)
 	rows, err := r.queries(ctx).ListTransactions(ctx, db.ListTransactionsParams{

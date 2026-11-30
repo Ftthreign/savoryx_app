@@ -27,8 +27,8 @@ func (q *Queries) CountSyncLogsByDevice(ctx context.Context, deviceID pgtype.UUI
 const getAccountsUpdatedAfter = `-- name: GetAccountsUpdatedAfter :many
 SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at
 FROM accounts
-WHERE updated_at > $1
-ORDER BY updated_at ASC
+WHERE server_updated_at > $1
+ORDER BY server_updated_at ASC, id ASC
 `
 
 func (q *Queries) GetAccountsUpdatedAfter(ctx context.Context, updatedAt pgtype.Timestamptz) ([]Account, error) {
@@ -63,8 +63,8 @@ func (q *Queries) GetAccountsUpdatedAfter(ctx context.Context, updatedAt pgtype.
 const getCategoriesUpdatedAfter = `-- name: GetCategoriesUpdatedAfter :many
 SELECT id, name, icon, color, is_wants, created_at, updated_at, deleted_at
 FROM categories
-WHERE updated_at > $1
-ORDER BY updated_at ASC
+WHERE server_updated_at > $1
+ORDER BY server_updated_at ASC, id ASC
 `
 
 func (q *Queries) GetCategoriesUpdatedAfter(ctx context.Context, updatedAt pgtype.Timestamptz) ([]Category, error) {
@@ -122,8 +122,8 @@ func (q *Queries) GetSyncLogByID(ctx context.Context, id pgtype.UUID) (SyncLog, 
 const getTransactionsUpdatedAfter = `-- name: GetTransactionsUpdatedAfter :many
 SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
 FROM transactions
-WHERE updated_at > $1
-ORDER BY updated_at ASC
+WHERE server_updated_at > $1
+ORDER BY server_updated_at ASC, id ASC
 `
 
 func (q *Queries) GetTransactionsUpdatedAfter(ctx context.Context, updatedAt pgtype.Timestamptz) ([]Transaction, error) {

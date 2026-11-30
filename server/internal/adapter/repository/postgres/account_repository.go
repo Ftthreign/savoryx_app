@@ -239,8 +239,13 @@ func (r *AccountRepository) ListUpdatedAfter(ctx context.Context, since time.Tim
 }
 
 func (r *AccountRepository) UpsertSync(ctx context.Context, acc *domain.Account) error {
+	_, err := r.UpsertSyncApplied(ctx, acc)
+	return err
+}
+
+func (r *AccountRepository) UpsertSyncApplied(ctx context.Context, acc *domain.Account) (bool, error) {
 	if acc == nil {
-		return oops.
+		return false, oops.
 			In("account_repository").
 			Tags("database", "postgres").
 			Code("ERR_ACCOUNT_NIL").
@@ -272,9 +277,9 @@ func (r *AccountRepository) UpsertSync(ctx context.Context, acc *domain.Account)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			// Ignored when incoming updated_at is not newer than existing record (LWW guard)
-			return nil
+			return false, nil
 		}
-		return oops.
+		return false, oops.
 			In("account_repository").
 			Tags("database", "postgres").
 			Code("ERR_ACCOUNT_UPSERT_SYNC").
@@ -283,7 +288,7 @@ func (r *AccountRepository) UpsertSync(ctx context.Context, acc *domain.Account)
 	}
 
 	*acc = *toDomainAccount(upserted)
-	return nil
+	return true, nil
 }
 
 func toDomainAccount(row db.Account) *domain.Account {

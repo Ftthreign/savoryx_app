@@ -154,8 +154,8 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]A
 const listAccountsUpdatedAfter = `-- name: ListAccountsUpdatedAfter :many
 SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at
 FROM accounts
-WHERE updated_at > $1
-ORDER BY updated_at ASC
+WHERE server_updated_at > $1
+ORDER BY server_updated_at ASC, id ASC
 `
 
 func (q *Queries) ListAccountsUpdatedAfter(ctx context.Context, updatedAt pgtype.Timestamptz) ([]Account, error) {
@@ -271,7 +271,8 @@ ON CONFLICT (id) DO UPDATE SET
     currency = EXCLUDED.currency,
     balance = EXCLUDED.balance,
     updated_at = EXCLUDED.updated_at,
-    deleted_at = EXCLUDED.deleted_at
+    deleted_at = EXCLUDED.deleted_at,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE accounts.updated_at < EXCLUDED.updated_at
 RETURNING id, name, type, currency, balance, created_at, updated_at, deleted_at
 `

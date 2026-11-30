@@ -14,14 +14,16 @@ import (
 
 // InMemoryAccountRepository provides a thread-safe, in-memory implementation of port.AccountRepository.
 type InMemoryAccountRepository struct {
-	mu       sync.RWMutex
-	accounts map[domain.UUID]*domain.Account
+	mu              sync.RWMutex
+	accounts        map[domain.UUID]*domain.Account
+	serverUpdatedAt map[domain.UUID]time.Time
 }
 
 // NewInMemoryAccountRepository initializes a new in-memory account store.
 func NewInMemoryAccountRepository() *InMemoryAccountRepository {
 	return &InMemoryAccountRepository{
-		accounts: make(map[domain.UUID]*domain.Account),
+		accounts:        make(map[domain.UUID]*domain.Account),
+		serverUpdatedAt: make(map[domain.UUID]time.Time),
 	}
 }
 
@@ -151,6 +153,7 @@ func (r *InMemoryAccountRepository) Delete(ctx context.Context, id domain.UUID) 
 	now := time.Now().UTC()
 	existing.DeletedAt = &now
 	existing.UpdatedAt = now
+	r.serverUpdatedAt[id] = now
 	return nil
 }
 
@@ -159,8 +162,12 @@ func (r *InMemoryAccountRepository) ListUpdatedAfter(ctx context.Context, since 
 	defer r.mu.RUnlock()
 
 	var result []*domain.Account
-	for _, acc := range r.accounts {
-		if acc.UpdatedAt.After(since) {
+	for id, acc := range r.accounts {
+		ts, ok := r.serverUpdatedAt[id]
+		if !ok {
+			ts = acc.UpdatedAt
+		}
+		if ts.After(since) {
 			clone := *acc
 			result = append(result, &clone)
 		}
@@ -169,18 +176,24 @@ func (r *InMemoryAccountRepository) ListUpdatedAfter(ctx context.Context, since 
 }
 
 func (r *InMemoryAccountRepository) UpsertSync(ctx context.Context, acc *domain.Account) error {
+	_, err := r.UpsertSyncApplied(ctx, acc)
+	return err
+}
+
+func (r *InMemoryAccountRepository) UpsertSyncApplied(ctx context.Context, acc *domain.Account) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	existing, exists := r.accounts[acc.ID]
 	if exists && !acc.UpdatedAt.After(existing.UpdatedAt) {
 		// Last-Write-Wins: ignore older or equal timestamp
-		return nil
+		return false, nil
 	}
 
 	clone := *acc
 	r.accounts[acc.ID] = &clone
-	return nil
+	r.serverUpdatedAt[acc.ID] = time.Now().UTC()
+	return true, nil
 }
 
 var _ port.AccountRepository = (*InMemoryAccountRepository)(nil)
