@@ -202,5 +202,21 @@ void main() {
       await storage.clear();
       expect(await storage.readCredentials(), isNull);
     });
+
+    test('generates 64-char hex DB encryption key once and preserves it across clear()',
+        () async {
+      final storage = DeviceCredentialsStorage(store: _InMemorySecureStore());
+
+      final firstKey = await storage.getOrCreateDatabaseKeyHex();
+      expect(firstKey.length, equals(64));
+      expect(RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(firstKey), isTrue);
+
+      final secondKey = await storage.getOrCreateDatabaseKeyHex();
+      expect(secondKey, equals(firstKey));
+
+      await storage.clear();
+      final afterClearKey = await storage.getOrCreateDatabaseKeyHex();
+      expect(afterClearKey, equals(firstKey));
+    });
   });
 }

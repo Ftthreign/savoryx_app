@@ -9,6 +9,10 @@ import 'package:savoryx/core/network/dio_client.dart';
 import 'package:savoryx/core/network/interceptors/sync_security_interceptor.dart';
 import 'package:savoryx/core/security/device_credentials_storage.dart';
 import 'package:savoryx/core/security/hmac_signer.dart';
+import 'package:savoryx/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:savoryx/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:savoryx/features/auth/domain/repositories/auth_repository.dart';
+import 'package:savoryx/features/auth/domain/usecases/register_device_usecase.dart';
 import 'package:savoryx/features/sync/data/datasources/connectivity_sync_listener.dart';
 import 'package:savoryx/features/sync/data/datasources/sync_local_datasource.dart';
 import 'package:savoryx/features/sync/data/datasources/sync_remote_datasource.dart';
@@ -176,4 +180,23 @@ abstract class SyncModule {
       onDisposeConnectivityMonitor: connectivityListener.dispose,
     );
   }
+
+  @lazySingleton
+  AuthRemoteDataSource authRemoteDataSource(DioClient dioClient) =>
+      DioAuthRemoteDataSource(dioClient.dio);
+
+  @lazySingleton
+  AuthRepository authRepository(
+    AuthRemoteDataSource remoteDataSource,
+    DeviceCredentialsStorage credentialsStorage,
+  ) {
+    return AuthRepositoryImpl(
+      remoteDataSource: remoteDataSource,
+      credentialsStorage: credentialsStorage,
+    );
+  }
+
+  @lazySingleton
+  RegisterDeviceUseCase registerDeviceUseCase(AuthRepository repository) =>
+      RegisterDeviceUseCase(repository);
 }

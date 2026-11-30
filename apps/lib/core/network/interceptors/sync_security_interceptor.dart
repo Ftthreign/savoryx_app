@@ -4,6 +4,18 @@ import 'package:dio/dio.dart';
 import 'package:savoryx/core/security/device_credentials_storage.dart';
 import 'package:savoryx/core/security/hmac_signer.dart';
 
+/// Thrown when a protected sync request is attempted before device credentials exist.
+class MissingDeviceCredentialsException implements Exception {
+  const MissingDeviceCredentialsException([
+    this.message = 'Device sync credentials are not registered',
+  ]);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// Callback executing a single retried request through the configured HTTP client.
 typedef DioRetryExecutor = Future<Response<dynamic>> Function(
   RequestOptions options,
@@ -53,14 +65,20 @@ class SyncSecurityInterceptor extends Interceptor {
     }
 
     final credentials = await _credentialsStorage.readCredentials();
-    if (credentials != null) {
-      if (credentials.accessToken.isNotEmpty) {
-        options.headers['Authorization'] = 'Bearer ${credentials.accessToken}';
-      }
-      if (credentials.deviceId.isNotEmpty) {
-        options.headers['X-Device-ID'] = credentials.deviceId;
-      }
+    if (credentials == null || !credentials.isComplete) {
+      handler.reject(
+        DioException(
+          requestOptions: options,
+          type: DioExceptionType.cancel,
+          error: const MissingDeviceCredentialsException(),
+          message: 'Device sync credentials are missing',
+        ),
+      );
+      return;
     }
+
+    options.headers['Authorization'] = 'Bearer ${credentials.accessToken}';
+    options.headers['X-Device-ID'] = credentials.deviceId;
 
     final method = options.method.trim().toUpperCase();
     if (_mutationMethods.contains(method)) {
@@ -68,18 +86,15 @@ class SyncSecurityInterceptor extends Interceptor {
       final timestampUtc = _timekeeper.currentTimestampIso8601();
 
       options.headers['X-Timestamp'] = timestampUtc;
-
-      if (credentials != null && credentials.deviceSecret.isNotEmpty) {
-        final signature = _hmacSigner.signRequest(
-          secret: credentials.deviceSecret,
-          timestampUtc: timestampUtc,
-          method: method,
-          path: options.uri.path,
-          payloadJson: canonicalBody,
-          delimiter: HmacSigner.pipeDelimiter,
-        );
-        options.headers['X-Signature'] = signature;
-      }
+      final signature = _hmacSigner.signRequest(
+        secret: credentials.deviceSecret,
+        timestampUtc: timestampUtc,
+        method: method,
+        path: options.uri.path,
+        payloadJson: canonicalBody,
+        delimiter: HmacSigner.pipeDelimiter,
+      );
+      options.headers['X-Signature'] = signature;
     }
 
     handler.next(options);

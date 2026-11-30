@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:savoryx/core/network/interceptors/sync_security_interceptor.dart';
 import 'package:savoryx/core/security/device_credentials_storage.dart';
 import 'package:savoryx/core/security/hmac_signer.dart';
@@ -11,10 +12,24 @@ class DioClient {
     UtcTimekeeper? timekeeper,
     SyncSecurityInterceptor? securityInterceptor,
     HttpClientAdapter? httpClientAdapter,
+    bool enforceHttps = kReleaseMode,
     Duration connectTimeout = const Duration(seconds: 10),
     Duration receiveTimeout = const Duration(seconds: 15),
     Duration sendTimeout = const Duration(seconds: 15),
   }) {
+    final trimmedUrl = baseUrl.trim();
+    final parsedUri = Uri.tryParse(trimmedUrl);
+    if (parsedUri == null || !parsedUri.hasScheme || parsedUri.host.isEmpty) {
+      throw ArgumentError.value(baseUrl, 'baseUrl', 'Invalid API base URL');
+    }
+    if (enforceHttps && parsedUri.scheme.toLowerCase() != 'https') {
+      throw ArgumentError.value(
+        baseUrl,
+        'baseUrl',
+        'HTTPS is required for release API connections',
+      );
+    }
+
     final effectiveSecurityInterceptor = securityInterceptor ??
         SyncSecurityInterceptor(
           credentialsStorage: credentialsStorage,
@@ -24,7 +39,7 @@ class DioClient {
 
     _dio = Dio(
       BaseOptions(
-        baseUrl: baseUrl,
+        baseUrl: trimmedUrl,
         connectTimeout: connectTimeout,
         receiveTimeout: receiveTimeout,
         sendTimeout: sendTimeout,
