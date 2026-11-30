@@ -52,6 +52,8 @@ type SyncPullResult struct {
 	Categories   []*domain.Category    `json:"categories"`
 	Transactions []*domain.Transaction `json:"transactions"`
 	PulledAt     time.Time             `json:"pulled_at"`
+	HasMore      bool                  `json:"has_more"`
+	NextCursor   *time.Time            `json:"next_cursor,omitempty"`
 }
 
 type SyncPushPayload struct {

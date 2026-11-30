@@ -10,8 +10,24 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const (
+	DefaultSyncPullLimit = 500
+	MaxSyncPullLimit     = 2000
+)
+
 type SyncPullRequest struct {
 	LastPulledAt string `json:"last_pulled_at"`
+	Limit        int    `json:"limit,omitempty"`
+}
+
+func (r *SyncPullRequest) EffectiveLimit() int {
+	if r.Limit <= 0 {
+		return DefaultSyncPullLimit
+	}
+	if r.Limit > MaxSyncPullLimit {
+		return MaxSyncPullLimit
+	}
+	return r.Limit
 }
 
 func (r *SyncPullRequest) Validate() (time.Time, error) {
@@ -94,6 +110,8 @@ type SyncPullResponse struct {
 	Transactions []TransactionResponse  `json:"transactions"`
 	PulledAt     time.Time              `json:"pulled_at"`
 	ServerTime   string                 `json:"server_time"`
+	HasMore      bool                   `json:"has_more"`
+	NextCursor   string                 `json:"next_cursor,omitempty"`
 }
 
 func ToSyncPullResponse(res *port.SyncPullResult) SyncPullResponse {
@@ -126,6 +144,10 @@ func ToSyncPullResponse(res *port.SyncPullResult) SyncPullResponse {
 	}
 
 	pulledAt := res.PulledAt.UTC().Truncate(time.Microsecond)
+	nextCursor := ""
+	if res.NextCursor != nil && !res.NextCursor.IsZero() {
+		nextCursor = res.NextCursor.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano)
+	}
 
 	return SyncPullResponse{
 		Accounts:     accounts,
@@ -133,6 +155,8 @@ func ToSyncPullResponse(res *port.SyncPullResult) SyncPullResponse {
 		Transactions: ToTransactionResponseList(res.Transactions),
 		PulledAt:     pulledAt,
 		ServerTime:   pulledAt.Format(time.RFC3339Nano),
+		HasMore:      res.HasMore,
+		NextCursor:   nextCursor,
 	}
 }
 

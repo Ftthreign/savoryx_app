@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -28,20 +29,16 @@ func NewSyncHandler(syncService port.SyncService, logger ...*slog.Logger) *SyncH
 	}
 }
 
+type paginatedPullService interface {
+	PullChangesPaginated(ctx context.Context, lastPulledAt time.Time, limit int) (*port.SyncPullResult, error)
+}
+
 func (h *SyncHandler) PullChanges(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 
 	var req dto.SyncPullRequest
-	if r.Method == http.MethodGet {
-		since := strings.TrimSpace(r.URL.Query().Get("since"))
-		if since == "" {
-			since = strings.TrimSpace(r.URL.Query().Get("last_pulled_at"))
-		}
-		req.LastPulledAt = since
-	} else {
-		if err := DecodeJSON(w, r, &req); err != nil {
-			return
-		}
+	if err := DecodeJSON(w, r, &req); err != nil {
+		return
 	}
 
 	lastPulledAt, err := req.Validate()
@@ -56,7 +53,12 @@ func (h *SyncHandler) PullChanges(w http.ResponseWriter, r *http.Request) {
 		ctx = domain.WithSyncDeviceID(ctx, deviceID)
 	}
 
-	res, err := h.syncService.PullChanges(ctx, lastPulledAt)
+	var res *port.SyncPullResult
+	if paginated, ok := h.syncService.(paginatedPullService); ok {
+		res, err = paginated.PullChangesPaginated(ctx, lastPulledAt, req.EffectiveLimit())
+	} else {
+		res, err = h.syncService.PullChanges(ctx, lastPulledAt)
+	}
 	if err != nil {
 		WriteDomainError(w, err)
 		return
@@ -79,7 +81,7 @@ func (h *SyncHandler) PushChanges(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 
 	var req dto.SyncPushRequest
-	if err := DecodeJSON(w, r, &req); err != nil {
+	if err := DecodeJSONWithLimit(w, r, &req, MaxSyncPushBodyBytes); err != nil {
 		return
 	}
 

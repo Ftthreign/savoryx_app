@@ -73,15 +73,25 @@ func WriteError(w http.ResponseWriter, status int, code, message string) {
 	}
 }
 
-const MaxRequestBodyBytes int64 = 64 * 1024
+const (
+	MaxRequestBodyBytes  int64 = 64 * 1024
+	MaxSyncPushBodyBytes int64 = 512 * 1024
+)
 
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
-	r.Body = http.MaxBytesReader(w, r.Body, MaxRequestBodyBytes)
+	return DecodeJSONWithLimit(w, r, dst, MaxRequestBodyBytes)
+}
+
+func DecodeJSONWithLimit(w http.ResponseWriter, r *http.Request, dst any, maxBytes int64) error {
+	if maxBytes <= 0 {
+		maxBytes = MaxRequestBodyBytes
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
 	decoder := json.NewDecoder(r.Body)
 	if err := decoder.Decode(dst); err != nil {
 		var maxBytesErr *http.MaxBytesError
 		if errors.As(err, &maxBytesErr) {
-			WriteError(w, http.StatusRequestEntityTooLarge, "payload_too_large", "Request payload exceeds maximum allowed size of 64KB")
+			WriteError(w, http.StatusRequestEntityTooLarge, "payload_too_large", fmt.Sprintf("Request payload exceeds maximum allowed size of %dKB", maxBytes/1024))
 			return err
 		}
 		WriteError(w, http.StatusBadRequest, "invalid_json", "Failed to parse request JSON body")

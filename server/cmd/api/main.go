@@ -55,7 +55,9 @@ func main() {
 	healthService := service.NewHealthService(dbConn)
 
 	var fxWorker *worker.FXCronWorker
-	var routerOpts []httpAdapter.RouterOption
+	routerOpts := []httpAdapter.RouterOption{
+		httpAdapter.WithCORSAllowedOrigins(cfg.ParsedCORSOrigins()),
+	}
 	if cfg.HMACSecretKey != "" {
 		routerOpts = append(routerOpts, httpAdapter.WithHMACSecretKey(cfg.HMACSecretKey))
 	}

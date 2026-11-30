@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -16,6 +17,7 @@ import (
 
 	httpAdapter "github.com/ftthreign/savoryx_app/server/internal/adapter/handler/http"
 	"github.com/ftthreign/savoryx_app/server/internal/core/domain"
+	"github.com/ftthreign/savoryx_app/server/internal/testutil/mocks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -431,5 +433,78 @@ func TestVerifyHMACSignature_LegacyRejectedAndPerDeviceBound(t *testing.T) {
 		var envRev httpAdapter.ErrorEnvelope
 		require.NoError(t, json.Unmarshal(recRev.Body.Bytes(), &envRev))
 		assert.Equal(t, "device_revoked", envRev.Error.Code)
+	})
+}
+
+func TestHardeningBE3_BodyLimits_CORS_Swagger_And_503(t *testing.T) {
+	t.Parallel()
+
+	echoOK := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+
+	t.Run("VerifyHMACSignature rejects >64KB regular payload with 413 and allows 128KB on /sync/push", func(t *testing.T) {
+		t.Parallel()
+
+		const secret = "test-secret-413"
+		handler := httpAdapter.VerifyHMACSignature(secret)(echoOK)
+		ts := time.Now().UTC().Format(time.RFC3339)
+
+		// >64KB on regular route -> 413 payload_too_large
+		oversizedRegular := bytes.Repeat([]byte("a"), int(httpAdapter.MaxRequestBodyBytes)+10)
+		sigReg := httpAdapter.ComputePipeHMACSignature(secret, ts, http.MethodPost, "/api/v1/transactions", oversizedRegular)
+		reqReg := httptest.NewRequest(http.MethodPost, "/api/v1/transactions", bytes.NewReader(oversizedRegular))
+		reqReg.Header.Set("X-Timestamp", ts)
+		reqReg.Header.Set("X-Signature", sigReg)
+		recReg := httptest.NewRecorder()
+		handler.ServeHTTP(recReg, reqReg)
+		assert.Equal(t, http.StatusRequestEntityTooLarge, recReg.Code)
+
+		// 128KB on /api/v1/sync/push -> allowed (up to 512KB)
+		syncPayload := bytes.Repeat([]byte("b"), 128*1024)
+		sigPush := httpAdapter.ComputePipeHMACSignature(secret, ts, http.MethodPost, "/api/v1/sync/push", syncPayload)
+		reqPush := httptest.NewRequest(http.MethodPost, "/api/v1/sync/push", bytes.NewReader(syncPayload))
+		reqPush.Header.Set("X-Timestamp", ts)
+		reqPush.Header.Set("X-Signature", sigPush)
+		recPush := httptest.NewRecorder()
+		handler.ServeHTTP(recPush, reqPush)
+		assert.Equal(t, http.StatusOK, recPush.Code)
+	})
+
+	t.Run("CORSWithOrigins restricts Access-Control-Allow-Origin to allowlist", func(t *testing.T) {
+		t.Parallel()
+
+		handler := httpAdapter.CORSWithOrigins([]string{"https://app.savoryx.id"})(echoOK)
+
+		reqAllowed := httptest.NewRequest(http.MethodOptions, "/api/v1/ping", nil)
+		reqAllowed.Header.Set("Origin", "https://app.savoryx.id")
+		recAllowed := httptest.NewRecorder()
+		handler.ServeHTTP(recAllowed, reqAllowed)
+		assert.Equal(t, "https://app.savoryx.id", recAllowed.Header().Get("Access-Control-Allow-Origin"))
+
+		reqBlocked := httptest.NewRequest(http.MethodOptions, "/api/v1/ping", nil)
+		reqBlocked.Header.Set("Origin", "https://evil.example")
+		recBlocked := httptest.NewRecorder()
+		handler.ServeHTTP(recBlocked, reqBlocked)
+		assert.Empty(t, recBlocked.Header().Get("Access-Control-Allow-Origin"))
+	})
+
+	t.Run("Production router disables Swagger/OpenAPI and returns 503 when DB/TokenManager unavailable", func(t *testing.T) {
+		t.Parallel()
+
+		logger := slog.New(slog.NewJSONHandler(io.Discard, nil))
+		r := httpAdapter.SetupRouter(logger, &mocks.MockHealthService{Status: "degraded"}, "1.0.0", "production")
+
+		recSwagger := httptest.NewRecorder()
+		r.ServeHTTP(recSwagger, httptest.NewRequest(http.MethodGet, "/swagger", nil))
+		assert.Equal(t, http.StatusNotFound, recSwagger.Code)
+
+		recDocs := httptest.NewRecorder()
+		r.ServeHTTP(recDocs, httptest.NewRequest(http.MethodGet, "/docs/openapi.yaml", nil))
+		assert.Equal(t, http.StatusNotFound, recDocs.Code)
+
+		recDBDown := httptest.NewRecorder()
+		r.ServeHTTP(recDBDown, httptest.NewRequest(http.MethodGet, "/api/v1/accounts", nil))
+		assert.Equal(t, http.StatusServiceUnavailable, recDBDown.Code)
 	})
 }

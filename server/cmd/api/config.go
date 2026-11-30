@@ -16,6 +16,7 @@ type Config struct {
 	DatabaseURL        string `env:"DATABASE_URL" envDefault:"postgres://savoryx_user:savoryx_secret@127.0.0.1:5433/savoryx_db?sslmode=disable"`
 	HMACSecretKey      string `env:"HMAC_SECRET_KEY"`
 	PasetoSymmetricKey string `env:"PASETO_SYMMETRIC_KEY"`
+	CORSAllowedOrigins string `env:"CORS_ALLOWED_ORIGINS" envDefault:"*"`
 }
 
 func LoadConfig() (*Config, error) {
@@ -46,4 +47,16 @@ func (c *Config) EffectivePasetoSymmetricKey() string {
 		return trimmed
 	}
 	return devFallbackPasetoKeyHex
+}
+
+// ParsedCORSOrigins splits CORS_ALLOWED_ORIGINS into a trimmed slice of origins.
+func (c *Config) ParsedCORSOrigins() []string {
+	parts := strings.Split(c.CORSAllowedOrigins, ",")
+	origins := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if trimmed := strings.TrimSpace(p); trimmed != "" {
+			origins = append(origins, trimmed)
+		}
+	}
+	return origins
 }

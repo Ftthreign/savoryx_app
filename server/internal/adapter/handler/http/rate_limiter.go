@@ -134,20 +134,31 @@ type SlidingWindowResult struct {
 	RetryAfter time.Duration
 }
 
+const slidingWindowShardCount = 16
+
 type deviceWindow struct {
-	timestamps []time.Time
-	lastSeen   time.Time
+	ring     []time.Time
+	head     int
+	count    int
+	lastSeen time.Time
 }
 
-// SlidingWindowLimiter enforces an exact per-device sliding-window request quota.
+type slidingWindowShard struct {
+	mu        sync.Mutex
+	windows   map[domain.UUID]*deviceWindow
+	lastSweep time.Time
+}
+
+// SlidingWindowLimiter enforces an exact per-device sliding-window request quota
+// using sharded locks and fixed-capacity ring buffers to avoid slice reallocations.
 type SlidingWindowLimiter struct {
-	mu         sync.Mutex
-	windows    map[domain.UUID]*deviceWindow
+	shards     [slidingWindowShardCount]slidingWindowShard
+	sweepMu    sync.Mutex
+	lastSweep  time.Time
 	limit      int
 	window     time.Duration
 	idleTTL    time.Duration
 	sweepEvery time.Duration
-	lastSweep  time.Time
 	now        func() time.Time
 }
 
@@ -188,7 +199,6 @@ func NewSlidingWindowLimiter(requestsPerMinute int, opts ...SlidingWindowOption)
 	}
 
 	l := &SlidingWindowLimiter{
-		windows:    make(map[domain.UUID]*deviceWindow),
 		limit:      requestsPerMinute,
 		window:     defaultSyncWindowDuration,
 		idleTTL:    defaultBucketIdleTTL,
@@ -198,52 +208,81 @@ func NewSlidingWindowLimiter(requestsPerMinute int, opts ...SlidingWindowOption)
 	for _, opt := range opts {
 		opt(l)
 	}
-	l.lastSweep = l.now().UTC()
+	initialSweep := l.now().UTC()
+	l.lastSweep = initialSweep
+	for i := range l.shards {
+		l.shards[i].windows = make(map[domain.UUID]*deviceWindow)
+		l.shards[i].lastSweep = initialSweep
+	}
 	return l
+}
+
+func (l *SlidingWindowLimiter) maybeSweepAllShards(now time.Time) {
+	l.sweepMu.Lock()
+	if now.Sub(l.lastSweep) < l.sweepEvery {
+		l.sweepMu.Unlock()
+		return
+	}
+	l.lastSweep = now
+	l.sweepMu.Unlock()
+
+	for i := range l.shards {
+		shard := &l.shards[i]
+		shard.mu.Lock()
+		for id, entry := range shard.windows {
+			if now.Sub(entry.lastSeen) > l.idleTTL {
+				delete(shard.windows, id)
+			}
+		}
+		shard.lastSweep = now
+		shard.mu.Unlock()
+	}
+}
+
+func (l *SlidingWindowLimiter) shardFor(deviceID domain.UUID) *slidingWindowShard {
+	b := deviceID.Bytes()
+	return &l.shards[b[len(b)-1]%slidingWindowShardCount]
 }
 
 // Allow checks whether deviceID may perform a sync operation in the current sliding window.
 func (l *SlidingWindowLimiter) Allow(deviceID domain.UUID) SlidingWindowResult {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
 	now := l.now().UTC()
-	l.lastSweep = sweepIdleEntries(l.windows, now, l.lastSweep, l.sweepEvery, l.idleTTL, func(w *deviceWindow) time.Time {
-		return w.lastSeen
-	})
+	l.maybeSweepAllShards(now)
 
-	w, ok := l.windows[deviceID]
+	shard := l.shardFor(deviceID)
+	shard.mu.Lock()
+	defer shard.mu.Unlock()
+
+	w, ok := shard.windows[deviceID]
 	if !ok {
 		w = &deviceWindow{
-			timestamps: make([]time.Time, 0, min(l.limit, 16)),
-			lastSeen:   now,
+			ring:     make([]time.Time, l.limit),
+			lastSeen: now,
 		}
-		l.windows[deviceID] = w
+		shard.windows[deviceID] = w
 	} else {
 		cutoff := now.Add(-l.window)
-		pruneIdx := 0
-		for pruneIdx < len(w.timestamps) && !w.timestamps[pruneIdx].After(cutoff) {
-			pruneIdx++
-		}
-		if pruneIdx > 0 {
-			remainingLen := copy(w.timestamps, w.timestamps[pruneIdx:])
-			w.timestamps = w.timestamps[:remainingLen]
+		for w.count > 0 && !w.ring[w.head].After(cutoff) {
+			w.head = (w.head + 1) % l.limit
+			w.count--
 		}
 		w.lastSeen = now
 	}
 
-	if len(w.timestamps) < l.limit {
-		w.timestamps = append(w.timestamps, now)
-		resetAt := w.timestamps[0].Add(l.window)
+	if w.count < l.limit {
+		tail := (w.head + w.count) % l.limit
+		w.ring[tail] = now
+		w.count++
+		resetAt := w.ring[w.head].Add(l.window)
 		return SlidingWindowResult{
 			Allowed:   true,
 			Limit:     l.limit,
-			Remaining: l.limit - len(w.timestamps),
+			Remaining: l.limit - w.count,
 			ResetAt:   resetAt,
 		}
 	}
 
-	resetAt := w.timestamps[0].Add(l.window)
+	resetAt := w.ring[w.head].Add(l.window)
 	retryAfter := max(resetAt.Sub(now), 0)
 	return SlidingWindowResult{
 		Allowed:    false,
@@ -256,9 +295,13 @@ func (l *SlidingWindowLimiter) Allow(deviceID domain.UUID) SlidingWindowResult {
 
 // Size returns the number of active device windows tracked in memory.
 func (l *SlidingWindowLimiter) Size() int {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return len(l.windows)
+	total := 0
+	for i := range l.shards {
+		l.shards[i].mu.Lock()
+		total += len(l.shards[i].windows)
+		l.shards[i].mu.Unlock()
+	}
+	return total
 }
 
 func formatRetryAfterSeconds(wait time.Duration) string {

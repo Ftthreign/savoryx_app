@@ -91,7 +91,16 @@ func (s *syncService) runInTx(ctx context.Context, fn func(ctx context.Context) 
 	return fn(ctx)
 }
 
+const defaultSyncPullLimit = 500
+
 func (s *syncService) PullChanges(ctx context.Context, lastPulledAt time.Time) (*port.SyncPullResult, error) {
+	return s.PullChangesPaginated(ctx, lastPulledAt, defaultSyncPullLimit)
+}
+
+func (s *syncService) PullChangesPaginated(ctx context.Context, lastPulledAt time.Time, limit int) (*port.SyncPullResult, error) {
+	if limit <= 0 {
+		limit = defaultSyncPullLimit
+	}
 	since := time.Unix(0, 0).UTC()
 	if !lastPulledAt.IsZero() {
 		since = lastPulledAt.UTC()
@@ -128,6 +137,44 @@ func (s *syncService) PullChanges(ctx context.Context, lastPulledAt time.Time) (
 		transactions = make([]*domain.Transaction, 0)
 	}
 
+	hasMore := false
+	if len(accounts) > limit {
+		accounts = accounts[:limit]
+		hasMore = true
+	}
+	if len(categories) > limit {
+		categories = categories[:limit]
+		hasMore = true
+	}
+	if len(transactions) > limit {
+		transactions = transactions[:limit]
+		hasMore = true
+	}
+
+	var nextCursor *time.Time
+	if hasMore {
+		var maxTS time.Time
+		for _, a := range accounts {
+			if a.UpdatedAt.After(maxTS) {
+				maxTS = a.UpdatedAt
+			}
+		}
+		for _, c := range categories {
+			if c.UpdatedAt.After(maxTS) {
+				maxTS = c.UpdatedAt
+			}
+		}
+		for _, t := range transactions {
+			if t.UpdatedAt.After(maxTS) {
+				maxTS = t.UpdatedAt
+			}
+		}
+		if !maxTS.IsZero() {
+			cursor := maxTS.UTC().Truncate(time.Microsecond)
+			nextCursor = &cursor
+		}
+	}
+
 	if deviceID, ok := domain.SyncDeviceIDFromContext(ctx); ok {
 		totalRecords := len(accounts) + len(categories) + len(transactions)
 		if err := s.recordSyncAuditLog(ctx, deviceID, domain.SyncDirectionPull, totalRecords, since, pulledAt); err != nil {
@@ -140,6 +187,8 @@ func (s *syncService) PullChanges(ctx context.Context, lastPulledAt time.Time) (
 		Categories:   categories,
 		Transactions: transactions,
 		PulledAt:     pulledAt,
+		HasMore:      hasMore,
+		NextCursor:   nextCursor,
 	}, nil
 }
 

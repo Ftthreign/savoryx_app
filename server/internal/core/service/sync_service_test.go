@@ -659,4 +659,33 @@ func TestSyncService_PushChanges(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, serverAcc.Balance.Equal(decimal.NewFromInt(150000)))
 	})
+
+	t.Run("PullChangesPaginated caps page size and sets HasMore + NextCursor", func(t *testing.T) {
+		ctx := context.Background()
+		t1 := time.Date(2026, 11, 10, 10, 0, 0, 0, time.UTC)
+		t2 := t1.Add(1 * time.Minute)
+		t3 := t1.Add(2 * time.Minute)
+
+		accRepo := &mocks.MockAccountRepository{
+			ListUpdatedAfterFunc: func(ctx context.Context, since time.Time) ([]*domain.Account, error) {
+				return []*domain.Account{
+					{ID: domain.NewUUIDv7(), Name: "A1", UpdatedAt: t1},
+					{ID: domain.NewUUIDv7(), Name: "A2", UpdatedAt: t2},
+					{ID: domain.NewUUIDv7(), Name: "A3", UpdatedAt: t3},
+				}, nil
+			},
+		}
+
+		svc := service.NewSyncService(accRepo, &mocks.MockCategoryRepository{}, &mocks.MockTransactionRepository{}, &mocks.MockTxManager{})
+		paginatedSvc := svc.(interface {
+			PullChangesPaginated(ctx context.Context, lastPulledAt time.Time, limit int) (*port.SyncPullResult, error)
+		})
+
+		res, err := paginatedSvc.PullChangesPaginated(ctx, time.Unix(0, 0).UTC(), 2)
+		require.NoError(t, err)
+		assert.Len(t, res.Accounts, 2)
+		assert.True(t, res.HasMore)
+		require.NotNil(t, res.NextCursor)
+		assert.Equal(t, t2, *res.NextCursor)
+	})
 }
