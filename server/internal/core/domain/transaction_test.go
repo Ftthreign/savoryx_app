@@ -15,6 +15,7 @@ func TestTransactionType_IsValid(t *testing.T) {
 	assert.True(t, domain.TransactionTypeIncome.IsValid())
 	assert.True(t, domain.TransactionTypeExpense.IsValid())
 	assert.True(t, domain.TransactionTypeTransfer.IsValid())
+	assert.True(t, domain.TransactionTypeReconciliationAdjustment.IsValid())
 	assert.False(t, domain.TransactionType("REFUND").IsValid())
 	assert.False(t, domain.TransactionType("").IsValid())
 }
