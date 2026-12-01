@@ -18,6 +18,10 @@ tags:
     description: Multi-currency financial account management with strict decimal precision
   - name: Categories
     description: Transaction categorization and Needs vs Wants classification
+  - name: Transactions
+    description: Multi-currency financial ledger transactions (INCOME, EXPENSE, TRANSFER, RECONCILIATION_ADJUSTMENT)
+  - name: Vaults
+    description: Sinking Funds (Virtual Vaults) with Safe-to-Spend invariant enforcement
   - name: Exchange Rates
     description: Daily foreign exchange snapshots and supported currencies (rate limited to 60 requests per minute per device)
   - name: Sync
@@ -679,6 +683,179 @@ components:
         - categories_applied
         - transactions_applied
         - synced_at
+
+    CreateTransactionRequest:
+      type: object
+      required:
+        - account_id
+        - type
+        - amount
+      properties:
+        id:
+          type: string
+          format: uuid
+        account_id:
+          type: string
+          format: uuid
+        category_id:
+          type: string
+          format: uuid
+        destination_account_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [INCOME, EXPENSE, TRANSFER, RECONCILIATION_ADJUSTMENT]
+        amount:
+          type: string
+          example: "75000.00"
+        currency:
+          type: string
+          example: "IDR"
+        exchange_rate_to_base:
+          type: string
+          example: "1.000000"
+        base_amount:
+          type: string
+          example: "75000.00"
+        note:
+          type: string
+        is_talangan:
+          type: boolean
+        transaction_date:
+          type: string
+          format: date-time
+
+    TransactionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        account_id:
+          type: string
+          format: uuid
+        category_id:
+          type: string
+          format: uuid
+        destination_account_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [INCOME, EXPENSE, TRANSFER, RECONCILIATION_ADJUSTMENT]
+        amount:
+          type: string
+        currency:
+          type: string
+        exchange_rate_to_base:
+          type: string
+        base_amount:
+          type: string
+        note:
+          type: string
+        is_talangan:
+          type: boolean
+        transaction_date:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateVaultRequest:
+      type: object
+      required:
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+          example: "Emergency Fund"
+        target_amount:
+          type: string
+          example: "5000000.00"
+        current_balance:
+          type: string
+          example: "0.00"
+        target_date:
+          type: string
+          format: date
+          example: "2027-12-31"
+        icon:
+          type: string
+          example: "shield"
+        color_hex:
+          type: string
+          example: "#8DB355"
+        is_locked:
+          type: boolean
+          default: false
+
+    VaultAmountRequest:
+      type: object
+      required:
+        - amount
+      properties:
+        amount:
+          type: string
+          example: "250000.00"
+
+    VaultResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        account_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        target_amount:
+          type: string
+        current_balance:
+          type: string
+        target_date:
+          type: string
+          format: date
+        icon:
+          type: string
+        color_hex:
+          type: string
+        is_locked:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AccountVaultSummaryResponse:
+      type: object
+      properties:
+        account_balance:
+          type: string
+        total_allocated:
+          type: string
+        safe_to_spend:
+          type: string
+        is_over_allocated:
+          type: boolean
+        vaults:
+          type: array
+          items:
+            $ref: '#/components/schemas/VaultResponse'
 
 paths:
   /healthz:
@@ -1531,3 +1708,343 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
         '429':
           $ref: '#/components/responses/SyncTooManyRequests'
+
+  /api/v1/transactions:
+    get:
+      summary: List transactions
+      description: Returns paginated transactions, optionally filtered by account_id.
+      tags:
+        - Transactions
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: account_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Transactions retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TransactionResponse'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+    post:
+      summary: Create a transaction
+      description: Creates a new INCOME, EXPENSE, or TRANSFER transaction and mutates account balances atomically.
+      tags:
+        - Transactions
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTransactionRequest'
+      responses:
+        '201':
+          description: Transaction created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TransactionResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Insufficient account balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/transactions/{id}:
+    get:
+      summary: Get transaction by ID
+      tags:
+        - Transactions
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Transaction retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TransactionResponse'
+        '404':
+          description: Transaction not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    delete:
+      summary: Soft-delete a transaction
+      tags:
+        - Transactions
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Transaction soft-deleted
+        '404':
+          description: Transaction not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/accounts/{accountId}/vaults:
+    get:
+      summary: List virtual vaults and Safe-to-Spend summary for an account
+      tags:
+        - Vaults
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Vault summary retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AccountVaultSummaryResponse'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '404':
+          description: Account not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      summary: Create a virtual vault under an account
+      tags:
+        - Vaults
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVaultRequest'
+      responses:
+        '201':
+          description: Vault created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/VaultResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Insufficient Safe-to-Spend balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/vaults/{id}/allocate:
+    post:
+      summary: Allocate funds from Safe-to-Spend into a vault
+      tags:
+        - Vaults
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaultAmountRequest'
+      responses:
+        '200':
+          description: Funds allocated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/VaultResponse'
+        '404':
+          description: Vault not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Insufficient Safe-to-Spend balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/vaults/{id}/withdraw:
+    post:
+      summary: Withdraw funds from a vault back to Safe-to-Spend
+      tags:
+        - Vaults
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaultAmountRequest'
+      responses:
+        '200':
+          description: Funds withdrawn
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/VaultResponse'
+        '409':
+          description: Vault is locked for withdrawals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Insufficient vault balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/vaults/{id}:
+    delete:
+      summary: Soft-delete an empty vault
+      tags:
+        - Vaults
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Vault soft-deleted
+        '404':
+          description: Vault not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Vault still has positive balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
