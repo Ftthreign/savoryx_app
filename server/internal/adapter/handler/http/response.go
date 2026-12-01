@@ -122,17 +122,28 @@ func WriteDomainError(w http.ResponseWriter, err error) {
 		errors.Is(err, domain.ErrCategoryNotFound),
 		errors.Is(err, domain.ErrTransactionNotFound),
 		errors.Is(err, domain.ErrPreferenceNotFound),
-		errors.Is(err, domain.ErrDeviceNotFound):
+		errors.Is(err, domain.ErrDeviceNotFound),
+		errors.Is(err, domain.ErrVaultNotFound):
 		statusCode = http.StatusNotFound
 		if errorCode == "internal_error" {
 			errorCode = "not_found"
 		}
 		errorMessage = err.Error()
 
-	case errors.Is(err, domain.ErrInsufficientBalance):
+	case errors.Is(err, domain.ErrInsufficientBalance),
+		errors.Is(err, domain.ErrInsufficientSafeToSpend),
+		errors.Is(err, domain.ErrInsufficientVaultBalance):
 		statusCode = http.StatusUnprocessableEntity
 		if errorCode == "internal_error" {
 			errorCode = "insufficient_balance"
+		}
+		errorMessage = err.Error()
+
+	case errors.Is(err, domain.ErrVaultLocked),
+		errors.Is(err, domain.ErrVaultNonZeroBalance):
+		statusCode = http.StatusConflict
+		if errorCode == "internal_error" {
+			errorCode = "vault_state_conflict"
 		}
 		errorMessage = err.Error()
 
