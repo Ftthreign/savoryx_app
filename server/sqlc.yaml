@@ -25,3 +25,16 @@ sql:
             go_type: "github.com/shopspring/decimal.Decimal"
           - column: "transactions.base_amount"
             go_type: "github.com/shopspring/decimal.Decimal"
+          - column: "vaults.target_amount"
+            go_type:
+              import: "github.com/shopspring/decimal"
+              type: "Decimal"
+              pointer: true
+          - column: "vaults.current_balance"
+            go_type: "github.com/shopspring/decimal.Decimal"
+          - column: "reconciliation_logs.previous_balance"
+            go_type: "github.com/shopspring/decimal.Decimal"
+          - column: "reconciliation_logs.physical_balance"
+            go_type: "github.com/shopspring/decimal.Decimal"
+          - column: "reconciliation_logs.difference"
+            go_type: "github.com/shopspring/decimal.Decimal"

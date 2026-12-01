@@ -30,7 +30,7 @@ INSERT INTO categories (
 ) VALUES (
     $1, $2, $3, $4, $5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 )
-RETURNING id, name, icon, color, is_wants, created_at, updated_at, deleted_at
+RETURNING id, name, icon, color, is_wants, created_at, updated_at, deleted_at, server_updated_at
 `
 
 type CreateCategoryParams struct {
@@ -59,12 +59,13 @@ func (q *Queries) CreateCategory(ctx context.Context, arg CreateCategoryParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }
 
 const getCategoryByID = `-- name: GetCategoryByID :one
-SELECT id, name, icon, color, is_wants, created_at, updated_at, deleted_at
+SELECT id, name, icon, color, is_wants, created_at, updated_at, deleted_at, server_updated_at
 FROM categories
 WHERE id = $1 AND deleted_at IS NULL LIMIT 1
 `
@@ -81,12 +82,13 @@ func (q *Queries) GetCategoryByID(ctx context.Context, id pgtype.UUID) (Category
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }
 
 const listCategories = `-- name: ListCategories :many
-SELECT id, name, icon, color, is_wants, created_at, updated_at, deleted_at
+SELECT id, name, icon, color, is_wants, created_at, updated_at, deleted_at, server_updated_at
 FROM categories
 WHERE deleted_at IS NULL
 ORDER BY name ASC
@@ -116,6 +118,7 @@ func (q *Queries) ListCategories(ctx context.Context, arg ListCategoriesParams) 
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.ServerUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -128,14 +131,14 @@ func (q *Queries) ListCategories(ctx context.Context, arg ListCategoriesParams) 
 }
 
 const listCategoriesUpdatedAfter = `-- name: ListCategoriesUpdatedAfter :many
-SELECT id, name, icon, color, is_wants, created_at, updated_at, deleted_at
+SELECT id, name, icon, color, is_wants, created_at, updated_at, deleted_at, server_updated_at
 FROM categories
 WHERE server_updated_at > $1
 ORDER BY server_updated_at ASC, id ASC
 `
 
-func (q *Queries) ListCategoriesUpdatedAfter(ctx context.Context, updatedAt pgtype.Timestamptz) ([]Category, error) {
-	rows, err := q.db.Query(ctx, listCategoriesUpdatedAfter, updatedAt)
+func (q *Queries) ListCategoriesUpdatedAfter(ctx context.Context, serverUpdatedAt pgtype.Timestamptz) ([]Category, error) {
+	rows, err := q.db.Query(ctx, listCategoriesUpdatedAfter, serverUpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -152,6 +155,7 @@ func (q *Queries) ListCategoriesUpdatedAfter(ctx context.Context, updatedAt pgty
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.ServerUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -166,7 +170,8 @@ func (q *Queries) ListCategoriesUpdatedAfter(ctx context.Context, updatedAt pgty
 const softDeleteCategory = `-- name: SoftDeleteCategory :exec
 UPDATE categories
 SET deleted_at = CURRENT_TIMESTAMP,
-    updated_at = CURRENT_TIMESTAMP
+    updated_at = CURRENT_TIMESTAMP,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND deleted_at IS NULL
 `
 
@@ -181,9 +186,10 @@ SET name = $2,
     icon = $3,
     color = $4,
     is_wants = $5,
-    updated_at = CURRENT_TIMESTAMP
+    updated_at = CURRENT_TIMESTAMP,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, name, icon, color, is_wants, created_at, updated_at, deleted_at
+RETURNING id, name, icon, color, is_wants, created_at, updated_at, deleted_at, server_updated_at
 `
 
 type UpdateCategoryParams struct {
@@ -212,6 +218,7 @@ func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }
@@ -231,7 +238,7 @@ ON CONFLICT (id) DO UPDATE SET
     deleted_at = EXCLUDED.deleted_at,
     server_updated_at = CURRENT_TIMESTAMP
 WHERE categories.updated_at < EXCLUDED.updated_at
-RETURNING id, name, icon, color, is_wants, created_at, updated_at, deleted_at
+RETURNING id, name, icon, color, is_wants, created_at, updated_at, deleted_at, server_updated_at
 `
 
 type UpsertCategorySyncParams struct {
@@ -266,6 +273,7 @@ func (q *Queries) UpsertCategorySync(ctx context.Context, arg UpsertCategorySync
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }

@@ -25,14 +25,14 @@ func (q *Queries) CountSyncLogsByDevice(ctx context.Context, deviceID pgtype.UUI
 }
 
 const getAccountsUpdatedAfter = `-- name: GetAccountsUpdatedAfter :many
-SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at
+SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at, server_updated_at
 FROM accounts
 WHERE server_updated_at > $1
 ORDER BY server_updated_at ASC, id ASC
 `
 
-func (q *Queries) GetAccountsUpdatedAfter(ctx context.Context, updatedAt pgtype.Timestamptz) ([]Account, error) {
-	rows, err := q.db.Query(ctx, getAccountsUpdatedAfter, updatedAt)
+func (q *Queries) GetAccountsUpdatedAfter(ctx context.Context, serverUpdatedAt pgtype.Timestamptz) ([]Account, error) {
+	rows, err := q.db.Query(ctx, getAccountsUpdatedAfter, serverUpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -49,6 +49,7 @@ func (q *Queries) GetAccountsUpdatedAfter(ctx context.Context, updatedAt pgtype.
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.ServerUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -61,14 +62,14 @@ func (q *Queries) GetAccountsUpdatedAfter(ctx context.Context, updatedAt pgtype.
 }
 
 const getCategoriesUpdatedAfter = `-- name: GetCategoriesUpdatedAfter :many
-SELECT id, name, icon, color, is_wants, created_at, updated_at, deleted_at
+SELECT id, name, icon, color, is_wants, created_at, updated_at, deleted_at, server_updated_at
 FROM categories
 WHERE server_updated_at > $1
 ORDER BY server_updated_at ASC, id ASC
 `
 
-func (q *Queries) GetCategoriesUpdatedAfter(ctx context.Context, updatedAt pgtype.Timestamptz) ([]Category, error) {
-	rows, err := q.db.Query(ctx, getCategoriesUpdatedAfter, updatedAt)
+func (q *Queries) GetCategoriesUpdatedAfter(ctx context.Context, serverUpdatedAt pgtype.Timestamptz) ([]Category, error) {
+	rows, err := q.db.Query(ctx, getCategoriesUpdatedAfter, serverUpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -85,6 +86,7 @@ func (q *Queries) GetCategoriesUpdatedAfter(ctx context.Context, updatedAt pgtyp
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.ServerUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -120,14 +122,14 @@ func (q *Queries) GetSyncLogByID(ctx context.Context, id pgtype.UUID) (SyncLog, 
 }
 
 const getTransactionsUpdatedAfter = `-- name: GetTransactionsUpdatedAfter :many
-SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
+SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at, server_updated_at
 FROM transactions
 WHERE server_updated_at > $1
 ORDER BY server_updated_at ASC, id ASC
 `
 
-func (q *Queries) GetTransactionsUpdatedAfter(ctx context.Context, updatedAt pgtype.Timestamptz) ([]Transaction, error) {
-	rows, err := q.db.Query(ctx, getTransactionsUpdatedAfter, updatedAt)
+func (q *Queries) GetTransactionsUpdatedAfter(ctx context.Context, serverUpdatedAt pgtype.Timestamptz) ([]Transaction, error) {
+	rows, err := q.db.Query(ctx, getTransactionsUpdatedAfter, serverUpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -151,6 +153,7 @@ func (q *Queries) GetTransactionsUpdatedAfter(ctx context.Context, updatedAt pgt
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.ServerUpdatedAt,
 		); err != nil {
 			return nil, err
 		}

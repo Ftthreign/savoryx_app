@@ -150,9 +150,10 @@ func (ns NullThemePreference) Value() (driver.Value, error) {
 type TransactionType string
 
 const (
-	TransactionTypeINCOME   TransactionType = "INCOME"
-	TransactionTypeEXPENSE  TransactionType = "EXPENSE"
-	TransactionTypeTRANSFER TransactionType = "TRANSFER"
+	TransactionTypeINCOME                   TransactionType = "INCOME"
+	TransactionTypeEXPENSE                  TransactionType = "EXPENSE"
+	TransactionTypeTRANSFER                 TransactionType = "TRANSFER"
+	TransactionTypeRECONCILIATIONADJUSTMENT TransactionType = "RECONCILIATION_ADJUSTMENT"
 )
 
 func (e *TransactionType) Scan(src interface{}) error {
@@ -191,25 +192,27 @@ func (ns NullTransactionType) Value() (driver.Value, error) {
 }
 
 type Account struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      string             `json:"name"`
-	Type      AccountType        `json:"type"`
-	Currency  string             `json:"currency"`
-	Balance   decimal.Decimal    `json:"balance"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	ID              pgtype.UUID        `json:"id"`
+	Name            string             `json:"name"`
+	Type            AccountType        `json:"type"`
+	Currency        string             `json:"currency"`
+	Balance         decimal.Decimal    `json:"balance"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+	ServerUpdatedAt pgtype.Timestamptz `json:"server_updated_at"`
 }
 
 type Category struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      string             `json:"name"`
-	Icon      string             `json:"icon"`
-	Color     string             `json:"color"`
-	IsWants   bool               `json:"is_wants"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	ID              pgtype.UUID        `json:"id"`
+	Name            string             `json:"name"`
+	Icon            string             `json:"icon"`
+	Color           string             `json:"color"`
+	IsWants         bool               `json:"is_wants"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+	ServerUpdatedAt pgtype.Timestamptz `json:"server_updated_at"`
 }
 
 type Currency struct {
@@ -242,6 +245,19 @@ type ExchangeRate struct {
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
 }
 
+type ReconciliationLog struct {
+	ID                      pgtype.UUID        `json:"id"`
+	DeviceID                pgtype.UUID        `json:"device_id"`
+	AccountID               pgtype.UUID        `json:"account_id"`
+	AdjustmentTransactionID pgtype.UUID        `json:"adjustment_transaction_id"`
+	PreviousBalance         decimal.Decimal    `json:"previous_balance"`
+	PhysicalBalance         decimal.Decimal    `json:"physical_balance"`
+	Difference              decimal.Decimal    `json:"difference"`
+	Notes                   string             `json:"notes"`
+	ReconciledAt            pgtype.Timestamptz `json:"reconciled_at"`
+	CreatedAt               pgtype.Timestamptz `json:"created_at"`
+}
+
 type SyncLog struct {
 	ID              pgtype.UUID        `json:"id"`
 	DeviceID        pgtype.UUID        `json:"device_id"`
@@ -269,6 +285,7 @@ type Transaction struct {
 	CreatedAt            pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
 	DeletedAt            pgtype.Timestamptz `json:"deleted_at"`
+	ServerUpdatedAt      pgtype.Timestamptz `json:"server_updated_at"`
 }
 
 type UserPreference struct {
@@ -279,4 +296,21 @@ type UserPreference struct {
 	MonthlyWorkHours int32              `json:"monthly_work_hours"`
 	MonthlyIncomeNet decimal.Decimal    `json:"monthly_income_net"`
 	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+}
+
+type Vault struct {
+	ID              pgtype.UUID        `json:"id"`
+	DeviceID        pgtype.UUID        `json:"device_id"`
+	AccountID       pgtype.UUID        `json:"account_id"`
+	Name            string             `json:"name"`
+	TargetAmount    *decimal.Decimal   `json:"target_amount"`
+	CurrentBalance  decimal.Decimal    `json:"current_balance"`
+	TargetDate      pgtype.Date        `json:"target_date"`
+	Icon            string             `json:"icon"`
+	ColorHex        string             `json:"color_hex"`
+	IsLocked        bool               `json:"is_locked"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	ServerUpdatedAt pgtype.Timestamptz `json:"server_updated_at"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
 }

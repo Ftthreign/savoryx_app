@@ -31,7 +31,7 @@ INSERT INTO accounts (
 ) VALUES (
     $1, $2, $3, $4, $5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 )
-RETURNING id, name, type, currency, balance, created_at, updated_at, deleted_at
+RETURNING id, name, type, currency, balance, created_at, updated_at, deleted_at, server_updated_at
 `
 
 type CreateAccountParams struct {
@@ -60,12 +60,13 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (A
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }
 
 const getAccountByID = `-- name: GetAccountByID :one
-SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at
+SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at, server_updated_at
 FROM accounts
 WHERE id = $1 AND deleted_at IS NULL LIMIT 1
 `
@@ -82,12 +83,13 @@ func (q *Queries) GetAccountByID(ctx context.Context, id pgtype.UUID) (Account, 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }
 
 const getAccountByIDForUpdate = `-- name: GetAccountByIDForUpdate :one
-SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at
+SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at, server_updated_at
 FROM accounts
 WHERE id = $1 AND deleted_at IS NULL LIMIT 1
 FOR UPDATE
@@ -105,12 +107,13 @@ func (q *Queries) GetAccountByIDForUpdate(ctx context.Context, id pgtype.UUID) (
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }
 
 const listAccounts = `-- name: ListAccounts :many
-SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at
+SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at, server_updated_at
 FROM accounts
 WHERE deleted_at IS NULL
 ORDER BY created_at ASC
@@ -140,6 +143,7 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]A
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.ServerUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -152,14 +156,14 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]A
 }
 
 const listAccountsUpdatedAfter = `-- name: ListAccountsUpdatedAfter :many
-SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at
+SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at, server_updated_at
 FROM accounts
 WHERE server_updated_at > $1
 ORDER BY server_updated_at ASC, id ASC
 `
 
-func (q *Queries) ListAccountsUpdatedAfter(ctx context.Context, updatedAt pgtype.Timestamptz) ([]Account, error) {
-	rows, err := q.db.Query(ctx, listAccountsUpdatedAfter, updatedAt)
+func (q *Queries) ListAccountsUpdatedAfter(ctx context.Context, serverUpdatedAt pgtype.Timestamptz) ([]Account, error) {
+	rows, err := q.db.Query(ctx, listAccountsUpdatedAfter, serverUpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -176,6 +180,7 @@ func (q *Queries) ListAccountsUpdatedAfter(ctx context.Context, updatedAt pgtype
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.ServerUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -190,7 +195,8 @@ func (q *Queries) ListAccountsUpdatedAfter(ctx context.Context, updatedAt pgtype
 const softDeleteAccount = `-- name: SoftDeleteAccount :exec
 UPDATE accounts
 SET deleted_at = CURRENT_TIMESTAMP,
-    updated_at = CURRENT_TIMESTAMP
+    updated_at = CURRENT_TIMESTAMP,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND deleted_at IS NULL
 `
 
@@ -203,9 +209,10 @@ const updateAccount = `-- name: UpdateAccount :one
 UPDATE accounts
 SET name = $2,
     type = $3,
-    updated_at = CURRENT_TIMESTAMP
+    updated_at = CURRENT_TIMESTAMP,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, name, type, currency, balance, created_at, updated_at, deleted_at
+RETURNING id, name, type, currency, balance, created_at, updated_at, deleted_at, server_updated_at
 `
 
 type UpdateAccountParams struct {
@@ -226,6 +233,7 @@ func (q *Queries) UpdateAccount(ctx context.Context, arg UpdateAccountParams) (A
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }
@@ -233,9 +241,10 @@ func (q *Queries) UpdateAccount(ctx context.Context, arg UpdateAccountParams) (A
 const updateAccountBalance = `-- name: UpdateAccountBalance :one
 UPDATE accounts
 SET balance = $2,
-    updated_at = CURRENT_TIMESTAMP
+    updated_at = CURRENT_TIMESTAMP,
+    server_updated_at = CURRENT_TIMESTAMP
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, name, type, currency, balance, created_at, updated_at, deleted_at
+RETURNING id, name, type, currency, balance, created_at, updated_at, deleted_at, server_updated_at
 `
 
 type UpdateAccountBalanceParams struct {
@@ -255,6 +264,7 @@ func (q *Queries) UpdateAccountBalance(ctx context.Context, arg UpdateAccountBal
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }
@@ -274,7 +284,7 @@ ON CONFLICT (id) DO UPDATE SET
     deleted_at = EXCLUDED.deleted_at,
     server_updated_at = CURRENT_TIMESTAMP
 WHERE accounts.updated_at < EXCLUDED.updated_at
-RETURNING id, name, type, currency, balance, created_at, updated_at, deleted_at
+RETURNING id, name, type, currency, balance, created_at, updated_at, deleted_at, server_updated_at
 `
 
 type UpsertAccountSyncParams struct {
@@ -309,6 +319,7 @@ func (q *Queries) UpsertAccountSync(ctx context.Context, arg UpsertAccountSyncPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }
