@@ -12,6 +12,7 @@ abstract final class OutboxEntityType {
   static const String account = 'ACCOUNT';
   static const String category = 'CATEGORY';
   static const String transaction = 'TRANSACTION';
+  static const String vault = 'VAULT';
 }
 
 /// Supported mutation operations stored in [LocalOutboxMutations].
@@ -97,6 +98,37 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> with _$OutboxDaoMixin {
         operation: operation,
         payloadJson: payload,
         createdAt: account.updatedAt.toUtc(),
+      ),
+    );
+  }
+
+  /// Convenience helper to enqueue a [LocalVault] snapshot into the outbox.
+  Future<void> enqueueVaultMutation({
+    required LocalVault vault,
+    required String operation,
+  }) {
+    final payload = jsonEncode(<String, Object?>{
+      'id': vault.id,
+      'account_id': vault.accountId,
+      'name': vault.name,
+      'target_amount_minor': vault.targetAmount?.toString(),
+      'current_balance_minor': vault.currentBalance.toString(),
+      'target_date': vault.targetDate?.toUtc().toIso8601String(),
+      'icon': vault.icon,
+      'color_hex': vault.colorHex,
+      'is_locked': vault.isLocked,
+      'created_at': vault.createdAt.toUtc().toIso8601String(),
+      'updated_at': vault.updatedAt.toUtc().toIso8601String(),
+      'deleted_at': vault.deletedAt?.toUtc().toIso8601String(),
+    });
+    return enqueueMutation(
+      LocalOutboxMutationsCompanion.insert(
+        id: _uuid.v7(),
+        entityType: OutboxEntityType.vault,
+        entityId: vault.id,
+        operation: operation,
+        payloadJson: payload,
+        createdAt: vault.updatedAt.toUtc(),
       ),
     );
   }

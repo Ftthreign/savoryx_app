@@ -16,8 +16,8 @@ void main() {
       await database.close();
     });
 
-    test('schemaVersion should be 3 with transfer and talangan columns', () async {
-      expect(database.schemaVersion, equals(3));
+    test('schemaVersion should be 4 with vaults, reconciliation logs, and transfer columns', () async {
+      expect(database.schemaVersion, equals(4));
 
       final cols = await database
           .customSelect("PRAGMA table_info('local_transactions')")
@@ -25,6 +25,13 @@ void main() {
       final colNames = cols.map((r) => r.read<String>('name')).toSet();
       expect(colNames, contains('destination_account_id'));
       expect(colNames, contains('is_talangan'));
+
+      final sprint5Tables = await database
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('local_vaults', 'local_reconciliation_logs')",
+          )
+          .get();
+      expect(sprint5Tables.length, equals(2));
     });
 
     test('registers local_outbox_mutations table and indexes in sqlite_master',
