@@ -22,6 +22,8 @@ tags:
     description: Multi-currency financial ledger transactions (INCOME, EXPENSE, TRANSFER, RECONCILIATION_ADJUSTMENT)
   - name: Vaults
     description: Sinking Funds (Virtual Vaults) with Safe-to-Spend invariant enforcement
+  - name: Reconciliation
+    description: Physical balance audit wizard and immutable RECONCILIATION_ADJUSTMENT ledger pipeline
   - name: Exchange Rates
     description: Daily foreign exchange snapshots and supported currencies (rate limited to 60 requests per minute per device)
   - name: Sync
@@ -856,6 +858,67 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/VaultResponse'
+
+    ReconcileAccountRequest:
+      type: object
+      required:
+        - physical_balance
+      properties:
+        physical_balance:
+          type: string
+          example: "1500000.00"
+        notes:
+          type: string
+          maxLength: 500
+          example: "Audit fisik kas bulanan"
+
+    ReconciliationLogResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        account_id:
+          type: string
+          format: uuid
+        adjustment_transaction_id:
+          type: string
+          format: uuid
+        previous_balance:
+          type: string
+        physical_balance:
+          type: string
+        difference:
+          type: string
+        notes:
+          type: string
+        reconciled_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    ReconcileAccountResponse:
+      type: object
+      properties:
+        account:
+          $ref: '#/components/schemas/AccountResponse'
+        previous_balance:
+          type: string
+        physical_balance:
+          type: string
+        difference:
+          type: string
+        is_over_allocated:
+          type: boolean
+        adjustment_transaction:
+          $ref: '#/components/schemas/TransactionResponse'
+        log:
+          $ref: '#/components/schemas/ReconciliationLogResponse'
 
 paths:
   /healthz:
@@ -2044,6 +2107,97 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
         '409':
           description: Vault still has positive balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/accounts/{id}/reconcile:
+    post:
+      summary: Reconcile account physical balance
+      description: Compares physical_balance against current book balance inside an atomic transaction, creates a RECONCILIATION_ADJUSTMENT transaction if difference != 0, updates account balance, and records an immutable audit log.
+      tags:
+        - Reconciliation
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconcileAccountRequest'
+      responses:
+        '200':
+          description: Reconciliation completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ReconcileAccountResponse'
+        '400':
+          description: Invalid physical_balance or UUID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Account not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/accounts/{id}/reconciliations:
+    get:
+      summary: List reconciliation audit logs for an account
+      tags:
+        - Reconciliation
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Reconciliation logs retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ReconciliationLogResponse'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '404':
+          description: Account not found
           content:
             application/json:
               schema:

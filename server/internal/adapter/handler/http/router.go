@@ -185,6 +185,12 @@ func SetupRouter(
 					})
 				}
 
+				if options.ReconciliationService != nil {
+					reconcileHandler := NewReconciliationHandler(options.ReconciliationService)
+					protected.Post("/accounts/{id}/reconcile", reconcileHandler.ReconcileAccount)
+					protected.Get("/accounts/{id}/reconciliations", reconcileHandler.ListReconciliationLogs)
+				}
+
 				if options.CategoryService != nil {
 					categoryHandler := NewCategoryHandler(options.CategoryService)
 					protected.Route("/categories", func(cat chi.Router) {
@@ -246,6 +252,7 @@ func SetupRouter(
 			}
 			api.HandleFunc("/accounts", unavailable)
 			api.HandleFunc("/accounts/*", unavailable)
+			api.HandleFunc("/vaults/*", unavailable)
 			api.HandleFunc("/categories", unavailable)
 			api.HandleFunc("/categories/*", unavailable)
 			api.HandleFunc("/transactions", unavailable)
