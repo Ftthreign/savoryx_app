@@ -17,9 +17,11 @@ type RouterOptions struct {
 	AccountService       port.AccountService
 	CategoryService      port.CategoryService
 	TransactionService   port.TransactionService
-	SyncService          port.SyncService
-	ExchangeRateService  port.ExchangeRateService
-	TokenManager         port.TokenManager
+	SyncService           port.SyncService
+	ExchangeRateService   port.ExchangeRateService
+	VaultService          port.VaultService
+	ReconciliationService port.ReconciliationService
+	TokenManager          port.TokenManager
 	FXRateLimiter        *RateLimiter
 	SyncRateLimiter      *SlidingWindowLimiter
 	HMACSecretKey        string
@@ -68,6 +70,18 @@ func WithTokenManager(tokenManager port.TokenManager) RouterOption {
 func WithExchangeRateService(exchangeRateService port.ExchangeRateService) RouterOption {
 	return func(o *RouterOptions) {
 		o.ExchangeRateService = exchangeRateService
+	}
+}
+
+func WithVaultService(vaultService port.VaultService) RouterOption {
+	return func(o *RouterOptions) {
+		o.VaultService = vaultService
+	}
+}
+
+func WithReconciliationService(reconciliationService port.ReconciliationService) RouterOption {
+	return func(o *RouterOptions) {
+		o.ReconciliationService = reconciliationService
 	}
 }
 
@@ -160,6 +174,23 @@ func SetupRouter(
 					})
 				}
 
+				if options.VaultService != nil {
+					vaultHandler := NewVaultHandler(options.VaultService)
+					protected.Get("/accounts/{accountId}/vaults", vaultHandler.ListVaultsByAccount)
+					protected.Post("/accounts/{accountId}/vaults", vaultHandler.CreateVault)
+					protected.Route("/vaults", func(v chi.Router) {
+						v.Post("/{id}/allocate", vaultHandler.AllocateToVault)
+						v.Post("/{id}/withdraw", vaultHandler.WithdrawFromVault)
+						v.Delete("/{id}", vaultHandler.DeleteVault)
+					})
+				}
+
+				if options.ReconciliationService != nil {
+					reconcileHandler := NewReconciliationHandler(options.ReconciliationService)
+					protected.Post("/accounts/{id}/reconcile", reconcileHandler.ReconcileAccount)
+					protected.Get("/accounts/{id}/reconciliations", reconcileHandler.ListReconciliationLogs)
+				}
+
 				if options.CategoryService != nil {
 					categoryHandler := NewCategoryHandler(options.CategoryService)
 					protected.Route("/categories", func(cat chi.Router) {
@@ -221,6 +252,7 @@ func SetupRouter(
 			}
 			api.HandleFunc("/accounts", unavailable)
 			api.HandleFunc("/accounts/*", unavailable)
+			api.HandleFunc("/vaults/*", unavailable)
 			api.HandleFunc("/categories", unavailable)
 			api.HandleFunc("/categories/*", unavailable)
 			api.HandleFunc("/transactions", unavailable)

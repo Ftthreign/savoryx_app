@@ -59,19 +59,29 @@ func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *
 	deviceRepo := fakes.NewInMemoryDeviceRepository()
 	accountRepo := fakes.NewInMemoryAccountRepository()
 	categoryRepo := fakes.NewInMemoryCategoryRepository()
+	txRepo := fakes.NewInMemoryTransactionRepository()
+	vaultRepo := fakes.NewInMemoryVaultRepository()
+	reconcileRepo := fakes.NewInMemoryReconciliationRepository()
+	txMgr := &fakes.SerializedTxManager{}
 
 	tokenManager, err := security.NewPasetoTokenManager("")
 	require.NoError(t, err)
 
 	authService := service.NewAuthService(deviceRepo, tokenManager)
-	accountService := service.NewAccountService(accountRepo)
+	accountService := service.NewAccountService(accountRepo, txMgr)
 	categoryService := service.NewCategoryService(categoryRepo)
+	txService := service.NewTransactionService(txRepo, accountRepo, categoryRepo, txMgr)
+	vaultService := service.NewVaultService(vaultRepo, accountRepo, txMgr)
+	reconcileService := service.NewReconciliationService(reconcileRepo, accountRepo, txRepo, vaultRepo, txMgr)
 	healthService := service.NewHealthService(&mocks.MockDatabasePinger{})
 
 	opts := []httpAdapter.RouterOption{
 		httpAdapter.WithAuthService(authService),
 		httpAdapter.WithAccountService(accountService),
 		httpAdapter.WithCategoryService(categoryService),
+		httpAdapter.WithTransactionService(txService),
+		httpAdapter.WithVaultService(vaultService),
+		httpAdapter.WithReconciliationService(reconcileService),
 		httpAdapter.WithTokenManager(tokenManager),
 		httpAdapter.WithDeviceSecretResolver(authService),
 	}

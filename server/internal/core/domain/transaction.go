@@ -11,14 +11,15 @@ import (
 type TransactionType string
 
 const (
-	TransactionTypeIncome   TransactionType = "INCOME"
-	TransactionTypeExpense  TransactionType = "EXPENSE"
-	TransactionTypeTransfer TransactionType = "TRANSFER"
+	TransactionTypeIncome                   TransactionType = "INCOME"
+	TransactionTypeExpense                  TransactionType = "EXPENSE"
+	TransactionTypeTransfer                 TransactionType = "TRANSFER"
+	TransactionTypeReconciliationAdjustment TransactionType = "RECONCILIATION_ADJUSTMENT"
 )
 
 func (t TransactionType) IsValid() bool {
 	switch t {
-	case TransactionTypeIncome, TransactionTypeExpense, TransactionTypeTransfer:
+	case TransactionTypeIncome, TransactionTypeExpense, TransactionTypeTransfer, TransactionTypeReconciliationAdjustment:
 		return true
 	default:
 		return false
@@ -82,7 +83,7 @@ func (tx *Transaction) Validate() error {
 		if *tx.DestinationAccountID == tx.AccountID {
 			return fmt.Errorf("%w: destination account ID must differ from source account ID", ErrInvalidInput)
 		}
-	} else {
+	} else if tx.Type != TransactionTypeReconciliationAdjustment {
 		if tx.CategoryID == nil || tx.CategoryID.IsZero() {
 			return fmt.Errorf("%w: %s transaction requires a valid category ID", ErrInvalidInput, tx.Type)
 		}

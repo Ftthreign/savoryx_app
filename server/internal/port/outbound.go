@@ -109,3 +109,20 @@ type FXCache interface {
 	Invalidate(ctx context.Context, base string)
 	InvalidateAll(ctx context.Context)
 }
+
+type VaultRepository interface {
+	Create(ctx context.Context, vault *domain.Vault) error
+	GetByID(ctx context.Context, id domain.UUID) (*domain.Vault, error)
+	GetByIDForUpdate(ctx context.Context, id domain.UUID) (*domain.Vault, error)
+	ListByAccount(ctx context.Context, accountID domain.UUID, limit, offset int) ([]*domain.Vault, error)
+	CountByAccount(ctx context.Context, accountID domain.UUID) (int, error)
+	UpdateBalance(ctx context.Context, id domain.UUID, newBalance decimal.Decimal) (*domain.Vault, error)
+	GetTotalBalanceByAccount(ctx context.Context, accountID domain.UUID) (decimal.Decimal, error)
+	SoftDelete(ctx context.Context, id domain.UUID) error
+}
+
+type ReconciliationRepository interface {
+	CreateLog(ctx context.Context, log *domain.ReconciliationLog) error
+	ListLogsByAccount(ctx context.Context, accountID domain.UUID, limit, offset int) ([]*domain.ReconciliationLog, error)
+	CountLogsByAccount(ctx context.Context, accountID domain.UUID) (int, error)
+}

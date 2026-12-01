@@ -82,3 +82,16 @@ type ExchangeRateService interface {
 	ListLatestRates(ctx context.Context, base string) ([]*domain.ExchangeRate, error)
 	ListSupportedCurrencies(ctx context.Context) ([]*domain.Currency, error)
 }
+
+type VaultService interface {
+	CreateVault(ctx context.Context, vault *domain.Vault) (*domain.Vault, error)
+	ListVaultsByAccount(ctx context.Context, deviceID, accountID domain.UUID, limit, offset int) (*domain.AccountVaultSummary, int, error)
+	AllocateToVault(ctx context.Context, deviceID, vaultID domain.UUID, amount decimal.Decimal) (*domain.Vault, error)
+	WithdrawFromVault(ctx context.Context, deviceID, vaultID domain.UUID, amount decimal.Decimal) (*domain.Vault, error)
+	DeleteVault(ctx context.Context, deviceID, vaultID domain.UUID) error
+}
+
+type ReconciliationService interface {
+	ReconcileAccount(ctx context.Context, deviceID, accountID domain.UUID, physicalBalance decimal.Decimal, notes string) (*domain.ReconciliationResult, error)
+	ListReconciliationLogs(ctx context.Context, deviceID, accountID domain.UUID, limit, offset int) ([]*domain.ReconciliationLog, int, error)
+}

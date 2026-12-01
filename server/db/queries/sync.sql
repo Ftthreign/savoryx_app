@@ -32,19 +32,19 @@ FROM sync_logs
 WHERE device_id = $1;
 
 -- name: GetAccountsUpdatedAfter :many
-SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at
+SELECT id, name, type, currency, balance, created_at, updated_at, deleted_at, server_updated_at
 FROM accounts
 WHERE server_updated_at > $1
 ORDER BY server_updated_at ASC, id ASC;
 
 -- name: GetCategoriesUpdatedAfter :many
-SELECT id, name, icon, color, is_wants, created_at, updated_at, deleted_at
+SELECT id, name, icon, color, is_wants, created_at, updated_at, deleted_at, server_updated_at
 FROM categories
 WHERE server_updated_at > $1
 ORDER BY server_updated_at ASC, id ASC;
 
 -- name: GetTransactionsUpdatedAfter :many
-SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
+SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at, server_updated_at
 FROM transactions
 WHERE server_updated_at > $1
 ORDER BY server_updated_at ASC, id ASC;

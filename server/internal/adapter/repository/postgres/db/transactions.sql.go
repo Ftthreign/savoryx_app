@@ -57,7 +57,7 @@ INSERT INTO transactions (
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 )
-RETURNING id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
+RETURNING id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at, server_updated_at
 `
 
 type CreateTransactionParams struct {
@@ -107,12 +107,13 @@ func (q *Queries) CreateTransaction(ctx context.Context, arg CreateTransactionPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }
 
 const getTransactionByID = `-- name: GetTransactionByID :one
-SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
+SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at, server_updated_at
 FROM transactions
 WHERE id = $1 AND deleted_at IS NULL
 LIMIT 1
@@ -137,12 +138,13 @@ func (q *Queries) GetTransactionByID(ctx context.Context, id pgtype.UUID) (Trans
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }
 
 const getTransactionByIDIncludingDeleted = `-- name: GetTransactionByIDIncludingDeleted :one
-SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
+SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at, server_updated_at
 FROM transactions
 WHERE id = $1
 LIMIT 1
@@ -167,12 +169,13 @@ func (q *Queries) GetTransactionByIDIncludingDeleted(ctx context.Context, id pgt
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }
 
 const listTransactions = `-- name: ListTransactions :many
-SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
+SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at, server_updated_at
 FROM transactions
 WHERE deleted_at IS NULL
 ORDER BY transaction_date DESC, created_at DESC
@@ -209,6 +212,7 @@ func (q *Queries) ListTransactions(ctx context.Context, arg ListTransactionsPara
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.ServerUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -221,7 +225,7 @@ func (q *Queries) ListTransactions(ctx context.Context, arg ListTransactionsPara
 }
 
 const listTransactionsByAccount = `-- name: ListTransactionsByAccount :many
-SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
+SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at, server_updated_at
 FROM transactions
 WHERE (account_id = $1 OR destination_account_id = $1) AND deleted_at IS NULL
 ORDER BY transaction_date DESC, created_at DESC
@@ -259,6 +263,7 @@ func (q *Queries) ListTransactionsByAccount(ctx context.Context, arg ListTransac
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.ServerUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -271,14 +276,14 @@ func (q *Queries) ListTransactionsByAccount(ctx context.Context, arg ListTransac
 }
 
 const listTransactionsUpdatedAfter = `-- name: ListTransactionsUpdatedAfter :many
-SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
+SELECT id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at, server_updated_at
 FROM transactions
 WHERE server_updated_at > $1
 ORDER BY server_updated_at ASC, id ASC
 `
 
-func (q *Queries) ListTransactionsUpdatedAfter(ctx context.Context, updatedAt pgtype.Timestamptz) ([]Transaction, error) {
-	rows, err := q.db.Query(ctx, listTransactionsUpdatedAfter, updatedAt)
+func (q *Queries) ListTransactionsUpdatedAfter(ctx context.Context, serverUpdatedAt pgtype.Timestamptz) ([]Transaction, error) {
+	rows, err := q.db.Query(ctx, listTransactionsUpdatedAfter, serverUpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -302,6 +307,7 @@ func (q *Queries) ListTransactionsUpdatedAfter(ctx context.Context, updatedAt pg
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.ServerUpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -351,7 +357,7 @@ ON CONFLICT (id) DO UPDATE SET
     updated_at = EXCLUDED.updated_at,
     server_updated_at = CURRENT_TIMESTAMP
 WHERE transactions.deleted_at IS NULL AND EXCLUDED.deleted_at IS NOT NULL
-RETURNING id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at
+RETURNING id, account_id, category_id, destination_account_id, type, amount, currency, exchange_rate_to_base, base_amount, note, is_talangan, transaction_date, created_at, updated_at, deleted_at, server_updated_at
 `
 
 type UpsertTransactionParams struct {
@@ -407,6 +413,7 @@ func (q *Queries) UpsertTransaction(ctx context.Context, arg UpsertTransactionPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.ServerUpdatedAt,
 	)
 	return i, err
 }

@@ -90,3 +90,67 @@ func TestE2E_FX_ZeroSensitiveDetailInLogs(t *testing.T) {
 	assert.Contains(t, loggedContent, "rates_count")
 	assert.Contains(t, loggedContent, "http request completed")
 }
+
+// TestE2E_Sprint5_ZeroFinancialPrivacyInLogs ensures Vaults and Reconciliation
+// endpoints never leak vault names, physical balances, or audit notes into server logs.
+func TestE2E_Sprint5_ZeroFinancialPrivacyInLogs(t *testing.T) {
+	env := setupTestEnvironment(t)
+	token, _ := env.RegisterDevice(t, "Sprint 5 Privacy Phone", "android", "1.0.0")
+
+	const secretAccBalance = "7654321.00"
+	const secretVaultName = "Confidential Tax Vault"
+	const secretAllocAmount = "1234567.00"
+	const secretPhysicalBal = "7650000.00"
+	const secretAuditNote = "Private safe box count"
+
+	resAcc, err := env.DoAuthRequest(token, http.MethodPost, "/api/v1/accounts", map[string]string{
+		"name":     "Audit Account",
+		"type":     "BANK",
+		"currency": "IDR",
+		"balance":  secretAccBalance,
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusCreated, resAcc.StatusCode)
+
+	var accResp struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.NewDecoder(resAcc.Body).Decode(&accResp))
+	accountID := accResp.Data.ID
+
+	resVault, err := env.DoAuthRequest(token, http.MethodPost, "/api/v1/accounts/"+accountID+"/vaults", map[string]string{
+		"name": secretVaultName,
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusCreated, resVault.StatusCode)
+
+	var vaultResp struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.NewDecoder(resVault.Body).Decode(&vaultResp))
+
+	resAlloc, err := env.DoAuthRequest(token, http.MethodPost, "/api/v1/vaults/"+vaultResp.Data.ID+"/allocate", map[string]string{
+		"amount": secretAllocAmount,
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resAlloc.StatusCode)
+
+	resRec, err := env.DoAuthRequest(token, http.MethodPost, "/api/v1/accounts/"+accountID+"/reconcile", map[string]string{
+		"physical_balance": secretPhysicalBal,
+		"notes":            secretAuditNote,
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resRec.StatusCode)
+
+	logged := env.LogBuffer.String()
+	assert.NotContains(t, logged, secretAccBalance)
+	assert.NotContains(t, logged, secretVaultName)
+	assert.NotContains(t, logged, secretAllocAmount)
+	assert.NotContains(t, logged, secretPhysicalBal)
+	assert.NotContains(t, logged, secretAuditNote)
+	assert.Contains(t, logged, "http request completed")
+}
