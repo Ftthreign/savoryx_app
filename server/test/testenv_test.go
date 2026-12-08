@@ -12,6 +12,7 @@ import (
 	"time"
 
 	httpAdapter "github.com/ftthreign/savoryx_app/server/internal/adapter/handler/http"
+	"github.com/ftthreign/savoryx_app/server/internal/adapter/cache"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/security"
 	"github.com/ftthreign/savoryx_app/server/internal/core/domain"
 	"github.com/ftthreign/savoryx_app/server/internal/core/service"
@@ -44,11 +45,15 @@ type TestEnv struct {
 	Server        *httptest.Server
 	Client        *http.Client
 	TokenManager  port.TokenManager
-	LogBuffer     *syncBuffer
-	Logger        *slog.Logger
-	DebtRepo      *fakes.InMemoryDebtRepository
-	BudgetRepo    *fakes.InMemoryBudgetRepository
-	deviceSecrets map[string]string
+	LogBuffer      *syncBuffer
+	Logger         *slog.Logger
+	AccountRepo    *fakes.InMemoryAccountRepository
+	CategoryRepo   *fakes.InMemoryCategoryRepository
+	TxRepo         *fakes.InMemoryTransactionRepository
+	DebtRepo       *fakes.InMemoryDebtRepository
+	BudgetRepo     *fakes.InMemoryBudgetRepository
+	AnalyticsCache *cache.MemoryAnalyticsCache
+	deviceSecrets  map[string]string
 	deviceIDs     map[string]string
 }
 
@@ -66,6 +71,8 @@ func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *
 	reconcileRepo := fakes.NewInMemoryReconciliationRepository()
 	debtRepo := fakes.NewInMemoryDebtRepository()
 	budgetRepo := fakes.NewInMemoryBudgetRepository()
+	analyticsRepo := fakes.NewInMemoryAnalyticsRepository(txRepo, categoryRepo, accountRepo)
+	analyticsCache := cache.NewMemoryAnalyticsCache(cache.DefaultAnalyticsCacheTTL)
 	txMgr := &fakes.SerializedTxManager{}
 
 	tokenManager, err := security.NewPasetoTokenManager("")
@@ -74,11 +81,18 @@ func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *
 	authService := service.NewAuthService(deviceRepo, tokenManager)
 	accountService := service.NewAccountService(accountRepo, txMgr)
 	categoryService := service.NewCategoryService(categoryRepo)
-	txService := service.NewTransactionService(txRepo, accountRepo, categoryRepo, txMgr)
+	txService := service.NewTransactionServiceWithOptions(
+		txRepo,
+		accountRepo,
+		categoryRepo,
+		txMgr,
+		service.WithTransactionAnalyticsInvalidator(analyticsCache),
+	)
 	vaultService := service.NewVaultService(vaultRepo, accountRepo, txMgr)
 	reconcileService := service.NewReconciliationService(reconcileRepo, accountRepo, txRepo, vaultRepo, txMgr)
 	debtService := service.NewDebtService(debtRepo, accountRepo, txRepo, txMgr)
 	budgetService := service.NewBudgetService(budgetRepo, txMgr)
+	analyticsService := service.NewAnalyticsService(analyticsRepo, service.WithAnalyticsCache(analyticsCache))
 	healthService := service.NewHealthService(&mocks.MockDatabasePinger{})
 
 	opts := []httpAdapter.RouterOption{
@@ -90,6 +104,7 @@ func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *
 		httpAdapter.WithReconciliationService(reconcileService),
 		httpAdapter.WithDebtService(debtService),
 		httpAdapter.WithBudgetService(budgetService),
+		httpAdapter.WithAnalyticsService(analyticsService),
 		httpAdapter.WithTokenManager(tokenManager),
 		httpAdapter.WithDeviceSecretResolver(authService),
 	}
@@ -109,14 +124,18 @@ func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *
 	})
 
 	return &TestEnv{
-		Server:        server,
-		Client:        server.Client(),
-		TokenManager:  tokenManager,
-		LogBuffer:     logBuffer,
-		Logger:        logger,
-		DebtRepo:      debtRepo,
-		BudgetRepo:    budgetRepo,
-		deviceSecrets: make(map[string]string),
+		Server:         server,
+		Client:         server.Client(),
+		TokenManager:   tokenManager,
+		LogBuffer:      logBuffer,
+		Logger:         logger,
+		AccountRepo:    accountRepo,
+		CategoryRepo:   categoryRepo,
+		TxRepo:         txRepo,
+		DebtRepo:       debtRepo,
+		BudgetRepo:     budgetRepo,
+		AnalyticsCache: analyticsCache,
+		deviceSecrets:  make(map[string]string),
 		deviceIDs:     make(map[string]string),
 	}
 }

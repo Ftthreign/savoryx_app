@@ -23,9 +23,11 @@ type RouterOptions struct {
 	ReconciliationService port.ReconciliationService
 	DebtService           port.DebtService
 	BudgetService         port.BudgetService
+	AnalyticsService      port.AnalyticsService
 	TokenManager          port.TokenManager
-	FXRateLimiter        *RateLimiter
-	SyncRateLimiter      *SlidingWindowLimiter
+	FXRateLimiter         *RateLimiter
+	AnalyticsRateLimiter  *RateLimiter
+	SyncRateLimiter       *SlidingWindowLimiter
 	HMACSecretKey        string
 	DeviceSecretResolver DeviceSecretResolver
 	CORSAllowedOrigins   []string
@@ -99,10 +101,23 @@ func WithBudgetService(budgetService port.BudgetService) RouterOption {
 	}
 }
 
+func WithAnalyticsService(analyticsService port.AnalyticsService) RouterOption {
+	return func(o *RouterOptions) {
+		o.AnalyticsService = analyticsService
+	}
+}
+
 // WithFXRateLimiter overrides the default per-device limiter guarding FX endpoints.
 func WithFXRateLimiter(limiter *RateLimiter) RouterOption {
 	return func(o *RouterOptions) {
 		o.FXRateLimiter = limiter
+	}
+}
+
+// WithAnalyticsRateLimiter overrides the default 30 req/min per-device limiter guarding analytics endpoints.
+func WithAnalyticsRateLimiter(limiter *RateLimiter) RouterOption {
+	return func(o *RouterOptions) {
+		o.AnalyticsRateLimiter = limiter
 	}
 }
 
@@ -224,6 +239,21 @@ func SetupRouter(
 					})
 				}
 
+				if options.AnalyticsService != nil {
+					analyticsLimiter := options.AnalyticsRateLimiter
+					if analyticsLimiter == nil {
+						analyticsLimiter = NewRateLimiter(DefaultAnalyticsRateLimitPerMinute)
+					}
+
+					analyticsHandler := NewAnalyticsHandler(options.AnalyticsService)
+					protected.Route("/analytics", func(analytics chi.Router) {
+						analytics.Use(RateLimitMiddleware(analyticsLimiter))
+						analytics.Get("/breakdown", analyticsHandler.GetBreakdown)
+						analytics.Get("/trends", analyticsHandler.GetTrends)
+						analytics.Get("/velocity", analyticsHandler.GetVelocity)
+					})
+				}
+
 				if options.CategoryService != nil {
 					categoryHandler := NewCategoryHandler(options.CategoryService)
 					protected.Route("/categories", func(cat chi.Router) {
@@ -290,6 +320,7 @@ func SetupRouter(
 			api.HandleFunc("/debts/*", unavailable)
 			api.HandleFunc("/budgets", unavailable)
 			api.HandleFunc("/budgets/*", unavailable)
+			api.HandleFunc("/analytics/*", unavailable)
 			api.HandleFunc("/categories", unavailable)
 			api.HandleFunc("/categories/*", unavailable)
 			api.HandleFunc("/transactions", unavailable)

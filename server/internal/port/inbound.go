@@ -109,3 +109,9 @@ type BudgetService interface {
 	ApplyRollover(ctx context.Context, deviceID domain.UUID, targetPeriod string, priorPeriod *string, maxSurplusCap *decimal.Decimal) (*domain.RolloverResult, error)
 	GetDailySafeToSpend(ctx context.Context, deviceID domain.UUID, period string, referenceDate time.Time) (*domain.DailyRunway, error)
 }
+
+type AnalyticsService interface {
+	GetCategoryBreakdown(ctx context.Context, deviceID domain.UUID, startInclusive, endExclusive time.Time) (*domain.CategoryBreakdown, error)
+	GetMonthlyTrends(ctx context.Context, deviceID domain.UUID, months int, referenceDate time.Time) (*domain.MonthlyTrendSummary, error)
+	GetFinancialVelocity(ctx context.Context, deviceID domain.UUID, period string, referenceDate time.Time) (*domain.FinancialVelocity, error)
+}

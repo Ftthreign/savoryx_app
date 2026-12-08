@@ -148,3 +148,25 @@ type BudgetRepository interface {
 	AddSpentAmount(ctx context.Context, deviceID domain.UUID, period string, categoryID domain.UUID, delta decimal.Decimal) (*domain.Budget, error)
 	CalculatePeriodSpending(ctx context.Context, startInclusive, endExclusive time.Time) (map[domain.UUID]decimal.Decimal, error)
 }
+
+type AnalyticsRepository interface {
+	GetCategorySpendingBreakdown(ctx context.Context, startInclusive, endExclusive time.Time) ([]*domain.CategorySpendingRow, error)
+	GetMonthlyTrendAnalytics(ctx context.Context, startInclusive, endExclusive time.Time) ([]*domain.MonthlyTrendRow, error)
+	GetPeriodCashflowTotals(ctx context.Context, startInclusive, endExclusive time.Time) (*domain.PeriodCashflowTotals, error)
+	GetTotalActiveAccountBalance(ctx context.Context) (decimal.Decimal, error)
+}
+
+type AnalyticsCacheInvalidator interface {
+	InvalidateDevice(ctx context.Context, deviceID domain.UUID) error
+	InvalidateAll(ctx context.Context) error
+}
+
+type AnalyticsCache interface {
+	AnalyticsCacheInvalidator
+	GetBreakdown(ctx context.Context, deviceID domain.UUID, cacheKey string) (*domain.CategoryBreakdown, bool)
+	SetBreakdown(ctx context.Context, deviceID domain.UUID, cacheKey string, data *domain.CategoryBreakdown)
+	GetTrends(ctx context.Context, deviceID domain.UUID, cacheKey string) (*domain.MonthlyTrendSummary, bool)
+	SetTrends(ctx context.Context, deviceID domain.UUID, cacheKey string, data *domain.MonthlyTrendSummary)
+	GetVelocity(ctx context.Context, deviceID domain.UUID, cacheKey string) (*domain.FinancialVelocity, bool)
+	SetVelocity(ctx context.Context, deviceID domain.UUID, cacheKey string, data *domain.FinancialVelocity)
+}

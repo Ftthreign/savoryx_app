@@ -258,3 +258,75 @@ func TestE2E_Sprint6_ZeroFinancialPrivacyInLogs(t *testing.T) {
 	assert.NotContains(t, logged, secretRolloverCap)
 	assert.Contains(t, logged, "http request completed")
 }
+
+// TestE2E_Sprint7_ZeroFinancialPrivacyInLogs ensures Analytics endpoints
+// never leak monetary totals, category spending names, or merchant notes into server logs.
+func TestE2E_Sprint7_ZeroFinancialPrivacyInLogs(t *testing.T) {
+	env := setupTestEnvironment(t)
+	token, _ := env.RegisterDevice(t, "Sprint 7 Privacy Phone", "android", "1.0.0")
+
+	const secretBalance = "45678912.34"
+	const secretCategoryName = "UltraPrivateLuxuryCat"
+	const secretExpenseAmount = "987654.32"
+	const secretMerchantNote = "SecretMerchantCoffee8899"
+
+	resAcc, err := env.DoAuthRequest(token, http.MethodPost, "/api/v1/accounts", map[string]string{
+		"name":     "Analytics Privacy Bank",
+		"type":     "BANK",
+		"currency": "IDR",
+		"balance":  secretBalance,
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusCreated, resAcc.StatusCode)
+
+	var accResp struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.NewDecoder(resAcc.Body).Decode(&accResp))
+
+	resCat, err := env.DoAuthRequest(token, http.MethodPost, "/api/v1/categories", map[string]any{
+		"name":     secretCategoryName,
+		"icon":     "star",
+		"color":    "#D90000",
+		"is_wants": true,
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusCreated, resCat.StatusCode)
+
+	var catResp struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.NewDecoder(resCat.Body).Decode(&catResp))
+
+	resTx, err := env.DoAuthRequest(token, http.MethodPost, "/api/v1/transactions", map[string]any{
+		"account_id":  accResp.Data.ID,
+		"category_id": catResp.Data.ID,
+		"type":        "EXPENSE",
+		"amount":      secretExpenseAmount,
+		"currency":    "IDR",
+		"note":        secretMerchantNote,
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusCreated, resTx.StatusCode)
+
+	for _, endpoint := range []string{
+		"/api/v1/analytics/breakdown",
+		"/api/v1/analytics/trends?months=12",
+		"/api/v1/analytics/velocity",
+	} {
+		res, reqErr := env.DoAuthRequest(token, http.MethodGet, endpoint, nil)
+		require.NoError(t, reqErr)
+		require.Equal(t, http.StatusOK, res.StatusCode)
+	}
+
+	logged := env.LogBuffer.String()
+	assert.NotContains(t, logged, secretBalance)
+	assert.NotContains(t, logged, secretCategoryName)
+	assert.NotContains(t, logged, secretExpenseAmount)
+	assert.NotContains(t, logged, secretMerchantNote)
+	assert.Contains(t, logged, "http request completed")
+}

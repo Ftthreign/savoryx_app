@@ -169,7 +169,9 @@ func WriteDomainError(w http.ResponseWriter, err error) {
 
 	case errors.Is(err, domain.ErrInvalidInput),
 		errors.Is(err, domain.ErrInvalidBudgetPeriod),
-		errors.Is(err, domain.ErrInvalidRolloverCap):
+		errors.Is(err, domain.ErrInvalidRolloverCap),
+		errors.Is(err, domain.ErrInvalidDateRange),
+		errors.Is(err, domain.ErrInvalidMonthsWindow):
 		statusCode = http.StatusBadRequest
 		if errorCode == "internal_error" {
 			errorCode = "invalid_input"
