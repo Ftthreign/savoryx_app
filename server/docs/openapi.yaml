@@ -1025,6 +1025,129 @@ components:
           type: string
           format: uuid
 
+    UpsertBudgetRequest:
+      type: object
+      required:
+        - category_id
+        - period
+        - allocated_amount
+      properties:
+        id:
+          type: string
+          format: uuid
+        category_id:
+          type: string
+          format: uuid
+        period:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+          example: "2026-12"
+        allocated_amount:
+          type: string
+          example: "1500000.00"
+        rollover_amount:
+          type: string
+          example: "200000.00"
+        is_active:
+          type: boolean
+          default: true
+
+    ApplyRolloverRequest:
+      type: object
+      required:
+        - target_period
+      properties:
+        target_period:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+          example: "2026-12"
+        prior_period:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+          example: "2026-11"
+        max_surplus_cap:
+          type: string
+          example: "500000.00"
+
+    BudgetResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        category_id:
+          type: string
+          format: uuid
+        period:
+          type: string
+        allocated_amount:
+          type: string
+        spent_amount:
+          type: string
+        rollover_amount:
+          type: string
+        effective_allocated:
+          type: string
+        remaining_amount:
+          type: string
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    DailyRunwayResponse:
+      type: object
+      properties:
+        period:
+          type: string
+        effective_budget:
+          type: string
+        total_spent:
+          type: string
+        remaining_budget:
+          type: string
+        daily_safe_to_spend:
+          type: string
+        total_rollover_applied:
+          type: string
+        remaining_days:
+          type: integer
+        elapsed_days:
+          type: integer
+        total_days:
+          type: integer
+        pace_basis_points:
+          type: integer
+          format: int64
+        pace_status:
+          type: string
+          enum: [ON_TRACK, CAUTION, OVERSPENDING]
+        budgets:
+          type: array
+          items:
+            $ref: '#/components/schemas/BudgetResponse'
+
+    RolloverResultResponse:
+      type: object
+      properties:
+        target_period:
+          type: string
+        prior_period:
+          type: string
+        total_rollover_applied:
+          type: string
+        updated_budgets:
+          type: array
+          items:
+            $ref: '#/components/schemas/BudgetResponse'
+
 paths:
   /healthz:
     get:
@@ -2479,6 +2602,96 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
         '404':
           description: Debt record not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/budgets:
+    get:
+      summary: Get monthly rolling budgets and daily safe-to-spend runway
+      tags:
+        - Budgets
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          required: false
+          description: Budget month formatted as YYYY-MM (defaults to current UTC month).
+          schema:
+            type: string
+            pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+      responses:
+        '200':
+          description: Monthly budgets and daily runway retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DailyRunwayResponse'
+        '400':
+          description: Invalid budget period query parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      summary: Create or update a category monthly budget
+      tags:
+        - Budgets
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertBudgetRequest'
+      responses:
+        '200':
+          description: Budget upserted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BudgetResponse'
+        '400':
+          description: Invalid budget payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/budgets/rollover:
+    post:
+      summary: Calculate and apply monthly budget rollover from prior period
+      tags:
+        - Budgets
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyRolloverRequest'
+      responses:
+        '200':
+          description: Rollover applied to target period budgets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RolloverResultResponse'
+        '400':
+          description: Invalid period format or negative max_surplus_cap
           content:
             application/json:
               schema:
