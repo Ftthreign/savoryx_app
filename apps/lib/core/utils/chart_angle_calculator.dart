@@ -43,6 +43,12 @@ abstract final class ChartAngleCalculator {
   /// Top 12 o'clock starting offset (-90.00 degrees).
   static const int topStartMillidegrees = -9000;
 
+  /// Horseshoe 240-degree radial gauge starting angle (150.00 deg = ~8 o'clock).
+  static const int gaugeStartMillidegrees = 15000;
+
+  /// Horseshoe 240-degree total sweep (240.00 deg = 24,000 millidegrees).
+  static const int gaugeSweepMillidegrees = 24000;
+
   /// Computes contiguous arc slices whose sweep angles sum strictly to 36,000 millidegrees
   /// and whose basis points sum strictly to 10,000 bps via Hare-Niemeyer allocation.
   static List<ChartAngleSegment> computeSegments(
@@ -153,5 +159,36 @@ abstract final class ChartAngleCalculator {
     final int whole = tenths ~/ 10;
     final int frac = tenths % 10;
     return '$whole.$frac%';
+  }
+
+  /// Maps clamped velocity [basisPoints] (0..10000) to needle angle in millidegrees
+  /// across the 240-degree gauge arc (`15000` at 0% -> `27000` top at 50% -> `39000` at 100%).
+  static int gaugeNeedleMillidegrees(int basisPoints) {
+    final int clamped =
+        basisPoints.clamp(0, FinancialMath.basisPointsScale);
+    final int delta = FinancialMath.multiplyAndDivide(
+      clamped,
+      gaugeSweepMillidegrees,
+      FinancialMath.basisPointsScale,
+    );
+    return gaugeStartMillidegrees + delta;
+  }
+
+  /// Computes deterministic velocity basis points (0..10000) from integer minor units.
+  static int velocityBasisPointsFromAmounts({
+    required int spentMinorUnits,
+    required int limitMinorUnits,
+  }) {
+    if (spentMinorUnits <= 0) {
+      return 0;
+    }
+    if (limitMinorUnits <= 0) {
+      return FinancialMath.basisPointsScale;
+    }
+    return FinancialMath.multiplyAndDivide(
+      spentMinorUnits,
+      FinancialMath.basisPointsScale,
+      limitMinorUnits,
+    ).clamp(0, FinancialMath.basisPointsScale);
   }
 }
