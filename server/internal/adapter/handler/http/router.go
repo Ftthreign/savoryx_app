@@ -25,8 +25,9 @@ type RouterOptions struct {
 	BudgetService         port.BudgetService
 	AnalyticsService      port.AnalyticsService
 	TokenManager          port.TokenManager
-	FXRateLimiter        *RateLimiter
-	SyncRateLimiter      *SlidingWindowLimiter
+	FXRateLimiter         *RateLimiter
+	AnalyticsRateLimiter  *RateLimiter
+	SyncRateLimiter       *SlidingWindowLimiter
 	HMACSecretKey        string
 	DeviceSecretResolver DeviceSecretResolver
 	CORSAllowedOrigins   []string
@@ -110,6 +111,13 @@ func WithAnalyticsService(analyticsService port.AnalyticsService) RouterOption {
 func WithFXRateLimiter(limiter *RateLimiter) RouterOption {
 	return func(o *RouterOptions) {
 		o.FXRateLimiter = limiter
+	}
+}
+
+// WithAnalyticsRateLimiter overrides the default 30 req/min per-device limiter guarding analytics endpoints.
+func WithAnalyticsRateLimiter(limiter *RateLimiter) RouterOption {
+	return func(o *RouterOptions) {
+		o.AnalyticsRateLimiter = limiter
 	}
 }
 
@@ -232,8 +240,14 @@ func SetupRouter(
 				}
 
 				if options.AnalyticsService != nil {
+					analyticsLimiter := options.AnalyticsRateLimiter
+					if analyticsLimiter == nil {
+						analyticsLimiter = NewRateLimiter(DefaultAnalyticsRateLimitPerMinute)
+					}
+
 					analyticsHandler := NewAnalyticsHandler(options.AnalyticsService)
 					protected.Route("/analytics", func(analytics chi.Router) {
+						analytics.Use(RateLimitMiddleware(analyticsLimiter))
 						analytics.Get("/breakdown", analyticsHandler.GetBreakdown)
 						analytics.Get("/trends", analyticsHandler.GetTrends)
 						analytics.Get("/velocity", analyticsHandler.GetVelocity)

@@ -2849,6 +2849,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Unauthorized device token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Analytics rate limit exceeded (30 requests per minute per device)
+          headers:
+            Retry-After:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
 
   /api/v1/analytics/trends:
     get:
@@ -2883,6 +2899,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Unauthorized device token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Analytics rate limit exceeded (30 requests per minute per device)
+          headers:
+            Retry-After:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
 
   /api/v1/analytics/velocity:
     get:
@@ -2911,6 +2943,22 @@ paths:
                     $ref: '#/components/schemas/FinancialVelocityResponse'
         '400':
           description: Invalid period parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Unauthorized device token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Analytics rate limit exceeded (30 requests per minute per device)
+          headers:
+            Retry-After:
+              schema:
+                type: string
           content:
             application/json:
               schema:

@@ -11,8 +11,9 @@ import (
 )
 
 const (
-	DefaultRateLimitPerMinute     = 60
-	DefaultSyncRateLimitPerMinute = 120
+	DefaultRateLimitPerMinute          = 60
+	DefaultAnalyticsRateLimitPerMinute = 30
+	DefaultSyncRateLimitPerMinute      = 120
 	defaultSyncWindowDuration     = 1 * time.Minute
 	defaultBucketIdleTTL          = 10 * time.Minute
 	defaultSweepInterval          = 1 * time.Minute
