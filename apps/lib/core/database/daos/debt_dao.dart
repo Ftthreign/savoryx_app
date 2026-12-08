@@ -33,6 +33,21 @@ class DebtSettlementOutcome {
   final String settlementTransactionId;
 }
 
+/// Output of an atomic Talangan split-bill transaction that records the
+/// payer's personal expense, deducts the full paid bill from the account,
+/// and creates a `LENT` debt receivable for the fronted share.
+class SplitBillOutcome {
+  const SplitBillOutcome({
+    required this.transactionRecord,
+    required this.debt,
+    required this.account,
+  });
+
+  final LocalTransaction transactionRecord;
+  final LocalDebt debt;
+  final LocalAccount account;
+}
+
 @DriftAccessor(tables: [LocalDebts, LocalAccounts, LocalTransactions])
 class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
   DebtDao(super.db);
@@ -260,6 +275,160 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
         settlementTransactionId: settlementTxId,
       );
     });
+  }
+
+  /// Atomically records a Talangan split-bill expense:
+  /// 1. Deducts full bill paid up-front (`personalBase + talanganBase`) from [accountId].
+  /// 2. Inserts a personal `EXPENSE` [LocalTransaction] with `amount = personalShare` and `isTalangan = true`.
+  /// 3. Inserts a `LENT` [LocalDebt] receivable for `personName` with `talanganBase`.
+  /// 4. Enqueues `TRANSACTION`, `ACCOUNT`, and `DEBT` outbox mutations.
+  Future<SplitBillOutcome> createSplitBillTransaction({
+    required String accountId,
+    String? categoryId,
+    required String personName,
+    required BigInt personalShare,
+    required BigInt talanganAmount,
+    String currency = 'IDR',
+    BigInt? exchangeRateToBase,
+    BigInt? personalBaseAmount,
+    BigInt? talanganBaseAmount,
+    String? note,
+    DateTime? dueDate,
+    DateTime? transactionTime,
+  }) {
+    final trimmedName = personName.trim();
+    if (trimmedName.isEmpty) {
+      throw const ValidationException('Person name is required for Talangan split.');
+    }
+    if (personalShare < BigInt.zero) {
+      throw const ValidationException('Personal share cannot be negative.');
+    }
+    if (talanganAmount <= BigInt.zero) {
+      throw const ValidationException(
+        'Talangan receivable amount must be greater than zero.',
+      );
+    }
+
+    final effectivePersonalBase = personalBaseAmount ?? personalShare;
+    final effectiveTalanganBase = talanganBaseAmount ?? talanganAmount;
+    if (effectivePersonalBase < BigInt.zero || effectiveTalanganBase <= BigInt.zero) {
+      throw const ValidationException('Base split amounts must be valid and non-negative.');
+    }
+
+    return transaction<SplitBillOutcome>(() async {
+      final account = await (select(localAccounts)
+            ..where((t) => t.id.equals(accountId) & t.deletedAt.isNull()))
+          .getSingleOrNull();
+      if (account == null) {
+        throw const DatabaseException(
+          'Source account not found.',
+          code: 'ACCOUNT_NOT_FOUND',
+        );
+      }
+
+      final timestamp = (transactionTime ?? DateTime.now()).toUtc();
+      final txId = _uuid.v7();
+      final debtId = _uuid.v7();
+      final resolvedNote = (note != null && note.trim().isNotEmpty)
+          ? note.trim()
+          : 'Talangan split with $trimmedName';
+
+      final totalPaidOutOfPocket = effectivePersonalBase + effectiveTalanganBase;
+      final newAccountBalance = account.balance - totalAccountOrBaseDelta(
+        accountCurrency: account.currency,
+        txCurrency: currency,
+        txTotal: personalShare + talanganAmount,
+        baseTotal: totalPaidOutOfPocket,
+      );
+
+      await (update(localAccounts)..where((t) => t.id.equals(accountId))).write(
+        LocalAccountsCompanion(
+          balance: Value(newAccountBalance),
+          updatedAt: Value(timestamp),
+          isSynced: const Value(false),
+        ),
+      );
+
+      await into(localTransactions).insert(
+        LocalTransactionsCompanion.insert(
+          id: txId,
+          accountId: accountId,
+          categoryId: Value(categoryId),
+          amount: personalShare,
+          currency: Value(currency),
+          exchangeRateToBase: Value(
+            exchangeRateToBase ?? BigInt.from(1000000),
+          ),
+          baseAmount: effectivePersonalBase,
+          type: 'EXPENSE',
+          transactionTime: timestamp,
+          note: Value(resolvedNote),
+          isTalangan: const Value(true),
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        ),
+      );
+
+      await into(localDebts).insert(
+        LocalDebtsCompanion.insert(
+          id: debtId,
+          accountId: Value(accountId),
+          transactionId: Value(txId),
+          personName: trimmedName,
+          type: DebtRecordType.lent,
+          totalAmount: effectiveTalanganBase,
+          remainingAmount: effectiveTalanganBase,
+          dueDate: Value(dueDate?.toUtc()),
+          note: Value(resolvedNote),
+          isSettled: const Value(false),
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        ),
+      );
+
+      final insertedTx = await (select(localTransactions)
+            ..where((t) => t.id.equals(txId)))
+          .getSingle();
+      final insertedDebt = await (select(localDebts)
+            ..where((t) => t.id.equals(debtId)))
+          .getSingle();
+      final updatedAccount = await (select(localAccounts)
+            ..where((t) => t.id.equals(accountId)))
+          .getSingle();
+
+      await db.outboxDao.enqueueTransactionMutation(
+        transactionRecord: insertedTx,
+        operation: OutboxOperation.create,
+      );
+      await db.outboxDao.enqueueAccountMutation(
+        account: updatedAccount,
+        operation: OutboxOperation.update,
+      );
+      await db.outboxDao.enqueueDebtMutation(
+        debt: insertedDebt,
+        operation: OutboxOperation.create,
+      );
+
+      return SplitBillOutcome(
+        transactionRecord: insertedTx,
+        debt: insertedDebt,
+        account: updatedAccount,
+      );
+    });
+  }
+
+  /// Resolves the delta applied to the account balance using transaction currency
+  /// when it matches the account currency, and converted base currency otherwise.
+  static BigInt totalAccountOrBaseDelta({
+    required String accountCurrency,
+    required String txCurrency,
+    required BigInt txTotal,
+    required BigInt baseTotal,
+  }) {
+    if (accountCurrency.toUpperCase() == txCurrency.toUpperCase()) {
+      return txTotal;
+    }
+    return baseTotal;
   }
 
   /// Soft-deletes a debt record using the tombstone pattern.

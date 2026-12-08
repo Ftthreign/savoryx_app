@@ -1,0 +1,36 @@
+/// Pure Dart input contract for atomically recording a Talangan split-bill
+/// expense and its corresponding lent receivable.
+class SplitBillRequest {
+  const SplitBillRequest({
+    required this.accountId,
+    this.categoryId,
+    required this.personName,
+    required this.personalShare,
+    required this.talanganAmount,
+    this.currency = 'IDR',
+    this.exchangeRateToBase,
+    this.personalBaseAmount,
+    this.talanganBaseAmount,
+    this.note,
+    this.dueDate,
+    this.transactionTime,
+  });
+
+  final String accountId;
+  final String? categoryId;
+  final String personName;
+  final BigInt personalShare;
+  final BigInt talanganAmount;
+  final String currency;
+  final BigInt? exchangeRateToBase;
+  final BigInt? personalBaseAmount;
+  final BigInt? talanganBaseAmount;
+  final String? note;
+  final DateTime? dueDate;
+  final DateTime? transactionTime;
+}
+
+/// Abstract domain repository for Peer Debt & Talangan Split Bill operations.
+abstract class DebtRepository {
+  Future<void> createSplitBillTransaction(SplitBillRequest request);
+}

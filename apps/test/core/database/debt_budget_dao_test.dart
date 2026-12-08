@@ -5,6 +5,9 @@ import 'package:savoryx/core/database/app_database.dart';
 import 'package:savoryx/core/database/daos/debt_dao.dart';
 import 'package:savoryx/core/database/daos/outbox_dao.dart';
 import 'package:savoryx/core/error/exceptions.dart';
+import 'package:savoryx/features/debt/data/repositories/debt_repository_impl.dart';
+import 'package:savoryx/features/debt/domain/repositories/debt_repository.dart';
+import 'package:savoryx/features/debt/domain/usecases/create_split_bill_usecase.dart';
 import 'package:uuid/uuid.dart';
 
 void main() {
@@ -174,6 +177,99 @@ void main() {
             accountId: accountId,
           ),
           throwsA(isA<ValidationException>()),
+        );
+      });
+
+      test('createSplitBillTransaction atomically creates expense, debt, balance update, and outbox entries', () async {
+        final outcome = await db.debtDao.createSplitBillTransaction(
+          accountId: accountId,
+          categoryId: categoryId,
+          personName: 'Dina',
+          personalShare: BigInt.from(75000),
+          talanganAmount: BigInt.from(75000),
+          note: 'Dinner at Ramen Bar',
+        );
+
+        expect(outcome.transactionRecord.amount, equals(BigInt.from(75000)));
+        expect(outcome.transactionRecord.type, equals('EXPENSE'));
+        expect(outcome.transactionRecord.isTalangan, isTrue);
+
+        expect(outcome.debt.personName, equals('Dina'));
+        expect(outcome.debt.type, equals(DebtRecordType.lent));
+        expect(outcome.debt.totalAmount, equals(BigInt.from(75000)));
+        expect(outcome.debt.remainingAmount, equals(BigInt.from(75000)));
+        expect(outcome.debt.transactionId, equals(outcome.transactionRecord.id));
+
+        // Initial balance 1,000,000 - (75,000 + 75,000) = 850,000
+        expect(outcome.account.balance, equals(BigInt.from(850000)));
+
+        final outbox = await db.outboxDao.getPendingMutations(limit: 50);
+        expect(
+          outbox.any((m) =>
+              m.entityType == OutboxEntityType.transaction &&
+              m.entityId == outcome.transactionRecord.id &&
+              m.operation == OutboxOperation.create),
+          isTrue,
+        );
+        expect(
+          outbox.any((m) =>
+              m.entityType == OutboxEntityType.account &&
+              m.entityId == accountId &&
+              m.payloadJson.contains('"balance_minor":"850000"')),
+          isTrue,
+        );
+        expect(
+          outbox.any((m) =>
+              m.entityType == OutboxEntityType.debt &&
+              m.entityId == outcome.debt.id &&
+              m.operation == OutboxOperation.create),
+          isTrue,
+        );
+
+        // Settling the created debt restores +75,000 back to 925,000 net (-75,000)
+        final settled = await db.debtDao.settleDebt(
+          debtId: outcome.debt.id,
+          accountId: accountId,
+        );
+        expect(settled.debt.isSettled, isTrue);
+        final accAfterSettle = await (db.select(db.localAccounts)
+              ..where((t) => t.id.equals(accountId)))
+            .getSingle();
+        expect(accAfterSettle.balance, equals(BigInt.from(925000)));
+      });
+
+      test('CreateSplitBillUseCase -> DebtRepositoryImpl -> SQLite end-to-end persistence', () async {
+        final repo = DebtRepositoryImpl(db);
+        final useCase = CreateSplitBillUseCase(repo);
+
+        await useCase(
+          SplitBillRequest(
+            accountId: accountId,
+            categoryId: categoryId,
+            personName: 'Raka',
+            personalShare: BigInt.from(40000),
+            talanganAmount: BigInt.from(60000),
+          ),
+        );
+
+        final debts = await db.debtDao.getActiveDebts();
+        expect(debts.length, equals(1));
+        expect(debts.first.personName, equals('Raka'));
+        expect(debts.first.totalAmount, equals(BigInt.from(60000)));
+
+        final acc = await db.accountDao.getAccountById(accountId);
+        expect(acc!.balance, equals(BigInt.from(900000)));
+
+        await expectLater(
+          () => useCase(
+            SplitBillRequest(
+              accountId: accountId,
+              personName: ' ',
+              personalShare: BigInt.from(10000),
+              talanganAmount: BigInt.from(10000),
+            ),
+          ),
+          throwsArgumentError,
         );
       });
     });

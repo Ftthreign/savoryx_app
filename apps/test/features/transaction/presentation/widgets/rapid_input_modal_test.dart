@@ -399,7 +399,8 @@ void main() {
       expect(txRepo.savedTransactions.first.categoryId, equals('cat-makan'));
       expect(txRepo.savedTransactions.first.amount, equals(85000));
 
-      await txBloc.close();
+      await tester.pumpWidget(const SizedBox.shrink());
+      addTearDown(txBloc.close);
     });
   });
 }

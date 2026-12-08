@@ -12,129 +12,134 @@ import 'package:get_it/get_it.dart' as _i1;
 import 'package:injectable/injectable.dart' as _i2;
 
 import '../../features/account/data/repositories/account_repository_impl.dart'
-    as _i16;
-import '../../features/account/domain/repositories/account_repository.dart'
-    as _i15;
-import '../../features/account/domain/usecases/create_account_usecase.dart'
-    as _i17;
-import '../../features/account/domain/usecases/delete_account_usecase.dart'
     as _i18;
-import '../../features/account/domain/usecases/get_account_by_id_usecase.dart'
-    as _i20;
-import '../../features/account/domain/usecases/get_accounts_usecase.dart'
+import '../../features/account/domain/repositories/account_repository.dart'
+    as _i17;
+import '../../features/account/domain/usecases/create_account_usecase.dart'
     as _i19;
-import '../../features/account/domain/usecases/update_account_balance_usecase.dart'
-    as _i21;
-import '../../features/account/domain/usecases/update_account_usecase.dart'
+import '../../features/account/domain/usecases/delete_account_usecase.dart'
+    as _i20;
+import '../../features/account/domain/usecases/get_account_by_id_usecase.dart'
     as _i22;
-import '../../features/account/domain/usecases/watch_accounts_usecase.dart'
+import '../../features/account/domain/usecases/get_accounts_usecase.dart'
+    as _i21;
+import '../../features/account/domain/usecases/update_account_balance_usecase.dart'
     as _i23;
-import '../../features/auth/data/datasources/auth_remote_datasource.dart'
+import '../../features/account/domain/usecases/update_account_usecase.dart'
+    as _i24;
+import '../../features/account/domain/usecases/watch_accounts_usecase.dart'
     as _i25;
-import '../../features/auth/domain/repositories/auth_repository.dart' as _i42;
+import '../../features/auth/data/datasources/auth_remote_datasource.dart'
+    as _i27;
+import '../../features/auth/domain/repositories/auth_repository.dart' as _i45;
 import '../../features/auth/domain/usecases/register_device_usecase.dart'
-    as _i64;
+    as _i67;
 import '../../features/category/data/repositories/category_repository_impl.dart'
-    as _i30;
+    as _i33;
 import '../../features/category/domain/repositories/category_repository.dart'
-    as _i29;
+    as _i32;
 import '../../features/category/domain/usecases/create_category_usecase.dart'
-    as _i53;
-import '../../features/category/domain/usecases/delete_category_usecase.dart'
-    as _i54;
-import '../../features/category/domain/usecases/get_categories_usecase.dart'
-    as _i55;
-import '../../features/category/domain/usecases/get_category_by_id_usecase.dart'
     as _i56;
-import '../../features/category/domain/usecases/update_category_usecase.dart'
+import '../../features/category/domain/usecases/delete_category_usecase.dart'
     as _i57;
-import '../../features/category/domain/usecases/watch_categories_by_budget_usecase.dart'
+import '../../features/category/domain/usecases/get_categories_usecase.dart'
     as _i58;
-import '../../features/category/domain/usecases/watch_categories_usecase.dart'
+import '../../features/category/domain/usecases/get_category_by_id_usecase.dart'
     as _i59;
+import '../../features/category/domain/usecases/update_category_usecase.dart'
+    as _i60;
+import '../../features/category/domain/usecases/watch_categories_by_budget_usecase.dart'
+    as _i61;
+import '../../features/category/domain/usecases/watch_categories_usecase.dart'
+    as _i62;
+import '../../features/debt/data/repositories/debt_repository_impl.dart'
+    as _i16;
+import '../../features/debt/domain/repositories/debt_repository.dart' as _i15;
+import '../../features/debt/domain/usecases/create_split_bill_usecase.dart'
+    as _i29;
 import '../../features/navigation/domain/usecases/calculate_safe_to_spend_usecase.dart'
     as _i8;
 import '../../features/navigation/domain/usecases/stash_impulse_fund_usecase.dart'
-    as _i60;
-import '../../features/navigation/presentation/bloc/overview_bloc.dart' as _i65;
+    as _i63;
+import '../../features/navigation/presentation/bloc/overview_bloc.dart' as _i68;
 import '../../features/reconciliation/data/datasources/reconciliation_local_datasource.dart'
-    as _i28;
+    as _i31;
 import '../../features/reconciliation/data/datasources/reconciliation_remote_datasource.dart'
-    as _i26;
+    as _i28;
 import '../../features/reconciliation/data/repositories/reconciliation_repository_impl.dart'
-    as _i62;
+    as _i65;
 import '../../features/reconciliation/data/services/reconciliation_adjustment_pipeline.dart'
-    as _i49;
+    as _i52;
 import '../../features/reconciliation/domain/repositories/reconciliation_repository.dart'
-    as _i61;
+    as _i64;
 import '../../features/reconciliation/domain/usecases/reconcile_account_balance_usecase.dart'
-    as _i66;
+    as _i69;
 import '../../features/reconciliation/domain/usecases/watch_reconciliation_logs_usecase.dart'
-    as _i67;
+    as _i70;
 import '../../features/reconciliation/presentation/bloc/reconciliation_bloc.dart'
-    as _i72;
+    as _i75;
 import '../../features/settings/presentation/bloc/theme_cubit.dart' as _i9;
 import '../../features/sync/data/datasources/connectivity_sync_listener.dart'
     as _i7;
 import '../../features/sync/data/datasources/sync_local_datasource.dart' as _i6;
 import '../../features/sync/data/datasources/sync_remote_datasource.dart'
-    as _i24;
-import '../../features/sync/domain/repositories/sync_repository.dart' as _i46;
-import '../../features/sync/domain/usecases/pull_delta_usecase.dart' as _i69;
+    as _i26;
+import '../../features/sync/domain/repositories/sync_repository.dart' as _i49;
+import '../../features/sync/domain/usecases/pull_delta_usecase.dart' as _i72;
 import '../../features/sync/domain/usecases/push_mutations_usecase.dart'
-    as _i68;
+    as _i71;
 import '../../features/sync/domain/usecases/watch_pending_outbox_usecase.dart'
-    as _i70;
-import '../../features/sync/presentation/bloc/sync_bloc.dart' as _i71;
+    as _i73;
+import '../../features/sync/presentation/bloc/sync_bloc.dart' as _i74;
 import '../../features/transaction/data/datasources/transaction_local_datasource.dart'
-    as _i27;
+    as _i30;
 import '../../features/transaction/data/repositories/exchange_rate_repository_impl.dart'
     as _i13;
 import '../../features/transaction/data/repositories/syncable_repository_impl.dart'
-    as _i48;
+    as _i51;
 import '../../features/transaction/data/repositories/transaction_repository_impl.dart'
-    as _i41;
+    as _i44;
 import '../../features/transaction/domain/repositories/exchange_rate_repository.dart'
     as _i12;
 import '../../features/transaction/domain/repositories/syncable_repository.dart'
-    as _i47;
-import '../../features/transaction/domain/repositories/transaction_repository.dart'
-    as _i40;
-import '../../features/transaction/domain/usecases/convert_currency_usecase.dart'
-    as _i44;
-import '../../features/transaction/domain/usecases/create_transaction_usecase.dart'
     as _i50;
+import '../../features/transaction/domain/repositories/transaction_repository.dart'
+    as _i43;
+import '../../features/transaction/domain/usecases/convert_currency_usecase.dart'
+    as _i47;
+import '../../features/transaction/domain/usecases/create_transaction_usecase.dart'
+    as _i53;
 import '../../features/transaction/domain/usecases/delete_transaction_usecase.dart'
-    as _i51;
+    as _i54;
 import '../../features/transaction/domain/usecases/get_exchange_rates_usecase.dart'
-    as _i32;
-import '../../features/transaction/domain/usecases/watch_recent_transactions_usecase.dart'
-    as _i52;
-import '../../features/transaction/presentation/bloc/currency_bloc.dart'
-    as _i45;
-import '../../features/transaction/presentation/bloc/transaction_bloc.dart'
-    as _i63;
-import '../../features/vault/data/datasources/vault_local_datasource.dart'
-    as _i31;
-import '../../features/vault/data/repositories/vault_repository_impl.dart'
-    as _i34;
-import '../../features/vault/domain/repositories/vault_repository.dart' as _i33;
-import '../../features/vault/domain/usecases/allocate_vault_usecase.dart'
     as _i35;
-import '../../features/vault/domain/usecases/create_vault_usecase.dart' as _i36;
-import '../../features/vault/domain/usecases/delete_vault_usecase.dart' as _i37;
-import '../../features/vault/domain/usecases/watch_vaults_by_account_usecase.dart'
+import '../../features/transaction/domain/usecases/watch_recent_transactions_usecase.dart'
+    as _i55;
+import '../../features/transaction/presentation/bloc/currency_bloc.dart'
+    as _i48;
+import '../../features/transaction/presentation/bloc/transaction_bloc.dart'
+    as _i66;
+import '../../features/vault/data/datasources/vault_local_datasource.dart'
+    as _i34;
+import '../../features/vault/data/repositories/vault_repository_impl.dart'
+    as _i37;
+import '../../features/vault/domain/repositories/vault_repository.dart' as _i36;
+import '../../features/vault/domain/usecases/allocate_vault_usecase.dart'
     as _i38;
+import '../../features/vault/domain/usecases/create_vault_usecase.dart' as _i39;
+import '../../features/vault/domain/usecases/delete_vault_usecase.dart' as _i40;
+import '../../features/vault/domain/usecases/watch_vaults_by_account_usecase.dart'
+    as _i41;
 import '../../features/vault/domain/usecases/withdraw_vault_usecase.dart'
-    as _i39;
-import '../../features/vault/presentation/bloc/vault_bloc.dart' as _i43;
+    as _i42;
+import '../../features/vault/presentation/bloc/vault_bloc.dart' as _i46;
 import '../database/app_database.dart' as _i3;
 import '../database/daos/outbox_dao.dart' as _i10;
 import '../network/dio_client.dart' as _i14;
 import '../network/interceptors/sync_security_interceptor.dart' as _i11;
 import '../security/device_credentials_storage.dart' as _i5;
 import '../security/hmac_signer.dart' as _i4;
-import 'injection_container.dart' as _i73;
+import 'injection_container.dart' as _i76;
 
 extension GetItInjectableX on _i1.GetIt {
 // initializes the registration of main-scope dependencies inside of GetIt
@@ -181,157 +186,161 @@ extension GetItInjectableX on _i1.GetIt {
           gh<_i4.UtcTimekeeper>(),
           gh<_i11.SyncSecurityInterceptor>(),
         ));
-    gh.lazySingleton<_i15.AccountRepository>(
-        () => _i16.AccountRepositoryImpl(gh<_i3.AppDatabase>()));
-    gh.lazySingleton<_i17.CreateAccountUseCase>(
-        () => _i17.CreateAccountUseCase(gh<_i15.AccountRepository>()));
-    gh.lazySingleton<_i18.DeleteAccountUseCase>(
-        () => _i18.DeleteAccountUseCase(gh<_i15.AccountRepository>()));
-    gh.lazySingleton<_i19.GetAccountsUseCase>(
-        () => _i19.GetAccountsUseCase(gh<_i15.AccountRepository>()));
-    gh.lazySingleton<_i20.GetAccountByIdUseCase>(
-        () => _i20.GetAccountByIdUseCase(gh<_i15.AccountRepository>()));
-    gh.lazySingleton<_i21.UpdateAccountBalanceUseCase>(
-        () => _i21.UpdateAccountBalanceUseCase(gh<_i15.AccountRepository>()));
-    gh.lazySingleton<_i22.UpdateAccountUseCase>(
-        () => _i22.UpdateAccountUseCase(gh<_i15.AccountRepository>()));
-    gh.lazySingleton<_i23.WatchAccountsUseCase>(
-        () => _i23.WatchAccountsUseCase(gh<_i15.AccountRepository>()));
-    gh.lazySingleton<_i24.SyncRemoteDataSource>(
+    gh.lazySingleton<_i15.DebtRepository>(
+        () => _i16.DebtRepositoryImpl(gh<_i3.AppDatabase>()));
+    gh.lazySingleton<_i17.AccountRepository>(
+        () => _i18.AccountRepositoryImpl(gh<_i3.AppDatabase>()));
+    gh.lazySingleton<_i19.CreateAccountUseCase>(
+        () => _i19.CreateAccountUseCase(gh<_i17.AccountRepository>()));
+    gh.lazySingleton<_i20.DeleteAccountUseCase>(
+        () => _i20.DeleteAccountUseCase(gh<_i17.AccountRepository>()));
+    gh.lazySingleton<_i21.GetAccountsUseCase>(
+        () => _i21.GetAccountsUseCase(gh<_i17.AccountRepository>()));
+    gh.lazySingleton<_i22.GetAccountByIdUseCase>(
+        () => _i22.GetAccountByIdUseCase(gh<_i17.AccountRepository>()));
+    gh.lazySingleton<_i23.UpdateAccountBalanceUseCase>(
+        () => _i23.UpdateAccountBalanceUseCase(gh<_i17.AccountRepository>()));
+    gh.lazySingleton<_i24.UpdateAccountUseCase>(
+        () => _i24.UpdateAccountUseCase(gh<_i17.AccountRepository>()));
+    gh.lazySingleton<_i25.WatchAccountsUseCase>(
+        () => _i25.WatchAccountsUseCase(gh<_i17.AccountRepository>()));
+    gh.lazySingleton<_i26.SyncRemoteDataSource>(
         () => syncModule.syncRemoteDataSource(gh<_i14.DioClient>()));
-    gh.lazySingleton<_i25.AuthRemoteDataSource>(
+    gh.lazySingleton<_i27.AuthRemoteDataSource>(
         () => syncModule.authRemoteDataSource(gh<_i14.DioClient>()));
-    gh.lazySingleton<_i26.ReconciliationRemoteDataSource>(
+    gh.lazySingleton<_i28.ReconciliationRemoteDataSource>(
         () => syncModule.reconciliationRemoteDataSource(gh<_i14.DioClient>()));
     gh.lazySingleton<_i7.ConnectivitySyncListener>(() => syncModule
         .connectivitySyncListener(gh<_i7.NetworkConnectivityMonitor>()));
-    gh.lazySingleton<_i27.TransactionLocalDataSource>(
-        () => _i27.TransactionLocalDataSourceImpl(gh<_i3.AppDatabase>()));
-    gh.lazySingleton<_i28.ReconciliationLocalDataSource>(
-        () => _i28.ReconciliationLocalDataSourceImpl(gh<_i3.AppDatabase>()));
-    gh.lazySingleton<_i29.CategoryRepository>(
-        () => _i30.CategoryRepositoryImpl(gh<_i3.AppDatabase>()));
-    gh.lazySingleton<_i31.VaultLocalDataSource>(
-        () => _i31.VaultLocalDataSourceImpl(gh<_i3.AppDatabase>()));
-    gh.lazySingleton<_i32.GetExchangeRatesUseCase>(
-        () => _i32.GetExchangeRatesUseCase(gh<_i12.ExchangeRateRepository>()));
-    gh.lazySingleton<_i33.VaultRepository>(
-        () => _i34.VaultRepositoryImpl(gh<_i31.VaultLocalDataSource>()));
-    gh.lazySingleton<_i35.AllocateVaultUseCase>(
-        () => _i35.AllocateVaultUseCase(gh<_i33.VaultRepository>()));
-    gh.lazySingleton<_i36.CreateVaultUseCase>(
-        () => _i36.CreateVaultUseCase(gh<_i33.VaultRepository>()));
-    gh.lazySingleton<_i37.DeleteVaultUseCase>(
-        () => _i37.DeleteVaultUseCase(gh<_i33.VaultRepository>()));
-    gh.lazySingleton<_i38.WatchVaultsByAccountUseCase>(
-        () => _i38.WatchVaultsByAccountUseCase(gh<_i33.VaultRepository>()));
-    gh.lazySingleton<_i39.WithdrawVaultUseCase>(
-        () => _i39.WithdrawVaultUseCase(gh<_i33.VaultRepository>()));
-    gh.lazySingleton<_i24.SyncPushService>(() => syncModule.syncPushService(
+    gh.lazySingleton<_i29.CreateSplitBillUseCase>(
+        () => _i29.CreateSplitBillUseCase(gh<_i15.DebtRepository>()));
+    gh.lazySingleton<_i30.TransactionLocalDataSource>(
+        () => _i30.TransactionLocalDataSourceImpl(gh<_i3.AppDatabase>()));
+    gh.lazySingleton<_i31.ReconciliationLocalDataSource>(
+        () => _i31.ReconciliationLocalDataSourceImpl(gh<_i3.AppDatabase>()));
+    gh.lazySingleton<_i32.CategoryRepository>(
+        () => _i33.CategoryRepositoryImpl(gh<_i3.AppDatabase>()));
+    gh.lazySingleton<_i34.VaultLocalDataSource>(
+        () => _i34.VaultLocalDataSourceImpl(gh<_i3.AppDatabase>()));
+    gh.lazySingleton<_i35.GetExchangeRatesUseCase>(
+        () => _i35.GetExchangeRatesUseCase(gh<_i12.ExchangeRateRepository>()));
+    gh.lazySingleton<_i36.VaultRepository>(
+        () => _i37.VaultRepositoryImpl(gh<_i34.VaultLocalDataSource>()));
+    gh.lazySingleton<_i38.AllocateVaultUseCase>(
+        () => _i38.AllocateVaultUseCase(gh<_i36.VaultRepository>()));
+    gh.lazySingleton<_i39.CreateVaultUseCase>(
+        () => _i39.CreateVaultUseCase(gh<_i36.VaultRepository>()));
+    gh.lazySingleton<_i40.DeleteVaultUseCase>(
+        () => _i40.DeleteVaultUseCase(gh<_i36.VaultRepository>()));
+    gh.lazySingleton<_i41.WatchVaultsByAccountUseCase>(
+        () => _i41.WatchVaultsByAccountUseCase(gh<_i36.VaultRepository>()));
+    gh.lazySingleton<_i42.WithdrawVaultUseCase>(
+        () => _i42.WithdrawVaultUseCase(gh<_i36.VaultRepository>()));
+    gh.lazySingleton<_i26.SyncPushService>(() => syncModule.syncPushService(
           gh<_i3.AppDatabase>(),
-          gh<_i24.SyncRemoteDataSource>(),
+          gh<_i26.SyncRemoteDataSource>(),
         ));
-    gh.lazySingleton<_i40.TransactionRepository>(() =>
-        _i41.TransactionRepositoryImpl(gh<_i27.TransactionLocalDataSource>()));
-    gh.lazySingleton<_i42.AuthRepository>(() => syncModule.authRepository(
-          gh<_i25.AuthRemoteDataSource>(),
+    gh.lazySingleton<_i43.TransactionRepository>(() =>
+        _i44.TransactionRepositoryImpl(gh<_i30.TransactionLocalDataSource>()));
+    gh.lazySingleton<_i45.AuthRepository>(() => syncModule.authRepository(
+          gh<_i27.AuthRemoteDataSource>(),
           gh<_i5.DeviceCredentialsStorage>(),
         ));
-    gh.factory<_i43.VaultBloc>(() => _i43.VaultBloc(
-          watchVaultsByAccountUseCase: gh<_i38.WatchVaultsByAccountUseCase>(),
-          watchAccountsUseCase: gh<_i23.WatchAccountsUseCase>(),
-          createVaultUseCase: gh<_i36.CreateVaultUseCase>(),
-          allocateVaultUseCase: gh<_i35.AllocateVaultUseCase>(),
-          withdrawVaultUseCase: gh<_i39.WithdrawVaultUseCase>(),
-          deleteVaultUseCase: gh<_i37.DeleteVaultUseCase>(),
+    gh.factory<_i46.VaultBloc>(() => _i46.VaultBloc(
+          watchVaultsByAccountUseCase: gh<_i41.WatchVaultsByAccountUseCase>(),
+          watchAccountsUseCase: gh<_i25.WatchAccountsUseCase>(),
+          createVaultUseCase: gh<_i39.CreateVaultUseCase>(),
+          allocateVaultUseCase: gh<_i38.AllocateVaultUseCase>(),
+          withdrawVaultUseCase: gh<_i42.WithdrawVaultUseCase>(),
+          deleteVaultUseCase: gh<_i40.DeleteVaultUseCase>(),
         ));
-    gh.lazySingleton<_i44.ConvertCurrencyUseCase>(
-        () => _i44.ConvertCurrencyUseCase(gh<_i12.ExchangeRateRepository>()));
-    gh.lazySingleton<_i45.CurrencyBloc>(() => _i45.CurrencyBloc(
-        getExchangeRatesUseCase: gh<_i32.GetExchangeRatesUseCase>()));
-    gh.lazySingleton<_i46.SyncRepository>(() => syncModule.syncRepository(
-          gh<_i24.SyncPushService>(),
-          gh<_i24.SyncRemoteDataSource>(),
+    gh.lazySingleton<_i47.ConvertCurrencyUseCase>(
+        () => _i47.ConvertCurrencyUseCase(gh<_i12.ExchangeRateRepository>()));
+    gh.lazySingleton<_i48.CurrencyBloc>(() => _i48.CurrencyBloc(
+        getExchangeRatesUseCase: gh<_i35.GetExchangeRatesUseCase>()));
+    gh.lazySingleton<_i49.SyncRepository>(() => syncModule.syncRepository(
+          gh<_i26.SyncPushService>(),
+          gh<_i26.SyncRemoteDataSource>(),
           gh<_i6.SyncLocalDataSource>(),
         ));
-    gh.lazySingleton<_i47.TransactionSyncableRepository>(() =>
-        _i48.TransactionSyncableRepositoryImpl(
-            gh<_i27.TransactionLocalDataSource>()));
-    gh.lazySingleton<_i49.ReconciliationAdjustmentPipeline>(
-        () => _i49.ReconciliationAdjustmentPipeline(
-              gh<_i28.ReconciliationLocalDataSource>(),
+    gh.lazySingleton<_i50.TransactionSyncableRepository>(() =>
+        _i51.TransactionSyncableRepositoryImpl(
+            gh<_i30.TransactionLocalDataSource>()));
+    gh.lazySingleton<_i52.ReconciliationAdjustmentPipeline>(
+        () => _i52.ReconciliationAdjustmentPipeline(
+              gh<_i31.ReconciliationLocalDataSource>(),
               gh<_i3.AppDatabase>(),
             ));
-    gh.lazySingleton<_i50.CreateTransactionUseCase>(
-        () => _i50.CreateTransactionUseCase(gh<_i40.TransactionRepository>()));
-    gh.lazySingleton<_i51.DeleteTransactionUseCase>(
-        () => _i51.DeleteTransactionUseCase(gh<_i40.TransactionRepository>()));
-    gh.lazySingleton<_i52.WatchRecentTransactionsUseCase>(() =>
-        _i52.WatchRecentTransactionsUseCase(gh<_i40.TransactionRepository>()));
-    gh.lazySingleton<_i53.CreateCategoryUseCase>(
-        () => _i53.CreateCategoryUseCase(gh<_i29.CategoryRepository>()));
-    gh.lazySingleton<_i54.DeleteCategoryUseCase>(
-        () => _i54.DeleteCategoryUseCase(gh<_i29.CategoryRepository>()));
-    gh.lazySingleton<_i55.GetCategoriesUseCase>(
-        () => _i55.GetCategoriesUseCase(gh<_i29.CategoryRepository>()));
-    gh.lazySingleton<_i56.GetCategoryByIdUseCase>(
-        () => _i56.GetCategoryByIdUseCase(gh<_i29.CategoryRepository>()));
-    gh.lazySingleton<_i57.UpdateCategoryUseCase>(
-        () => _i57.UpdateCategoryUseCase(gh<_i29.CategoryRepository>()));
-    gh.lazySingleton<_i58.WatchCategoriesByBudgetUseCase>(() =>
-        _i58.WatchCategoriesByBudgetUseCase(gh<_i29.CategoryRepository>()));
-    gh.lazySingleton<_i59.WatchCategoriesUseCase>(
-        () => _i59.WatchCategoriesUseCase(gh<_i29.CategoryRepository>()));
-    gh.lazySingleton<_i60.StashImpulseFundUseCase>(
-        () => _i60.StashImpulseFundUseCase(
-              gh<_i15.AccountRepository>(),
-              gh<_i40.TransactionRepository>(),
-              gh<_i29.CategoryRepository>(),
+    gh.lazySingleton<_i53.CreateTransactionUseCase>(
+        () => _i53.CreateTransactionUseCase(gh<_i43.TransactionRepository>()));
+    gh.lazySingleton<_i54.DeleteTransactionUseCase>(
+        () => _i54.DeleteTransactionUseCase(gh<_i43.TransactionRepository>()));
+    gh.lazySingleton<_i55.WatchRecentTransactionsUseCase>(() =>
+        _i55.WatchRecentTransactionsUseCase(gh<_i43.TransactionRepository>()));
+    gh.lazySingleton<_i56.CreateCategoryUseCase>(
+        () => _i56.CreateCategoryUseCase(gh<_i32.CategoryRepository>()));
+    gh.lazySingleton<_i57.DeleteCategoryUseCase>(
+        () => _i57.DeleteCategoryUseCase(gh<_i32.CategoryRepository>()));
+    gh.lazySingleton<_i58.GetCategoriesUseCase>(
+        () => _i58.GetCategoriesUseCase(gh<_i32.CategoryRepository>()));
+    gh.lazySingleton<_i59.GetCategoryByIdUseCase>(
+        () => _i59.GetCategoryByIdUseCase(gh<_i32.CategoryRepository>()));
+    gh.lazySingleton<_i60.UpdateCategoryUseCase>(
+        () => _i60.UpdateCategoryUseCase(gh<_i32.CategoryRepository>()));
+    gh.lazySingleton<_i61.WatchCategoriesByBudgetUseCase>(() =>
+        _i61.WatchCategoriesByBudgetUseCase(gh<_i32.CategoryRepository>()));
+    gh.lazySingleton<_i62.WatchCategoriesUseCase>(
+        () => _i62.WatchCategoriesUseCase(gh<_i32.CategoryRepository>()));
+    gh.lazySingleton<_i63.StashImpulseFundUseCase>(
+        () => _i63.StashImpulseFundUseCase(
+              gh<_i17.AccountRepository>(),
+              gh<_i43.TransactionRepository>(),
+              gh<_i32.CategoryRepository>(),
             ));
-    gh.lazySingleton<_i61.ReconciliationRepository>(
-        () => _i62.ReconciliationRepositoryImpl(
-              gh<_i49.ReconciliationAdjustmentPipeline>(),
-              gh<_i28.ReconciliationLocalDataSource>(),
+    gh.lazySingleton<_i64.ReconciliationRepository>(
+        () => _i65.ReconciliationRepositoryImpl(
+              gh<_i52.ReconciliationAdjustmentPipeline>(),
+              gh<_i31.ReconciliationLocalDataSource>(),
             ));
-    gh.lazySingleton<_i63.TransactionBloc>(() => _i63.TransactionBloc(
-          createTransactionUseCase: gh<_i50.CreateTransactionUseCase>(),
+    gh.lazySingleton<_i66.TransactionBloc>(() => _i66.TransactionBloc(
+          createTransactionUseCase: gh<_i53.CreateTransactionUseCase>(),
           watchRecentTransactionsUseCase:
-              gh<_i52.WatchRecentTransactionsUseCase>(),
-          deleteTransactionUseCase: gh<_i51.DeleteTransactionUseCase>(),
+              gh<_i55.WatchRecentTransactionsUseCase>(),
+          deleteTransactionUseCase: gh<_i54.DeleteTransactionUseCase>(),
         ));
-    gh.lazySingleton<_i64.RegisterDeviceUseCase>(
-        () => syncModule.registerDeviceUseCase(gh<_i42.AuthRepository>()));
-    gh.factory<_i65.OverviewBloc>(() => _i65.OverviewBloc(
-          watchAccountsUseCase: gh<_i23.WatchAccountsUseCase>(),
+    gh.lazySingleton<_i67.RegisterDeviceUseCase>(
+        () => syncModule.registerDeviceUseCase(gh<_i45.AuthRepository>()));
+    gh.factory<_i68.OverviewBloc>(() => _i68.OverviewBloc(
+          watchAccountsUseCase: gh<_i25.WatchAccountsUseCase>(),
           watchRecentTransactionsUseCase:
-              gh<_i52.WatchRecentTransactionsUseCase>(),
+              gh<_i55.WatchRecentTransactionsUseCase>(),
           calculateSafeToSpendUseCase: gh<_i8.CalculateSafeToSpendUseCase>(),
-          stashImpulseFundUseCase: gh<_i60.StashImpulseFundUseCase>(),
-          vaultRepository: gh<_i33.VaultRepository>(),
+          stashImpulseFundUseCase: gh<_i63.StashImpulseFundUseCase>(),
+          vaultRepository: gh<_i36.VaultRepository>(),
         ));
-    gh.lazySingleton<_i66.ReconcileAccountBalanceUseCase>(() =>
-        _i66.ReconcileAccountBalanceUseCase(
-            gh<_i61.ReconciliationRepository>()));
-    gh.lazySingleton<_i67.WatchReconciliationLogsUseCase>(() =>
-        _i67.WatchReconciliationLogsUseCase(
-            gh<_i61.ReconciliationRepository>()));
-    gh.lazySingleton<_i68.PushMutationsUseCase>(
-        () => syncModule.pushMutationsUseCase(gh<_i46.SyncRepository>()));
-    gh.lazySingleton<_i69.PullDeltaUseCase>(
-        () => syncModule.pullDeltaUseCase(gh<_i46.SyncRepository>()));
-    gh.lazySingleton<_i70.WatchPendingOutboxUseCase>(
-        () => syncModule.watchPendingOutboxUseCase(gh<_i46.SyncRepository>()));
-    gh.lazySingleton<_i71.SyncBloc>(() => syncModule.syncBloc(
-          gh<_i68.PushMutationsUseCase>(),
-          gh<_i69.PullDeltaUseCase>(),
-          gh<_i70.WatchPendingOutboxUseCase>(),
+    gh.lazySingleton<_i69.ReconcileAccountBalanceUseCase>(() =>
+        _i69.ReconcileAccountBalanceUseCase(
+            gh<_i64.ReconciliationRepository>()));
+    gh.lazySingleton<_i70.WatchReconciliationLogsUseCase>(() =>
+        _i70.WatchReconciliationLogsUseCase(
+            gh<_i64.ReconciliationRepository>()));
+    gh.lazySingleton<_i71.PushMutationsUseCase>(
+        () => syncModule.pushMutationsUseCase(gh<_i49.SyncRepository>()));
+    gh.lazySingleton<_i72.PullDeltaUseCase>(
+        () => syncModule.pullDeltaUseCase(gh<_i49.SyncRepository>()));
+    gh.lazySingleton<_i73.WatchPendingOutboxUseCase>(
+        () => syncModule.watchPendingOutboxUseCase(gh<_i49.SyncRepository>()));
+    gh.lazySingleton<_i74.SyncBloc>(() => syncModule.syncBloc(
+          gh<_i71.PushMutationsUseCase>(),
+          gh<_i72.PullDeltaUseCase>(),
+          gh<_i73.WatchPendingOutboxUseCase>(),
           gh<_i7.ConnectivitySyncListener>(),
         ));
-    gh.factory<_i72.ReconciliationBloc>(() => _i72.ReconciliationBloc(
+    gh.factory<_i75.ReconciliationBloc>(() => _i75.ReconciliationBloc(
         reconcileAccountBalanceUseCase:
-            gh<_i66.ReconcileAccountBalanceUseCase>()));
+            gh<_i69.ReconcileAccountBalanceUseCase>()));
     return this;
   }
 }
 
-class _$SyncModule extends _i73.SyncModule {}
+class _$SyncModule extends _i76.SyncModule {}
