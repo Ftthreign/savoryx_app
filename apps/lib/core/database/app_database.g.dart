@@ -3723,6 +3723,1273 @@ class LocalReconciliationLogsCompanion
   }
 }
 
+class $LocalDebtsTable extends LocalDebts
+    with TableInfo<$LocalDebtsTable, LocalDebt> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalDebtsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _accountIdMeta =
+      const VerificationMeta('accountId');
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+      'account_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES local_accounts (id)'));
+  static const VerificationMeta _transactionIdMeta =
+      const VerificationMeta('transactionId');
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+      'transaction_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _personNameMeta =
+      const VerificationMeta('personName');
+  @override
+  late final GeneratedColumn<String> personName = GeneratedColumn<String>(
+      'person_name', aliasedName, false,
+      additionalChecks:
+          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 100),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+      'type', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _totalAmountMeta =
+      const VerificationMeta('totalAmount');
+  @override
+  late final GeneratedColumn<BigInt> totalAmount = GeneratedColumn<BigInt>(
+      'total_amount', aliasedName, false,
+      type: DriftSqlType.bigInt, requiredDuringInsert: true);
+  static const VerificationMeta _remainingAmountMeta =
+      const VerificationMeta('remainingAmount');
+  @override
+  late final GeneratedColumn<BigInt> remainingAmount = GeneratedColumn<BigInt>(
+      'remaining_amount', aliasedName, false,
+      type: DriftSqlType.bigInt, requiredDuringInsert: true);
+  static const VerificationMeta _dueDateMeta =
+      const VerificationMeta('dueDate');
+  @override
+  late final GeneratedColumn<DateTime> dueDate = GeneratedColumn<DateTime>(
+      'due_date', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _isSettledMeta =
+      const VerificationMeta('isSettled');
+  @override
+  late final GeneratedColumn<bool> isSettled = GeneratedColumn<bool>(
+      'is_settled', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_settled" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _isSyncedMeta =
+      const VerificationMeta('isSynced');
+  @override
+  late final GeneratedColumn<bool> isSynced = GeneratedColumn<bool>(
+      'is_synced', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_synced" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        accountId,
+        transactionId,
+        personName,
+        type,
+        totalAmount,
+        remainingAmount,
+        dueDate,
+        note,
+        isSettled,
+        createdAt,
+        updatedAt,
+        deletedAt,
+        isSynced
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_debts';
+  @override
+  VerificationContext validateIntegrity(Insertable<LocalDebt> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(_accountIdMeta,
+          accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta));
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+          _transactionIdMeta,
+          transactionId.isAcceptableOrUnknown(
+              data['transaction_id']!, _transactionIdMeta));
+    }
+    if (data.containsKey('person_name')) {
+      context.handle(
+          _personNameMeta,
+          personName.isAcceptableOrUnknown(
+              data['person_name']!, _personNameMeta));
+    } else if (isInserting) {
+      context.missing(_personNameMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+          _typeMeta, type.isAcceptableOrUnknown(data['type']!, _typeMeta));
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('total_amount')) {
+      context.handle(
+          _totalAmountMeta,
+          totalAmount.isAcceptableOrUnknown(
+              data['total_amount']!, _totalAmountMeta));
+    } else if (isInserting) {
+      context.missing(_totalAmountMeta);
+    }
+    if (data.containsKey('remaining_amount')) {
+      context.handle(
+          _remainingAmountMeta,
+          remainingAmount.isAcceptableOrUnknown(
+              data['remaining_amount']!, _remainingAmountMeta));
+    } else if (isInserting) {
+      context.missing(_remainingAmountMeta);
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(_dueDateMeta,
+          dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta));
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
+    if (data.containsKey('is_settled')) {
+      context.handle(_isSettledMeta,
+          isSettled.isAcceptableOrUnknown(data['is_settled']!, _isSettledMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
+    if (data.containsKey('is_synced')) {
+      context.handle(_isSyncedMeta,
+          isSynced.isAcceptableOrUnknown(data['is_synced']!, _isSyncedMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalDebt map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalDebt(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      accountId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}account_id']),
+      transactionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}transaction_id']),
+      personName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}person_name'])!,
+      type: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}type'])!,
+      totalAmount: attachedDatabase.typeMapping
+          .read(DriftSqlType.bigInt, data['${effectivePrefix}total_amount'])!,
+      remainingAmount: attachedDatabase.typeMapping.read(
+          DriftSqlType.bigInt, data['${effectivePrefix}remaining_amount'])!,
+      dueDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}due_date']),
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note'])!,
+      isSettled: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_settled'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
+      isSynced: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_synced'])!,
+    );
+  }
+
+  @override
+  $LocalDebtsTable createAlias(String alias) {
+    return $LocalDebtsTable(attachedDatabase, alias);
+  }
+}
+
+class LocalDebt extends DataClass implements Insertable<LocalDebt> {
+  final String id;
+  final String? accountId;
+  final String? transactionId;
+  final String personName;
+  final String type;
+  final BigInt totalAmount;
+  final BigInt remainingAmount;
+  final DateTime? dueDate;
+  final String note;
+  final bool isSettled;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final bool isSynced;
+  const LocalDebt(
+      {required this.id,
+      this.accountId,
+      this.transactionId,
+      required this.personName,
+      required this.type,
+      required this.totalAmount,
+      required this.remainingAmount,
+      this.dueDate,
+      required this.note,
+      required this.isSettled,
+      required this.createdAt,
+      required this.updatedAt,
+      this.deletedAt,
+      required this.isSynced});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    if (!nullToAbsent || transactionId != null) {
+      map['transaction_id'] = Variable<String>(transactionId);
+    }
+    map['person_name'] = Variable<String>(personName);
+    map['type'] = Variable<String>(type);
+    map['total_amount'] = Variable<BigInt>(totalAmount);
+    map['remaining_amount'] = Variable<BigInt>(remainingAmount);
+    if (!nullToAbsent || dueDate != null) {
+      map['due_date'] = Variable<DateTime>(dueDate);
+    }
+    map['note'] = Variable<String>(note);
+    map['is_settled'] = Variable<bool>(isSettled);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['is_synced'] = Variable<bool>(isSynced);
+    return map;
+  }
+
+  LocalDebtsCompanion toCompanion(bool nullToAbsent) {
+    return LocalDebtsCompanion(
+      id: Value(id),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      transactionId: transactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transactionId),
+      personName: Value(personName),
+      type: Value(type),
+      totalAmount: Value(totalAmount),
+      remainingAmount: Value(remainingAmount),
+      dueDate: dueDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDate),
+      note: Value(note),
+      isSettled: Value(isSettled),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      isSynced: Value(isSynced),
+    );
+  }
+
+  factory LocalDebt.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalDebt(
+      id: serializer.fromJson<String>(json['id']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      transactionId: serializer.fromJson<String?>(json['transactionId']),
+      personName: serializer.fromJson<String>(json['personName']),
+      type: serializer.fromJson<String>(json['type']),
+      totalAmount: serializer.fromJson<BigInt>(json['totalAmount']),
+      remainingAmount: serializer.fromJson<BigInt>(json['remainingAmount']),
+      dueDate: serializer.fromJson<DateTime?>(json['dueDate']),
+      note: serializer.fromJson<String>(json['note']),
+      isSettled: serializer.fromJson<bool>(json['isSettled']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      isSynced: serializer.fromJson<bool>(json['isSynced']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'accountId': serializer.toJson<String?>(accountId),
+      'transactionId': serializer.toJson<String?>(transactionId),
+      'personName': serializer.toJson<String>(personName),
+      'type': serializer.toJson<String>(type),
+      'totalAmount': serializer.toJson<BigInt>(totalAmount),
+      'remainingAmount': serializer.toJson<BigInt>(remainingAmount),
+      'dueDate': serializer.toJson<DateTime?>(dueDate),
+      'note': serializer.toJson<String>(note),
+      'isSettled': serializer.toJson<bool>(isSettled),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'isSynced': serializer.toJson<bool>(isSynced),
+    };
+  }
+
+  LocalDebt copyWith(
+          {String? id,
+          Value<String?> accountId = const Value.absent(),
+          Value<String?> transactionId = const Value.absent(),
+          String? personName,
+          String? type,
+          BigInt? totalAmount,
+          BigInt? remainingAmount,
+          Value<DateTime?> dueDate = const Value.absent(),
+          String? note,
+          bool? isSettled,
+          DateTime? createdAt,
+          DateTime? updatedAt,
+          Value<DateTime?> deletedAt = const Value.absent(),
+          bool? isSynced}) =>
+      LocalDebt(
+        id: id ?? this.id,
+        accountId: accountId.present ? accountId.value : this.accountId,
+        transactionId:
+            transactionId.present ? transactionId.value : this.transactionId,
+        personName: personName ?? this.personName,
+        type: type ?? this.type,
+        totalAmount: totalAmount ?? this.totalAmount,
+        remainingAmount: remainingAmount ?? this.remainingAmount,
+        dueDate: dueDate.present ? dueDate.value : this.dueDate,
+        note: note ?? this.note,
+        isSettled: isSettled ?? this.isSettled,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+        isSynced: isSynced ?? this.isSynced,
+      );
+  LocalDebt copyWithCompanion(LocalDebtsCompanion data) {
+    return LocalDebt(
+      id: data.id.present ? data.id.value : this.id,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      personName:
+          data.personName.present ? data.personName.value : this.personName,
+      type: data.type.present ? data.type.value : this.type,
+      totalAmount:
+          data.totalAmount.present ? data.totalAmount.value : this.totalAmount,
+      remainingAmount: data.remainingAmount.present
+          ? data.remainingAmount.value
+          : this.remainingAmount,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      note: data.note.present ? data.note.value : this.note,
+      isSettled: data.isSettled.present ? data.isSettled.value : this.isSettled,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      isSynced: data.isSynced.present ? data.isSynced.value : this.isSynced,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalDebt(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('personName: $personName, ')
+          ..write('type: $type, ')
+          ..write('totalAmount: $totalAmount, ')
+          ..write('remainingAmount: $remainingAmount, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('note: $note, ')
+          ..write('isSettled: $isSettled, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isSynced: $isSynced')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      accountId,
+      transactionId,
+      personName,
+      type,
+      totalAmount,
+      remainingAmount,
+      dueDate,
+      note,
+      isSettled,
+      createdAt,
+      updatedAt,
+      deletedAt,
+      isSynced);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalDebt &&
+          other.id == this.id &&
+          other.accountId == this.accountId &&
+          other.transactionId == this.transactionId &&
+          other.personName == this.personName &&
+          other.type == this.type &&
+          other.totalAmount == this.totalAmount &&
+          other.remainingAmount == this.remainingAmount &&
+          other.dueDate == this.dueDate &&
+          other.note == this.note &&
+          other.isSettled == this.isSettled &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.isSynced == this.isSynced);
+}
+
+class LocalDebtsCompanion extends UpdateCompanion<LocalDebt> {
+  final Value<String> id;
+  final Value<String?> accountId;
+  final Value<String?> transactionId;
+  final Value<String> personName;
+  final Value<String> type;
+  final Value<BigInt> totalAmount;
+  final Value<BigInt> remainingAmount;
+  final Value<DateTime?> dueDate;
+  final Value<String> note;
+  final Value<bool> isSettled;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<bool> isSynced;
+  final Value<int> rowid;
+  const LocalDebtsCompanion({
+    this.id = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.personName = const Value.absent(),
+    this.type = const Value.absent(),
+    this.totalAmount = const Value.absent(),
+    this.remainingAmount = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.note = const Value.absent(),
+    this.isSettled = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.isSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalDebtsCompanion.insert({
+    required String id,
+    this.accountId = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    required String personName,
+    required String type,
+    required BigInt totalAmount,
+    required BigInt remainingAmount,
+    this.dueDate = const Value.absent(),
+    this.note = const Value.absent(),
+    this.isSettled = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.isSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        personName = Value(personName),
+        type = Value(type),
+        totalAmount = Value(totalAmount),
+        remainingAmount = Value(remainingAmount),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<LocalDebt> custom({
+    Expression<String>? id,
+    Expression<String>? accountId,
+    Expression<String>? transactionId,
+    Expression<String>? personName,
+    Expression<String>? type,
+    Expression<BigInt>? totalAmount,
+    Expression<BigInt>? remainingAmount,
+    Expression<DateTime>? dueDate,
+    Expression<String>? note,
+    Expression<bool>? isSettled,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<bool>? isSynced,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (accountId != null) 'account_id': accountId,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (personName != null) 'person_name': personName,
+      if (type != null) 'type': type,
+      if (totalAmount != null) 'total_amount': totalAmount,
+      if (remainingAmount != null) 'remaining_amount': remainingAmount,
+      if (dueDate != null) 'due_date': dueDate,
+      if (note != null) 'note': note,
+      if (isSettled != null) 'is_settled': isSettled,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (isSynced != null) 'is_synced': isSynced,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalDebtsCompanion copyWith(
+      {Value<String>? id,
+      Value<String?>? accountId,
+      Value<String?>? transactionId,
+      Value<String>? personName,
+      Value<String>? type,
+      Value<BigInt>? totalAmount,
+      Value<BigInt>? remainingAmount,
+      Value<DateTime?>? dueDate,
+      Value<String>? note,
+      Value<bool>? isSettled,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<DateTime?>? deletedAt,
+      Value<bool>? isSynced,
+      Value<int>? rowid}) {
+    return LocalDebtsCompanion(
+      id: id ?? this.id,
+      accountId: accountId ?? this.accountId,
+      transactionId: transactionId ?? this.transactionId,
+      personName: personName ?? this.personName,
+      type: type ?? this.type,
+      totalAmount: totalAmount ?? this.totalAmount,
+      remainingAmount: remainingAmount ?? this.remainingAmount,
+      dueDate: dueDate ?? this.dueDate,
+      note: note ?? this.note,
+      isSettled: isSettled ?? this.isSettled,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      isSynced: isSynced ?? this.isSynced,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (personName.present) {
+      map['person_name'] = Variable<String>(personName.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (totalAmount.present) {
+      map['total_amount'] = Variable<BigInt>(totalAmount.value);
+    }
+    if (remainingAmount.present) {
+      map['remaining_amount'] = Variable<BigInt>(remainingAmount.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<DateTime>(dueDate.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (isSettled.present) {
+      map['is_settled'] = Variable<bool>(isSettled.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (isSynced.present) {
+      map['is_synced'] = Variable<bool>(isSynced.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalDebtsCompanion(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('personName: $personName, ')
+          ..write('type: $type, ')
+          ..write('totalAmount: $totalAmount, ')
+          ..write('remainingAmount: $remainingAmount, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('note: $note, ')
+          ..write('isSettled: $isSettled, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isSynced: $isSynced, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LocalBudgetsTable extends LocalBudgets
+    with TableInfo<$LocalBudgetsTable, LocalBudget> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalBudgetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _categoryIdMeta =
+      const VerificationMeta('categoryId');
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+      'category_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES local_categories (id)'));
+  static const VerificationMeta _periodMeta = const VerificationMeta('period');
+  @override
+  late final GeneratedColumn<String> period = GeneratedColumn<String>(
+      'period', aliasedName, false,
+      additionalChecks:
+          GeneratedColumn.checkTextLength(minTextLength: 7, maxTextLength: 7),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _allocatedAmountMeta =
+      const VerificationMeta('allocatedAmount');
+  @override
+  late final GeneratedColumn<BigInt> allocatedAmount = GeneratedColumn<BigInt>(
+      'allocated_amount', aliasedName, false,
+      type: DriftSqlType.bigInt, requiredDuringInsert: true);
+  static const VerificationMeta _spentAmountMeta =
+      const VerificationMeta('spentAmount');
+  @override
+  late final GeneratedColumn<BigInt> spentAmount = GeneratedColumn<BigInt>(
+      'spent_amount', aliasedName, false,
+      type: DriftSqlType.bigInt,
+      requiredDuringInsert: false,
+      clientDefault: () => BigInt.zero);
+  static const VerificationMeta _rolloverAmountMeta =
+      const VerificationMeta('rolloverAmount');
+  @override
+  late final GeneratedColumn<BigInt> rolloverAmount = GeneratedColumn<BigInt>(
+      'rollover_amount', aliasedName, false,
+      type: DriftSqlType.bigInt,
+      requiredDuringInsert: false,
+      clientDefault: () => BigInt.zero);
+  static const VerificationMeta _isActiveMeta =
+      const VerificationMeta('isActive');
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+      'is_active', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_active" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _isSyncedMeta =
+      const VerificationMeta('isSynced');
+  @override
+  late final GeneratedColumn<bool> isSynced = GeneratedColumn<bool>(
+      'is_synced', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_synced" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        categoryId,
+        period,
+        allocatedAmount,
+        spentAmount,
+        rolloverAmount,
+        isActive,
+        createdAt,
+        updatedAt,
+        deletedAt,
+        isSynced
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_budgets';
+  @override
+  VerificationContext validateIntegrity(Insertable<LocalBudget> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+          _categoryIdMeta,
+          categoryId.isAcceptableOrUnknown(
+              data['category_id']!, _categoryIdMeta));
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('period')) {
+      context.handle(_periodMeta,
+          period.isAcceptableOrUnknown(data['period']!, _periodMeta));
+    } else if (isInserting) {
+      context.missing(_periodMeta);
+    }
+    if (data.containsKey('allocated_amount')) {
+      context.handle(
+          _allocatedAmountMeta,
+          allocatedAmount.isAcceptableOrUnknown(
+              data['allocated_amount']!, _allocatedAmountMeta));
+    } else if (isInserting) {
+      context.missing(_allocatedAmountMeta);
+    }
+    if (data.containsKey('spent_amount')) {
+      context.handle(
+          _spentAmountMeta,
+          spentAmount.isAcceptableOrUnknown(
+              data['spent_amount']!, _spentAmountMeta));
+    }
+    if (data.containsKey('rollover_amount')) {
+      context.handle(
+          _rolloverAmountMeta,
+          rolloverAmount.isAcceptableOrUnknown(
+              data['rollover_amount']!, _rolloverAmountMeta));
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(_isActiveMeta,
+          isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
+    if (data.containsKey('is_synced')) {
+      context.handle(_isSyncedMeta,
+          isSynced.isAcceptableOrUnknown(data['is_synced']!, _isSyncedMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalBudget map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalBudget(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      categoryId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}category_id'])!,
+      period: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}period'])!,
+      allocatedAmount: attachedDatabase.typeMapping.read(
+          DriftSqlType.bigInt, data['${effectivePrefix}allocated_amount'])!,
+      spentAmount: attachedDatabase.typeMapping
+          .read(DriftSqlType.bigInt, data['${effectivePrefix}spent_amount'])!,
+      rolloverAmount: attachedDatabase.typeMapping.read(
+          DriftSqlType.bigInt, data['${effectivePrefix}rollover_amount'])!,
+      isActive: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
+      isSynced: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_synced'])!,
+    );
+  }
+
+  @override
+  $LocalBudgetsTable createAlias(String alias) {
+    return $LocalBudgetsTable(attachedDatabase, alias);
+  }
+}
+
+class LocalBudget extends DataClass implements Insertable<LocalBudget> {
+  final String id;
+  final String categoryId;
+  final String period;
+  final BigInt allocatedAmount;
+  final BigInt spentAmount;
+  final BigInt rolloverAmount;
+  final bool isActive;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final bool isSynced;
+  const LocalBudget(
+      {required this.id,
+      required this.categoryId,
+      required this.period,
+      required this.allocatedAmount,
+      required this.spentAmount,
+      required this.rolloverAmount,
+      required this.isActive,
+      required this.createdAt,
+      required this.updatedAt,
+      this.deletedAt,
+      required this.isSynced});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['category_id'] = Variable<String>(categoryId);
+    map['period'] = Variable<String>(period);
+    map['allocated_amount'] = Variable<BigInt>(allocatedAmount);
+    map['spent_amount'] = Variable<BigInt>(spentAmount);
+    map['rollover_amount'] = Variable<BigInt>(rolloverAmount);
+    map['is_active'] = Variable<bool>(isActive);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['is_synced'] = Variable<bool>(isSynced);
+    return map;
+  }
+
+  LocalBudgetsCompanion toCompanion(bool nullToAbsent) {
+    return LocalBudgetsCompanion(
+      id: Value(id),
+      categoryId: Value(categoryId),
+      period: Value(period),
+      allocatedAmount: Value(allocatedAmount),
+      spentAmount: Value(spentAmount),
+      rolloverAmount: Value(rolloverAmount),
+      isActive: Value(isActive),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      isSynced: Value(isSynced),
+    );
+  }
+
+  factory LocalBudget.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalBudget(
+      id: serializer.fromJson<String>(json['id']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      period: serializer.fromJson<String>(json['period']),
+      allocatedAmount: serializer.fromJson<BigInt>(json['allocatedAmount']),
+      spentAmount: serializer.fromJson<BigInt>(json['spentAmount']),
+      rolloverAmount: serializer.fromJson<BigInt>(json['rolloverAmount']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      isSynced: serializer.fromJson<bool>(json['isSynced']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'categoryId': serializer.toJson<String>(categoryId),
+      'period': serializer.toJson<String>(period),
+      'allocatedAmount': serializer.toJson<BigInt>(allocatedAmount),
+      'spentAmount': serializer.toJson<BigInt>(spentAmount),
+      'rolloverAmount': serializer.toJson<BigInt>(rolloverAmount),
+      'isActive': serializer.toJson<bool>(isActive),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'isSynced': serializer.toJson<bool>(isSynced),
+    };
+  }
+
+  LocalBudget copyWith(
+          {String? id,
+          String? categoryId,
+          String? period,
+          BigInt? allocatedAmount,
+          BigInt? spentAmount,
+          BigInt? rolloverAmount,
+          bool? isActive,
+          DateTime? createdAt,
+          DateTime? updatedAt,
+          Value<DateTime?> deletedAt = const Value.absent(),
+          bool? isSynced}) =>
+      LocalBudget(
+        id: id ?? this.id,
+        categoryId: categoryId ?? this.categoryId,
+        period: period ?? this.period,
+        allocatedAmount: allocatedAmount ?? this.allocatedAmount,
+        spentAmount: spentAmount ?? this.spentAmount,
+        rolloverAmount: rolloverAmount ?? this.rolloverAmount,
+        isActive: isActive ?? this.isActive,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+        isSynced: isSynced ?? this.isSynced,
+      );
+  LocalBudget copyWithCompanion(LocalBudgetsCompanion data) {
+    return LocalBudget(
+      id: data.id.present ? data.id.value : this.id,
+      categoryId:
+          data.categoryId.present ? data.categoryId.value : this.categoryId,
+      period: data.period.present ? data.period.value : this.period,
+      allocatedAmount: data.allocatedAmount.present
+          ? data.allocatedAmount.value
+          : this.allocatedAmount,
+      spentAmount:
+          data.spentAmount.present ? data.spentAmount.value : this.spentAmount,
+      rolloverAmount: data.rolloverAmount.present
+          ? data.rolloverAmount.value
+          : this.rolloverAmount,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      isSynced: data.isSynced.present ? data.isSynced.value : this.isSynced,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalBudget(')
+          ..write('id: $id, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('period: $period, ')
+          ..write('allocatedAmount: $allocatedAmount, ')
+          ..write('spentAmount: $spentAmount, ')
+          ..write('rolloverAmount: $rolloverAmount, ')
+          ..write('isActive: $isActive, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isSynced: $isSynced')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      categoryId,
+      period,
+      allocatedAmount,
+      spentAmount,
+      rolloverAmount,
+      isActive,
+      createdAt,
+      updatedAt,
+      deletedAt,
+      isSynced);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalBudget &&
+          other.id == this.id &&
+          other.categoryId == this.categoryId &&
+          other.period == this.period &&
+          other.allocatedAmount == this.allocatedAmount &&
+          other.spentAmount == this.spentAmount &&
+          other.rolloverAmount == this.rolloverAmount &&
+          other.isActive == this.isActive &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.isSynced == this.isSynced);
+}
+
+class LocalBudgetsCompanion extends UpdateCompanion<LocalBudget> {
+  final Value<String> id;
+  final Value<String> categoryId;
+  final Value<String> period;
+  final Value<BigInt> allocatedAmount;
+  final Value<BigInt> spentAmount;
+  final Value<BigInt> rolloverAmount;
+  final Value<bool> isActive;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<bool> isSynced;
+  final Value<int> rowid;
+  const LocalBudgetsCompanion({
+    this.id = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.period = const Value.absent(),
+    this.allocatedAmount = const Value.absent(),
+    this.spentAmount = const Value.absent(),
+    this.rolloverAmount = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.isSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalBudgetsCompanion.insert({
+    required String id,
+    required String categoryId,
+    required String period,
+    required BigInt allocatedAmount,
+    this.spentAmount = const Value.absent(),
+    this.rolloverAmount = const Value.absent(),
+    this.isActive = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.isSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        categoryId = Value(categoryId),
+        period = Value(period),
+        allocatedAmount = Value(allocatedAmount),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<LocalBudget> custom({
+    Expression<String>? id,
+    Expression<String>? categoryId,
+    Expression<String>? period,
+    Expression<BigInt>? allocatedAmount,
+    Expression<BigInt>? spentAmount,
+    Expression<BigInt>? rolloverAmount,
+    Expression<bool>? isActive,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<bool>? isSynced,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (categoryId != null) 'category_id': categoryId,
+      if (period != null) 'period': period,
+      if (allocatedAmount != null) 'allocated_amount': allocatedAmount,
+      if (spentAmount != null) 'spent_amount': spentAmount,
+      if (rolloverAmount != null) 'rollover_amount': rolloverAmount,
+      if (isActive != null) 'is_active': isActive,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (isSynced != null) 'is_synced': isSynced,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalBudgetsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? categoryId,
+      Value<String>? period,
+      Value<BigInt>? allocatedAmount,
+      Value<BigInt>? spentAmount,
+      Value<BigInt>? rolloverAmount,
+      Value<bool>? isActive,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<DateTime?>? deletedAt,
+      Value<bool>? isSynced,
+      Value<int>? rowid}) {
+    return LocalBudgetsCompanion(
+      id: id ?? this.id,
+      categoryId: categoryId ?? this.categoryId,
+      period: period ?? this.period,
+      allocatedAmount: allocatedAmount ?? this.allocatedAmount,
+      spentAmount: spentAmount ?? this.spentAmount,
+      rolloverAmount: rolloverAmount ?? this.rolloverAmount,
+      isActive: isActive ?? this.isActive,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      isSynced: isSynced ?? this.isSynced,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (period.present) {
+      map['period'] = Variable<String>(period.value);
+    }
+    if (allocatedAmount.present) {
+      map['allocated_amount'] = Variable<BigInt>(allocatedAmount.value);
+    }
+    if (spentAmount.present) {
+      map['spent_amount'] = Variable<BigInt>(spentAmount.value);
+    }
+    if (rolloverAmount.present) {
+      map['rollover_amount'] = Variable<BigInt>(rolloverAmount.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (isSynced.present) {
+      map['is_synced'] = Variable<bool>(isSynced.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalBudgetsCompanion(')
+          ..write('id: $id, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('period: $period, ')
+          ..write('allocatedAmount: $allocatedAmount, ')
+          ..write('spentAmount: $spentAmount, ')
+          ..write('rolloverAmount: $rolloverAmount, ')
+          ..write('isActive: $isActive, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isSynced: $isSynced, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3738,6 +5005,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LocalVaultsTable localVaults = $LocalVaultsTable(this);
   late final $LocalReconciliationLogsTable localReconciliationLogs =
       $LocalReconciliationLogsTable(this);
+  late final $LocalDebtsTable localDebts = $LocalDebtsTable(this);
+  late final $LocalBudgetsTable localBudgets = $LocalBudgetsTable(this);
   late final Index idxLocalAccActiveName = Index('idx_local_acc_active_name',
       'CREATE INDEX idx_local_acc_active_name ON local_accounts (deleted_at, name)');
   late final Index idxLocalAccSync = Index('idx_local_acc_sync',
@@ -3770,6 +5039,15 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       'CREATE INDEX idx_local_reconcile_account_date ON local_reconciliation_logs (account_id, reconciled_at)');
   late final Index idxLocalReconcileSync = Index('idx_local_reconcile_sync',
       'CREATE INDEX idx_local_reconcile_sync ON local_reconciliation_logs (is_synced)');
+  late final Index idxLocalDebtsActiveDue = Index('idx_local_debts_active_due',
+      'CREATE INDEX idx_local_debts_active_due ON local_debts (deleted_at, is_settled, due_date)');
+  late final Index idxLocalDebtsSync = Index('idx_local_debts_sync',
+      'CREATE INDEX idx_local_debts_sync ON local_debts (is_synced)');
+  late final Index idxLocalBudgetsPeriodCat = Index(
+      'idx_local_budgets_period_cat',
+      'CREATE INDEX idx_local_budgets_period_cat ON local_budgets (period, category_id, deleted_at)');
+  late final Index idxLocalBudgetsSync = Index('idx_local_budgets_sync',
+      'CREATE INDEX idx_local_budgets_sync ON local_budgets (is_synced)');
   late final AccountDao accountDao = AccountDao(this as AppDatabase);
   late final CategoryDao categoryDao = CategoryDao(this as AppDatabase);
   late final TransactionDao transactionDao =
@@ -3781,6 +5059,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final VaultDao vaultDao = VaultDao(this as AppDatabase);
   late final ReconciliationDao reconciliationDao =
       ReconciliationDao(this as AppDatabase);
+  late final DebtDao debtDao = DebtDao(this as AppDatabase);
+  late final BudgetDao budgetDao = BudgetDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3793,6 +5073,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         localOutboxMutations,
         localVaults,
         localReconciliationLogs,
+        localDebts,
+        localBudgets,
         idxLocalAccActiveName,
         idxLocalAccSync,
         idxLocalCatActiveWants,
@@ -3807,7 +5089,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         idxLocalVaultsAccount,
         idxLocalVaultsSync,
         idxLocalReconcileAccountDate,
-        idxLocalReconcileSync
+        idxLocalReconcileSync,
+        idxLocalDebtsActiveDue,
+        idxLocalDebtsSync,
+        idxLocalBudgetsPeriodCat,
+        idxLocalBudgetsSync
       ];
 }
 
@@ -3981,6 +5267,19 @@ class $$LocalAccountsTableFilterComposer
                     $state.db.localReconciliationLogs,
                     joinBuilder,
                     parentComposers)));
+    return f(composer);
+  }
+
+  ComposableFilter localDebtsRefs(
+      ComposableFilter Function($$LocalDebtsTableFilterComposer f) f) {
+    final $$LocalDebtsTableFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $state.db.localDebts,
+        getReferencedColumn: (t) => t.accountId,
+        builder: (joinBuilder, parentComposers) =>
+            $$LocalDebtsTableFilterComposer(ComposerState($state.db,
+                $state.db.localDebts, joinBuilder, parentComposers)));
     return f(composer);
   }
 }
@@ -4191,6 +5490,19 @@ class $$LocalCategoriesTableFilterComposer
                     $state.db.localTransactions,
                     joinBuilder,
                     parentComposers)));
+    return f(composer);
+  }
+
+  ComposableFilter localBudgetsRefs(
+      ComposableFilter Function($$LocalBudgetsTableFilterComposer f) f) {
+    final $$LocalBudgetsTableFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $state.db.localBudgets,
+        getReferencedColumn: (t) => t.categoryId,
+        builder: (joinBuilder, parentComposers) =>
+            $$LocalBudgetsTableFilterComposer(ComposerState($state.db,
+                $state.db.localBudgets, joinBuilder, parentComposers)));
     return f(composer);
   }
 }
@@ -5397,6 +6709,531 @@ class $$LocalReconciliationLogsTableOrderingComposer
   }
 }
 
+typedef $$LocalDebtsTableCreateCompanionBuilder = LocalDebtsCompanion Function({
+  required String id,
+  Value<String?> accountId,
+  Value<String?> transactionId,
+  required String personName,
+  required String type,
+  required BigInt totalAmount,
+  required BigInt remainingAmount,
+  Value<DateTime?> dueDate,
+  Value<String> note,
+  Value<bool> isSettled,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<bool> isSynced,
+  Value<int> rowid,
+});
+typedef $$LocalDebtsTableUpdateCompanionBuilder = LocalDebtsCompanion Function({
+  Value<String> id,
+  Value<String?> accountId,
+  Value<String?> transactionId,
+  Value<String> personName,
+  Value<String> type,
+  Value<BigInt> totalAmount,
+  Value<BigInt> remainingAmount,
+  Value<DateTime?> dueDate,
+  Value<String> note,
+  Value<bool> isSettled,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<bool> isSynced,
+  Value<int> rowid,
+});
+
+class $$LocalDebtsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $LocalDebtsTable,
+    LocalDebt,
+    $$LocalDebtsTableFilterComposer,
+    $$LocalDebtsTableOrderingComposer,
+    $$LocalDebtsTableCreateCompanionBuilder,
+    $$LocalDebtsTableUpdateCompanionBuilder> {
+  $$LocalDebtsTableTableManager(_$AppDatabase db, $LocalDebtsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $$LocalDebtsTableFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $$LocalDebtsTableOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String?> accountId = const Value.absent(),
+            Value<String?> transactionId = const Value.absent(),
+            Value<String> personName = const Value.absent(),
+            Value<String> type = const Value.absent(),
+            Value<BigInt> totalAmount = const Value.absent(),
+            Value<BigInt> remainingAmount = const Value.absent(),
+            Value<DateTime?> dueDate = const Value.absent(),
+            Value<String> note = const Value.absent(),
+            Value<bool> isSettled = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<bool> isSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalDebtsCompanion(
+            id: id,
+            accountId: accountId,
+            transactionId: transactionId,
+            personName: personName,
+            type: type,
+            totalAmount: totalAmount,
+            remainingAmount: remainingAmount,
+            dueDate: dueDate,
+            note: note,
+            isSettled: isSettled,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            isSynced: isSynced,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            Value<String?> accountId = const Value.absent(),
+            Value<String?> transactionId = const Value.absent(),
+            required String personName,
+            required String type,
+            required BigInt totalAmount,
+            required BigInt remainingAmount,
+            Value<DateTime?> dueDate = const Value.absent(),
+            Value<String> note = const Value.absent(),
+            Value<bool> isSettled = const Value.absent(),
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<bool> isSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalDebtsCompanion.insert(
+            id: id,
+            accountId: accountId,
+            transactionId: transactionId,
+            personName: personName,
+            type: type,
+            totalAmount: totalAmount,
+            remainingAmount: remainingAmount,
+            dueDate: dueDate,
+            note: note,
+            isSettled: isSettled,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            isSynced: isSynced,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $$LocalDebtsTableFilterComposer
+    extends FilterComposer<_$AppDatabase, $LocalDebtsTable> {
+  $$LocalDebtsTableFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get transactionId => $state.composableBuilder(
+      column: $state.table.transactionId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get personName => $state.composableBuilder(
+      column: $state.table.personName,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get type => $state.composableBuilder(
+      column: $state.table.type,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<BigInt> get totalAmount => $state.composableBuilder(
+      column: $state.table.totalAmount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<BigInt> get remainingAmount => $state.composableBuilder(
+      column: $state.table.remainingAmount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get dueDate => $state.composableBuilder(
+      column: $state.table.dueDate,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get note => $state.composableBuilder(
+      column: $state.table.note,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isSettled => $state.composableBuilder(
+      column: $state.table.isSettled,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get deletedAt => $state.composableBuilder(
+      column: $state.table.deletedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isSynced => $state.composableBuilder(
+      column: $state.table.isSynced,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  $$LocalAccountsTableFilterComposer get accountId {
+    final $$LocalAccountsTableFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.accountId,
+        referencedTable: $state.db.localAccounts,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) =>
+            $$LocalAccountsTableFilterComposer(ComposerState($state.db,
+                $state.db.localAccounts, joinBuilder, parentComposers)));
+    return composer;
+  }
+}
+
+class $$LocalDebtsTableOrderingComposer
+    extends OrderingComposer<_$AppDatabase, $LocalDebtsTable> {
+  $$LocalDebtsTableOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get transactionId => $state.composableBuilder(
+      column: $state.table.transactionId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get personName => $state.composableBuilder(
+      column: $state.table.personName,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get type => $state.composableBuilder(
+      column: $state.table.type,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<BigInt> get totalAmount => $state.composableBuilder(
+      column: $state.table.totalAmount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<BigInt> get remainingAmount => $state.composableBuilder(
+      column: $state.table.remainingAmount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get dueDate => $state.composableBuilder(
+      column: $state.table.dueDate,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get note => $state.composableBuilder(
+      column: $state.table.note,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isSettled => $state.composableBuilder(
+      column: $state.table.isSettled,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get deletedAt => $state.composableBuilder(
+      column: $state.table.deletedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isSynced => $state.composableBuilder(
+      column: $state.table.isSynced,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  $$LocalAccountsTableOrderingComposer get accountId {
+    final $$LocalAccountsTableOrderingComposer composer =
+        $state.composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.accountId,
+            referencedTable: $state.db.localAccounts,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder, parentComposers) =>
+                $$LocalAccountsTableOrderingComposer(ComposerState($state.db,
+                    $state.db.localAccounts, joinBuilder, parentComposers)));
+    return composer;
+  }
+}
+
+typedef $$LocalBudgetsTableCreateCompanionBuilder = LocalBudgetsCompanion
+    Function({
+  required String id,
+  required String categoryId,
+  required String period,
+  required BigInt allocatedAmount,
+  Value<BigInt> spentAmount,
+  Value<BigInt> rolloverAmount,
+  Value<bool> isActive,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<bool> isSynced,
+  Value<int> rowid,
+});
+typedef $$LocalBudgetsTableUpdateCompanionBuilder = LocalBudgetsCompanion
+    Function({
+  Value<String> id,
+  Value<String> categoryId,
+  Value<String> period,
+  Value<BigInt> allocatedAmount,
+  Value<BigInt> spentAmount,
+  Value<BigInt> rolloverAmount,
+  Value<bool> isActive,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<bool> isSynced,
+  Value<int> rowid,
+});
+
+class $$LocalBudgetsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $LocalBudgetsTable,
+    LocalBudget,
+    $$LocalBudgetsTableFilterComposer,
+    $$LocalBudgetsTableOrderingComposer,
+    $$LocalBudgetsTableCreateCompanionBuilder,
+    $$LocalBudgetsTableUpdateCompanionBuilder> {
+  $$LocalBudgetsTableTableManager(_$AppDatabase db, $LocalBudgetsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $$LocalBudgetsTableFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $$LocalBudgetsTableOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> categoryId = const Value.absent(),
+            Value<String> period = const Value.absent(),
+            Value<BigInt> allocatedAmount = const Value.absent(),
+            Value<BigInt> spentAmount = const Value.absent(),
+            Value<BigInt> rolloverAmount = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<bool> isSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalBudgetsCompanion(
+            id: id,
+            categoryId: categoryId,
+            period: period,
+            allocatedAmount: allocatedAmount,
+            spentAmount: spentAmount,
+            rolloverAmount: rolloverAmount,
+            isActive: isActive,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            isSynced: isSynced,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String categoryId,
+            required String period,
+            required BigInt allocatedAmount,
+            Value<BigInt> spentAmount = const Value.absent(),
+            Value<BigInt> rolloverAmount = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<bool> isSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalBudgetsCompanion.insert(
+            id: id,
+            categoryId: categoryId,
+            period: period,
+            allocatedAmount: allocatedAmount,
+            spentAmount: spentAmount,
+            rolloverAmount: rolloverAmount,
+            isActive: isActive,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            isSynced: isSynced,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $$LocalBudgetsTableFilterComposer
+    extends FilterComposer<_$AppDatabase, $LocalBudgetsTable> {
+  $$LocalBudgetsTableFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get period => $state.composableBuilder(
+      column: $state.table.period,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<BigInt> get allocatedAmount => $state.composableBuilder(
+      column: $state.table.allocatedAmount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<BigInt> get spentAmount => $state.composableBuilder(
+      column: $state.table.spentAmount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<BigInt> get rolloverAmount => $state.composableBuilder(
+      column: $state.table.rolloverAmount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isActive => $state.composableBuilder(
+      column: $state.table.isActive,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get deletedAt => $state.composableBuilder(
+      column: $state.table.deletedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isSynced => $state.composableBuilder(
+      column: $state.table.isSynced,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  $$LocalCategoriesTableFilterComposer get categoryId {
+    final $$LocalCategoriesTableFilterComposer composer =
+        $state.composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.categoryId,
+            referencedTable: $state.db.localCategories,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder, parentComposers) =>
+                $$LocalCategoriesTableFilterComposer(ComposerState($state.db,
+                    $state.db.localCategories, joinBuilder, parentComposers)));
+    return composer;
+  }
+}
+
+class $$LocalBudgetsTableOrderingComposer
+    extends OrderingComposer<_$AppDatabase, $LocalBudgetsTable> {
+  $$LocalBudgetsTableOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get period => $state.composableBuilder(
+      column: $state.table.period,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<BigInt> get allocatedAmount => $state.composableBuilder(
+      column: $state.table.allocatedAmount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<BigInt> get spentAmount => $state.composableBuilder(
+      column: $state.table.spentAmount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<BigInt> get rolloverAmount => $state.composableBuilder(
+      column: $state.table.rolloverAmount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isActive => $state.composableBuilder(
+      column: $state.table.isActive,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get deletedAt => $state.composableBuilder(
+      column: $state.table.deletedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isSynced => $state.composableBuilder(
+      column: $state.table.isSynced,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  $$LocalCategoriesTableOrderingComposer get categoryId {
+    final $$LocalCategoriesTableOrderingComposer composer =
+        $state.composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.categoryId,
+            referencedTable: $state.db.localCategories,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder, parentComposers) =>
+                $$LocalCategoriesTableOrderingComposer(ComposerState($state.db,
+                    $state.db.localCategories, joinBuilder, parentComposers)));
+    return composer;
+  }
+}
+
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
@@ -5415,4 +7252,8 @@ class $AppDatabaseManager {
   $$LocalReconciliationLogsTableTableManager get localReconciliationLogs =>
       $$LocalReconciliationLogsTableTableManager(
           _db, _db.localReconciliationLogs);
+  $$LocalDebtsTableTableManager get localDebts =>
+      $$LocalDebtsTableTableManager(_db, _db.localDebts);
+  $$LocalBudgetsTableTableManager get localBudgets =>
+      $$LocalBudgetsTableTableManager(_db, _db.localBudgets);
 }

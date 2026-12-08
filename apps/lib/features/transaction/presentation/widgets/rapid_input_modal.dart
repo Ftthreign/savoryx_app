@@ -10,6 +10,7 @@ import 'package:savoryx/core/theme/clay_typography.dart';
 import 'package:savoryx/core/utils/currency_converter.dart';
 import 'package:savoryx/core/utils/currency_formatter.dart';
 import 'package:savoryx/core/utils/math_evaluator.dart';
+import 'package:savoryx/core/utils/split_calculator.dart';
 import 'package:savoryx/core/widgets/clay_button.dart';
 import 'package:savoryx/core/widgets/clay_toggle_switch.dart';
 import 'package:savoryx/features/account/domain/entities/account_entity.dart';
@@ -18,6 +19,8 @@ import 'package:savoryx/features/account/domain/usecases/watch_accounts_usecase.
 import 'package:savoryx/features/category/domain/entities/category_entity.dart';
 import 'package:savoryx/features/category/domain/usecases/get_categories_usecase.dart';
 import 'package:savoryx/features/category/domain/usecases/watch_categories_usecase.dart';
+import 'package:savoryx/features/debt/domain/repositories/debt_repository.dart';
+import 'package:savoryx/features/debt/domain/usecases/create_split_bill_usecase.dart';
 import 'package:savoryx/features/transaction/domain/entities/exchange_rate_entity.dart';
 import 'package:savoryx/features/transaction/domain/entities/transaction_entity.dart';
 import 'package:savoryx/features/transaction/domain/usecases/create_transaction_usecase.dart';
@@ -30,23 +33,28 @@ import 'package:savoryx/features/transaction/presentation/widgets/clay_keypad.da
 import 'package:savoryx/features/transaction/presentation/widgets/currency_picker_sheet.dart';
 import 'package:uuid/uuid.dart';
 
+enum _TalanganSplitMode { equal5050, custom, allLent }
+
 class RapidInputModal extends StatefulWidget {
   const RapidInputModal({
     super.key,
     this.watchAccountsUseCase,
     this.watchCategoriesUseCase,
     this.getExchangeRatesUseCase,
+    this.createSplitBillUseCase,
     this.hourlyWage = 65000,
   });
 
   final WatchAccountsUseCase? watchAccountsUseCase;
   final WatchCategoriesUseCase? watchCategoriesUseCase;
   final GetExchangeRatesUseCase? getExchangeRatesUseCase;
+  final CreateSplitBillUseCase? createSplitBillUseCase;
   final int hourlyWage;
 
   static Future<void> show(
     BuildContext context, {
     int hourlyWage = 65000,
+    CreateSplitBillUseCase? createSplitBillUseCase,
   }) {
     TransactionBloc? existingBloc;
     try {
@@ -63,7 +71,10 @@ class RapidInputModal extends StatefulWidget {
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) {
-        final modal = RapidInputModal(hourlyWage: hourlyWage);
+        final modal = RapidInputModal(
+          hourlyWage: hourlyWage,
+          createSplitBillUseCase: createSplitBillUseCase,
+        );
         if (existingBloc != null) {
           return BlocProvider<TransactionBloc>.value(
             value: existingBloc,
@@ -86,6 +97,10 @@ class _RapidInputModalState extends State<RapidInputModal> {
   String _selectedCurrency = 'IDR';
   BigInt _selectedRateScaled = BigInt.from(1000000);
   bool _isTalangan = false;
+  _TalanganSplitMode _splitMode = _TalanganSplitMode.equal5050;
+  String? _splitErrorText;
+  final TextEditingController _friendNameController = TextEditingController();
+  final TextEditingController _personalShareController = TextEditingController();
 
   static const List<String> _defaultCategories = [
     'Food & Drink',
@@ -121,6 +136,264 @@ class _RapidInputModalState extends State<RapidInputModal> {
 
     _accountsStream = watchAccounts?.call();
     _categoriesStream = watchCategories?.call();
+  }
+
+  @override
+  void dispose() {
+    _friendNameController.dispose();
+    _personalShareController.dispose();
+    super.dispose();
+  }
+
+  SplitBillResult? _computeSplitPreview(int effectiveAmount) {
+    final totalBill = BigInt.from(effectiveAmount > 0 ? effectiveAmount : 1000);
+    switch (_splitMode) {
+      case _TalanganSplitMode.equal5050:
+        return SplitCalculator.splitEqual(totalAmount: totalBill);
+      case _TalanganSplitMode.allLent:
+        return SplitCalculator.splitCustom(
+          totalAmount: totalBill,
+          personalShare: BigInt.zero,
+        );
+      case _TalanganSplitMode.custom:
+        final rawText = _personalShareController.text.trim();
+        final parsed =
+            rawText.isEmpty ? BigInt.zero : BigInt.tryParse(rawText);
+        if (parsed == null || parsed < BigInt.zero || parsed > totalBill) {
+          return null;
+        }
+        return SplitCalculator.splitCustom(
+          totalAmount: totalBill,
+          personalShare: parsed,
+        );
+    }
+  }
+
+  String _formatSplitAmount(BigInt minorAmount) {
+    final intValue =
+        minorAmount.isValidInt ? minorAmount.toInt() : minorAmount.abs().toInt();
+    return _selectedCurrency == 'IDR'
+        ? CurrencyFormatter.formatMinorUnit(intValue)
+        : '$_selectedCurrency $intValue';
+  }
+
+  Widget _buildTalanganSplitPanel(
+    BuildContext context, {
+    required bool isDark,
+    required int effectiveAmount,
+  }) {
+    final preview = _computeSplitPreview(effectiveAmount);
+    final surfaceColor =
+        isDark ? ClayColors.surfaceContainerDark : ClayColors.surfaceContainerLow;
+    final inputFill =
+        isDark ? ClayColors.surfaceContainerDarkLowest : ClayColors.surfaceContainerLowest;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final onSurfaceVariant = Theme.of(context).colorScheme.onSurfaceVariant;
+    final previewTextColor = isDark
+        ? ClayColors.onSurfaceDark
+        : ClayColors.onSurface;
+
+    return Container(
+      key: const Key('rapid_input_split_panel'),
+      margin: const EdgeInsets.only(top: 12.0),
+      padding: const EdgeInsets.all(14.0),
+      decoration: BoxDecoration(
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(20.0),
+        boxShadow: ClayShadows.pressed(isDark: isDark, scale: 0.7),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Split Bill Details',
+            style: ClayTypography.labelSm(color: onSurfaceVariant),
+          ),
+          const SizedBox(height: 8.0),
+          TextField(
+            key: const Key('talangan_friend_name_field'),
+            controller: _friendNameController,
+            textCapitalization: TextCapitalization.words,
+            style: ClayTypography.bodyMd(color: onSurface),
+            decoration: InputDecoration(
+              hintText: 'Friend name (e.g. Budi)',
+              hintStyle: ClayTypography.bodyMd(color: onSurfaceVariant),
+              filled: true,
+              fillColor: inputFill,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14.0,
+                vertical: 10.0,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14.0),
+                borderSide: BorderSide.none,
+              ),
+            ),
+            onChanged: (_) {
+              if (_splitErrorText != null) {
+                setState(() => _splitErrorText = null);
+              } else {
+                setState(() {});
+              }
+            },
+          ),
+          const SizedBox(height: 10.0),
+          Wrap(
+            spacing: 8.0,
+            runSpacing: 8.0,
+            children: [
+              _buildSplitModeChip(
+                chipKey: const Key('talangan_mode_equal_chip'),
+                label: '50/50 Split',
+                selected: _splitMode == _TalanganSplitMode.equal5050,
+                isDark: isDark,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    _splitMode = _TalanganSplitMode.equal5050;
+                    _splitErrorText = null;
+                  });
+                },
+              ),
+              _buildSplitModeChip(
+                chipKey: const Key('talangan_mode_custom_chip'),
+                label: 'Custom Share',
+                selected: _splitMode == _TalanganSplitMode.custom,
+                isDark: isDark,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    _splitMode = _TalanganSplitMode.custom;
+                    _splitErrorText = null;
+                  });
+                },
+              ),
+              _buildSplitModeChip(
+                chipKey: const Key('talangan_mode_all_lent_chip'),
+                label: 'All Lent',
+                selected: _splitMode == _TalanganSplitMode.allLent,
+                isDark: isDark,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    _splitMode = _TalanganSplitMode.allLent;
+                    _splitErrorText = null;
+                  });
+                },
+              ),
+            ],
+          ),
+          if (_splitMode == _TalanganSplitMode.custom) ...[
+            const SizedBox(height: 10.0),
+            TextField(
+              key: const Key('talangan_personal_share_field'),
+              controller: _personalShareController,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              style: ClayTypography.bodyMd(color: onSurface),
+              decoration: InputDecoration(
+                labelText: 'Your personal expense share ($_selectedCurrency)',
+                labelStyle: ClayTypography.bodyMd(color: onSurfaceVariant),
+                hintText: '0',
+                filled: true,
+                fillColor: inputFill,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14.0,
+                  vertical: 10.0,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14.0),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              onChanged: (_) {
+                setState(() => _splitErrorText = null);
+              },
+            ),
+          ],
+          const SizedBox(height: 10.0),
+          Container(
+            key: const Key('talangan_split_preview'),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? ClayColors.surfaceContainerDarkHigh
+                  : ClayColors.secondaryContainer.withOpacity(0.45),
+              borderRadius: BorderRadius.circular(14.0),
+            ),
+            child: preview != null
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Your Expense: ${_formatSplitAmount(preview.personalShare)}',
+                        style: ClayTypography.bodyMd(color: previewTextColor)
+                            .copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 2.0),
+                      Text(
+                        'Lent to ${_friendNameController.text.trim().isEmpty ? 'Friend' : _friendNameController.text.trim()}: ${_formatSplitAmount(preview.talanganAmount)}',
+                        style: ClayTypography.bodyMd(
+                          color: isDark
+                              ? ClayColors.secondaryFixed
+                              : ClayColors.secondary,
+                        ).copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  )
+                : Text(
+                    'Personal share cannot exceed total bill.',
+                    style: ClayTypography.bodyMd(color: ClayColors.error),
+                  ),
+          ),
+          if (_splitErrorText != null) ...[
+            const SizedBox(height: 6.0),
+            Text(
+              _splitErrorText ?? '',
+              key: const Key('talangan_split_error_text'),
+              style: ClayTypography.bodyMd(color: ClayColors.error),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSplitModeChip({
+    required Key chipKey,
+    required String label,
+    required bool selected,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    final bgColor = selected
+        ? ClayColors.secondaryContainer
+        : (isDark
+            ? ClayColors.surfaceContainerDarkHigh
+            : ClayColors.surfaceContainerLowest);
+    final textColor = selected
+        ? ClayColors.onSecondaryContainer
+        : Theme.of(context).colorScheme.onSurfaceVariant;
+
+    return GestureDetector(
+      key: chipKey,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 7.0),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(16.0),
+          boxShadow: selected ? ClayShadows.elevated(isDark: isDark, scale: 0.4) : null,
+        ),
+        child: Text(
+          label,
+          style: ClayTypography.labelSm(color: textColor),
+        ),
+      ),
+    );
   }
 
   void _onDigitPressed(String digit) {
@@ -641,14 +914,24 @@ class _RapidInputModalState extends State<RapidInputModal> {
                     ],
                   ),
                   ClayToggleSwitch(
+                    key: const Key('rapid_input_talangan_switch'),
                     value: _isTalangan,
                     onChanged: (val) {
                       HapticFeedback.selectionClick();
-                      setState(() => _isTalangan = val);
+                      setState(() {
+                        _isTalangan = val;
+                        _splitErrorText = null;
+                      });
                     },
                   ),
                 ],
               ),
+              if (_isTalangan)
+                _buildTalanganSplitPanel(
+                  context,
+                  isDark: isDark,
+                  effectiveAmount: amount > 0 ? amount : 1000,
+                ),
               const SizedBox(height: 18.0),
 
               // Giant Red Log Expense Primary CTA Button
@@ -706,15 +989,128 @@ class _RapidInputModalState extends State<RapidInputModal> {
                     }
                   } catch (_) {}
 
+                  final int effectiveAmount = amount > 0 ? amount : 1000;
+
+                  if (_isTalangan) {
+                    final friendName = _friendNameController.text.trim();
+                    if (friendName.isEmpty) {
+                      setState(() {
+                        _splitErrorText = 'Please enter friend name.';
+                      });
+                      return;
+                    }
+                    final splitPreview = _computeSplitPreview(effectiveAmount);
+                    if (splitPreview == null) {
+                      setState(() {
+                        _splitErrorText =
+                            'Personal share cannot exceed total bill.';
+                      });
+                      return;
+                    }
+                    if (splitPreview.talanganAmount <= BigInt.zero) {
+                      setState(() {
+                        _splitErrorText =
+                            'Lent receivable amount must be greater than zero.';
+                      });
+                      return;
+                    }
+
+                    final CreateSplitBillUseCase? createSplitBill =
+                        widget.createSplitBillUseCase ??
+                            (getIt.isRegistered<CreateSplitBillUseCase>()
+                                ? getIt<CreateSplitBillUseCase>()
+                                : null);
+
+                    final BigInt personalBase = _selectedCurrency == 'IDR'
+                        ? splitPreview.personalShare
+                        : CurrencyConverter.convertToBaseAmount(
+                            foreignAmount: splitPreview.personalShare,
+                            rateScaled: _selectedRateScaled,
+                          );
+                    final BigInt talanganBase = _selectedCurrency == 'IDR'
+                        ? splitPreview.talanganAmount
+                        : CurrencyConverter.convertToBaseAmount(
+                            foreignAmount: splitPreview.talanganAmount,
+                            rateScaled: _selectedRateScaled,
+                          );
+
+                    try {
+                      if (createSplitBill != null) {
+                        await createSplitBill(
+                          SplitBillRequest(
+                            accountId: targetAccountId,
+                            categoryId: targetCategoryId,
+                            personName: friendName,
+                            personalShare: splitPreview.personalShare,
+                            talanganAmount: splitPreview.talanganAmount,
+                            currency: _selectedCurrency,
+                            exchangeRateToBase: _selectedRateScaled,
+                            personalBaseAmount: personalBase,
+                            talanganBaseAmount: talanganBase,
+                            note: 'Talangan split with $friendName ($_selectedCategory)',
+                            transactionTime: now,
+                          ),
+                        );
+                      } else {
+                        final fallbackEntity = TransactionEntity(
+                          id: txId,
+                          accountId: targetAccountId,
+                          categoryId: targetCategoryId ?? _selectedCategory,
+                          amount: splitPreview.personalShare.toInt(),
+                          type: TransactionType.expense,
+                          note: 'Talangan with $friendName: $_selectedCategory',
+                          currency: _selectedCurrency,
+                          exchangeRateToBase: _selectedRateScaled,
+                          baseAmount: personalBase,
+                          transactionDate: now,
+                          createdAt: now,
+                          updatedAt: now,
+                        );
+                        if (bloc != null) {
+                          bloc.add(TransactionSubmitted(fallbackEntity));
+                        } else if (getIt
+                            .isRegistered<CreateTransactionUseCase>()) {
+                          await getIt<CreateTransactionUseCase>()(
+                            fallbackEntity,
+                          );
+                        }
+                      }
+
+                      if (context.mounted) {
+                        final messenger = ScaffoldMessenger.maybeOf(context);
+                        if (Navigator.of(context).canPop()) {
+                          Navigator.pop(context);
+                        }
+                        messenger?.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Logged Split: ${_formatSplitAmount(splitPreview.personalShare)} + Lent ${_formatSplitAmount(splitPreview.talanganAmount)} to $friendName',
+                            ),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Gagal menyimpan transaksi: $e'),
+                            backgroundColor: ClayColors.error,
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      }
+                    }
+                    return;
+                  }
+
                   final entity = TransactionEntity(
                     id: txId,
                     accountId: targetAccountId,
                     categoryId: targetCategoryId ?? _selectedCategory,
-                    amount: amount > 0 ? amount : 1000,
+                    amount: effectiveAmount,
                     type: TransactionType.expense,
-                    note: _isTalangan
-                        ? 'Talangan: $_selectedCategory'
-                        : _selectedCategory,
+                    note: _selectedCategory,
                     currency: _selectedCurrency,
                     exchangeRateToBase: _selectedRateScaled,
                     baseAmount: baseAmountBigInt,
@@ -761,9 +1157,11 @@ class _RapidInputModalState extends State<RapidInputModal> {
                 },
                 child: Center(
                   child: Text(
-                    'Log Expense (${_selectedCurrency == 'IDR' ? CurrencyFormatter.formatMinorUnit(amount) : '$_selectedCurrency $amount'})',
+                    _isTalangan
+                        ? 'Log Talangan Split (${_selectedCurrency == 'IDR' ? CurrencyFormatter.formatMinorUnit(amount) : '$_selectedCurrency $amount'})'
+                        : 'Log Expense (${_selectedCurrency == 'IDR' ? CurrencyFormatter.formatMinorUnit(amount) : '$_selectedCurrency $amount'})',
                     style: ClayTypography.headlineSm(
-                      color: Colors.white,
+                      color: ClayColors.onPrimary,
                     ),
                   ),
                 ),

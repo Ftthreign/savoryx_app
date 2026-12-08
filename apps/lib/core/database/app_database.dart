@@ -6,7 +6,9 @@ import 'package:uuid/uuid.dart';
 
 import 'package:savoryx/core/database/connection/native.dart' as impl;
 import 'package:savoryx/core/database/daos/account_dao.dart';
+import 'package:savoryx/core/database/daos/budget_dao.dart';
 import 'package:savoryx/core/database/daos/category_dao.dart';
+import 'package:savoryx/core/database/daos/debt_dao.dart';
 import 'package:savoryx/core/database/daos/exchange_rate_dao.dart';
 import 'package:savoryx/core/database/daos/fts_search_dao.dart';
 import 'package:savoryx/core/database/daos/outbox_dao.dart';
@@ -14,7 +16,9 @@ import 'package:savoryx/core/database/daos/reconciliation_dao.dart';
 import 'package:savoryx/core/database/daos/transaction_dao.dart';
 import 'package:savoryx/core/database/daos/vault_dao.dart';
 import 'package:savoryx/core/database/tables/accounts_table.dart';
+import 'package:savoryx/core/database/tables/budgets_table.dart';
 import 'package:savoryx/core/database/tables/categories_table.dart';
+import 'package:savoryx/core/database/tables/debts_table.dart';
 import 'package:savoryx/core/database/tables/exchange_rates_table.dart';
 import 'package:savoryx/core/database/tables/outbox_mutations_table.dart';
 import 'package:savoryx/core/database/tables/reconciliation_logs_table.dart';
@@ -34,6 +38,8 @@ part 'app_database.g.dart';
     LocalOutboxMutations,
     LocalVaults,
     LocalReconciliationLogs,
+    LocalDebts,
+    LocalBudgets,
   ],
   daos: [
     AccountDao,
@@ -44,6 +50,8 @@ part 'app_database.g.dart';
     OutboxDao,
     VaultDao,
     ReconciliationDao,
+    DebtDao,
+    BudgetDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -52,7 +60,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration {
@@ -79,6 +87,10 @@ class AppDatabase extends _$AppDatabase {
         if (from < 4) {
           await m.createTable(localVaults);
           await m.createTable(localReconciliationLogs);
+        }
+        if (from < 5) {
+          await m.createTable(localDebts);
+          await m.createTable(localBudgets);
         }
       },
       beforeOpen: (OpeningDetails details) async {

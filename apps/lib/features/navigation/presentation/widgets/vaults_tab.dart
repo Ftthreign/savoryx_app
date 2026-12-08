@@ -11,6 +11,7 @@ import 'package:savoryx/core/widgets/clay_button.dart';
 import 'package:savoryx/core/widgets/clay_card.dart';
 import 'package:savoryx/features/account/domain/entities/account_entity.dart';
 import 'package:savoryx/features/account/domain/usecases/watch_accounts_usecase.dart';
+import 'package:savoryx/features/debt/presentation/screens/peer_debt_screen.dart';
 import 'package:savoryx/features/reconciliation/presentation/bloc/reconciliation_bloc.dart';
 import 'package:savoryx/features/reconciliation/presentation/bloc/reconciliation_event.dart';
 import 'package:savoryx/features/reconciliation/presentation/bloc/reconciliation_state.dart';
@@ -165,6 +166,14 @@ class _VaultsTabState extends State<VaultsTab> {
     );
   }
 
+  void _openPeerDebtsScreen() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const PeerDebtScreen(),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _accountsSub?.cancel();
@@ -222,13 +231,49 @@ class _VaultsTabState extends State<VaultsTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'VIRTUAL VAULTS',
-                    style: ClayTypography.labelSm(color: mutedText),
-                  ),
-                  Text(
-                    'Sinking Funds',
-                    style: ClayTypography.headlineSm(color: onSurface),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'VIRTUAL VAULTS',
+                            style: ClayTypography.labelSm(color: mutedText),
+                          ),
+                          Text(
+                            'Sinking Funds',
+                            style: ClayTypography.headlineSm(color: onSurface),
+                          ),
+                        ],
+                      ),
+                      ClayButton(
+                        key: const Key('open_peer_debt_screen_btn'),
+                        borderRadius: BorderRadius.circular(18.0),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14.0,
+                          vertical: 9.0,
+                        ),
+                        semanticLabel: 'Buka Peer Debt dan Talangan',
+                        onTap: _openPeerDebtsScreen,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.handshake_outlined,
+                              size: 16.0,
+                              color: onSurface,
+                            ),
+                            const SizedBox(width: 6.0),
+                            Text(
+                              'Peer Debts',
+                              style: ClayTypography.labelSm(color: onSurface),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 14.0),
                   if (_accounts.isNotEmpty)
