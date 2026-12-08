@@ -10,6 +10,11 @@ class VaultRepositoryImpl implements VaultRepository {
   final VaultLocalDataSource _localDataSource;
 
   @override
+  Stream<List<VaultEntity>> watchAllActiveVaults() {
+    return _localDataSource.watchAllActiveVaults();
+  }
+
+  @override
   Stream<List<VaultEntity>> watchVaultsByAccount(String accountId) {
     return _localDataSource.watchVaultsByAccount(accountId);
   }

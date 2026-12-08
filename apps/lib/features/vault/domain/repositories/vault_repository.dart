@@ -1,6 +1,8 @@
 import 'package:savoryx/features/vault/domain/entities/vault_entity.dart';
 
 abstract interface class VaultRepository {
+  Stream<List<VaultEntity>> watchAllActiveVaults();
+
   Stream<List<VaultEntity>> watchVaultsByAccount(String accountId);
 
   Future<List<VaultEntity>> getVaultsByAccount(String accountId);

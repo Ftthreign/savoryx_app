@@ -164,7 +164,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('VIRTUAL VAULTS'), findsOneWidget);
       expect(find.text('Sinking Funds'), findsOneWidget);
-      expect(find.text('Emergency Fund (6 Months)'), findsOneWidget);
+      expect(find.text('Audit Saldo Fisik'), findsOneWidget);
 
       // 3. Switch to Health Tab
       await tester.tap(find.byIcon(Icons.monitor_heart_outlined));

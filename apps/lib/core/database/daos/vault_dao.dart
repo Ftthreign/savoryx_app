@@ -11,6 +11,14 @@ part 'vault_dao.g.dart';
 class VaultDao extends DatabaseAccessor<AppDatabase> with _$VaultDaoMixin {
   VaultDao(super.db);
 
+  /// Emits a reactive stream of all active (non-deleted) vaults across all accounts.
+  Stream<List<LocalVault>> watchAllActiveVaults() {
+    return (select(localVaults)
+          ..where((t) => t.deletedAt.isNull())
+          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+        .watch();
+  }
+
   /// Emits a reactive stream of all active (non-deleted) vaults for [accountId].
   Stream<List<LocalVault>> watchVaultsByAccount(String accountId) {
     return (select(localVaults)

@@ -63,6 +63,12 @@ class _FakeVaultRepo implements VaultRepository {
   final _controller = StreamController<List<VaultEntity>>.broadcast();
 
   @override
+  Stream<List<VaultEntity>> watchAllActiveVaults() async* {
+    yield List<VaultEntity>.from(_vaults);
+    yield* _controller.stream;
+  }
+
+  @override
   Stream<List<VaultEntity>> watchVaultsByAccount(String accountId) async* {
     yield _vaults.where((v) => v.accountId == accountId).toList();
     yield* _controller.stream.map(

@@ -287,10 +287,11 @@ class _VaultAmountDetails extends StatelessWidget {
       isMasked: isPrivacyMasked,
       currency: currency,
     );
-    final String? targetText = targetAmount == null
+    final BigInt? target = targetAmount;
+    final String? targetText = target == null
         ? null
         : CurrencyFormatter.formatMasked(
-            targetAmount!.toInt(),
+            target.toInt(),
             isMasked: isPrivacyMasked,
             currency: currency,
           );

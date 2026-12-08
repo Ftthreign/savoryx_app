@@ -9,14 +9,16 @@ class CalculateSafeToSpendUseCase {
     required BigInt totalLiquidBalance,
     required BigInt monthlyFixedObligations,
     required int daysRemainingInMonth,
+    BigInt? totalAllocatedVaults,
     String currency = 'IDR',
   }) {
     final effectiveDays = daysRemainingInMonth <= 0 ? 1 : daysRemainingInMonth;
+    final allocated = totalAllocatedVaults ?? BigInt.zero;
+    final reserved = monthlyFixedObligations + allocated;
 
-    final BigInt discretionaryBalance =
-        totalLiquidBalance > monthlyFixedObligations
-            ? totalLiquidBalance - monthlyFixedObligations
-            : BigInt.zero;
+    final BigInt discretionaryBalance = totalLiquidBalance > reserved
+        ? totalLiquidBalance - reserved
+        : BigInt.zero;
 
     final BigInt dailySafeToSpend = discretionaryBalance > BigInt.zero
         ? discretionaryBalance ~/ BigInt.from(effectiveDays)

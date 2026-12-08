@@ -4,6 +4,7 @@ import 'package:savoryx/core/database/app_database.dart';
 import 'package:savoryx/features/vault/domain/entities/vault_entity.dart';
 
 abstract interface class VaultLocalDataSource {
+  Stream<List<VaultEntity>> watchAllActiveVaults();
   Stream<List<VaultEntity>> watchVaultsByAccount(String accountId);
   Future<List<VaultEntity>> getVaultsByAccount(String accountId);
   Future<BigInt> getTotalBalanceByAccount(String accountId);
@@ -24,6 +25,13 @@ class VaultLocalDataSourceImpl implements VaultLocalDataSource {
   VaultLocalDataSourceImpl(this._db);
 
   final AppDatabase _db;
+
+  @override
+  Stream<List<VaultEntity>> watchAllActiveVaults() {
+    return _db.vaultDao
+        .watchAllActiveVaults()
+        .map((rows) => rows.map(_mapToEntity).toList());
+  }
 
   @override
   Stream<List<VaultEntity>> watchVaultsByAccount(String accountId) {

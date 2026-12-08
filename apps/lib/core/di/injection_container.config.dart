@@ -33,7 +33,7 @@ import '../../features/auth/data/datasources/auth_remote_datasource.dart'
     as _i25;
 import '../../features/auth/domain/repositories/auth_repository.dart' as _i42;
 import '../../features/auth/domain/usecases/register_device_usecase.dart'
-    as _i65;
+    as _i64;
 import '../../features/category/data/repositories/category_repository_impl.dart'
     as _i30;
 import '../../features/category/domain/repositories/category_repository.dart'
@@ -56,17 +56,17 @@ import '../../features/navigation/domain/usecases/calculate_safe_to_spend_usecas
     as _i8;
 import '../../features/navigation/domain/usecases/stash_impulse_fund_usecase.dart'
     as _i60;
-import '../../features/navigation/presentation/bloc/overview_bloc.dart' as _i61;
+import '../../features/navigation/presentation/bloc/overview_bloc.dart' as _i65;
 import '../../features/reconciliation/data/datasources/reconciliation_local_datasource.dart'
     as _i28;
 import '../../features/reconciliation/data/datasources/reconciliation_remote_datasource.dart'
     as _i26;
 import '../../features/reconciliation/data/repositories/reconciliation_repository_impl.dart'
-    as _i63;
+    as _i62;
 import '../../features/reconciliation/data/services/reconciliation_adjustment_pipeline.dart'
     as _i49;
 import '../../features/reconciliation/domain/repositories/reconciliation_repository.dart'
-    as _i62;
+    as _i61;
 import '../../features/reconciliation/domain/usecases/reconcile_account_balance_usecase.dart'
     as _i66;
 import '../../features/reconciliation/domain/usecases/watch_reconciliation_logs_usecase.dart'
@@ -113,7 +113,7 @@ import '../../features/transaction/domain/usecases/watch_recent_transactions_use
 import '../../features/transaction/presentation/bloc/currency_bloc.dart'
     as _i45;
 import '../../features/transaction/presentation/bloc/transaction_bloc.dart'
-    as _i64;
+    as _i63;
 import '../../features/vault/data/datasources/vault_local_datasource.dart'
     as _i31;
 import '../../features/vault/data/repositories/vault_repository_impl.dart'
@@ -288,32 +288,33 @@ extension GetItInjectableX on _i1.GetIt {
               gh<_i40.TransactionRepository>(),
               gh<_i29.CategoryRepository>(),
             ));
-    gh.factory<_i61.OverviewBloc>(() => _i61.OverviewBloc(
-          watchAccountsUseCase: gh<_i23.WatchAccountsUseCase>(),
-          watchRecentTransactionsUseCase:
-              gh<_i52.WatchRecentTransactionsUseCase>(),
-          calculateSafeToSpendUseCase: gh<_i8.CalculateSafeToSpendUseCase>(),
-          stashImpulseFundUseCase: gh<_i60.StashImpulseFundUseCase>(),
-        ));
-    gh.lazySingleton<_i62.ReconciliationRepository>(
-        () => _i63.ReconciliationRepositoryImpl(
+    gh.lazySingleton<_i61.ReconciliationRepository>(
+        () => _i62.ReconciliationRepositoryImpl(
               gh<_i49.ReconciliationAdjustmentPipeline>(),
               gh<_i28.ReconciliationLocalDataSource>(),
             ));
-    gh.lazySingleton<_i64.TransactionBloc>(() => _i64.TransactionBloc(
+    gh.lazySingleton<_i63.TransactionBloc>(() => _i63.TransactionBloc(
           createTransactionUseCase: gh<_i50.CreateTransactionUseCase>(),
           watchRecentTransactionsUseCase:
               gh<_i52.WatchRecentTransactionsUseCase>(),
           deleteTransactionUseCase: gh<_i51.DeleteTransactionUseCase>(),
         ));
-    gh.lazySingleton<_i65.RegisterDeviceUseCase>(
+    gh.lazySingleton<_i64.RegisterDeviceUseCase>(
         () => syncModule.registerDeviceUseCase(gh<_i42.AuthRepository>()));
+    gh.factory<_i65.OverviewBloc>(() => _i65.OverviewBloc(
+          watchAccountsUseCase: gh<_i23.WatchAccountsUseCase>(),
+          watchRecentTransactionsUseCase:
+              gh<_i52.WatchRecentTransactionsUseCase>(),
+          calculateSafeToSpendUseCase: gh<_i8.CalculateSafeToSpendUseCase>(),
+          stashImpulseFundUseCase: gh<_i60.StashImpulseFundUseCase>(),
+          vaultRepository: gh<_i33.VaultRepository>(),
+        ));
     gh.lazySingleton<_i66.ReconcileAccountBalanceUseCase>(() =>
         _i66.ReconcileAccountBalanceUseCase(
-            gh<_i62.ReconciliationRepository>()));
+            gh<_i61.ReconciliationRepository>()));
     gh.lazySingleton<_i67.WatchReconciliationLogsUseCase>(() =>
         _i67.WatchReconciliationLogsUseCase(
-            gh<_i62.ReconciliationRepository>()));
+            gh<_i61.ReconciliationRepository>()));
     gh.lazySingleton<_i68.PushMutationsUseCase>(
         () => syncModule.pushMutationsUseCase(gh<_i46.SyncRepository>()));
     gh.lazySingleton<_i69.PullDeltaUseCase>(
