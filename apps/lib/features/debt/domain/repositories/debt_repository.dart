@@ -1,3 +1,5 @@
+import 'package:savoryx/features/debt/domain/entities/debt_entity.dart';
+
 /// Pure Dart input contract for atomically recording a Talangan split-bill
 /// expense and its corresponding lent receivable.
 class SplitBillRequest {
@@ -32,5 +34,10 @@ class SplitBillRequest {
 
 /// Abstract domain repository for Peer Debt & Talangan Split Bill operations.
 abstract class DebtRepository {
+  Stream<List<DebtEntity>> watchDebts({
+    DebtType? type,
+    bool includeSettled = false,
+  });
+
   Future<void> createSplitBillTransaction(SplitBillRequest request);
 }

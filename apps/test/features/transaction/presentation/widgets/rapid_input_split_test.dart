@@ -7,6 +7,7 @@ import 'package:savoryx/features/account/domain/usecases/watch_accounts_usecase.
 import 'package:savoryx/features/category/domain/entities/category_entity.dart';
 import 'package:savoryx/features/category/domain/repositories/category_repository.dart';
 import 'package:savoryx/features/category/domain/usecases/watch_categories_usecase.dart';
+import 'package:savoryx/features/debt/domain/entities/debt_entity.dart';
 import 'package:savoryx/features/debt/domain/repositories/debt_repository.dart';
 import 'package:savoryx/features/debt/domain/usecases/create_split_bill_usecase.dart';
 import 'package:savoryx/features/transaction/presentation/widgets/rapid_input_modal.dart';
@@ -73,6 +74,13 @@ class _SplitFakeCategoryRepository implements CategoryRepository {
 
 class _FakeDebtRepository implements DebtRepository {
   final List<SplitBillRequest> recordedSplits = [];
+
+  @override
+  Stream<List<DebtEntity>> watchDebts({
+    DebtType? type,
+    bool includeSettled = false,
+  }) =>
+      const Stream.empty();
 
   @override
   Future<void> createSplitBillTransaction(SplitBillRequest request) async {
