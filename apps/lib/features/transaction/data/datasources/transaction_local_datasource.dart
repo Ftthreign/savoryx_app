@@ -65,6 +65,17 @@ class TransactionLocalDataSourceImpl
       destinationAccountId: transaction.destinationAccountId,
       destinationBalanceDelta: destDelta,
     );
+
+    final String? categoryId = transaction.categoryId;
+    if (transaction.type == TransactionType.expense && categoryId != null) {
+      final dt = transaction.transactionDate.toUtc();
+      final period = '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}';
+      await _db.budgetDao.addSpentAmount(
+        period: period,
+        categoryId: categoryId,
+        delta: transaction.baseAmount ?? BigInt.from(transaction.amount),
+      );
+    }
   }
 
   @override
@@ -95,6 +106,17 @@ class TransactionLocalDataSourceImpl
       destinationAccountId: existing.destinationAccountId,
       destinationReversalDelta: destReversalDelta,
     );
+
+    final String? categoryId = existing.categoryId;
+    if (existing.type == 'EXPENSE' && categoryId != null) {
+      final dt = existing.transactionTime.toUtc();
+      final period = '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}';
+      await _db.budgetDao.addSpentAmount(
+        period: period,
+        categoryId: categoryId,
+        delta: -existing.baseAmount,
+      );
+    }
   }
 
   @override

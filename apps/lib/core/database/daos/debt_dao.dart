@@ -523,6 +523,16 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
         operation: OutboxOperation.create,
       );
 
+      if (categoryId != null && effectivePersonalBase > BigInt.zero) {
+        final period =
+            '${timestamp.year.toString().padLeft(4, '0')}-${timestamp.month.toString().padLeft(2, '0')}';
+        await db.budgetDao.addSpentAmount(
+          period: period,
+          categoryId: categoryId,
+          delta: effectivePersonalBase,
+        );
+      }
+
       return SplitBillOutcome(
         transactionRecord: insertedTx,
         debt: insertedDebt,

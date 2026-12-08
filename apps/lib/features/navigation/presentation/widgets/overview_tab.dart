@@ -12,8 +12,15 @@ import 'package:savoryx/core/widgets/clay_button.dart';
 import 'package:savoryx/core/widgets/clay_card.dart';
 import 'package:savoryx/features/account/domain/entities/account_entity.dart';
 import 'package:savoryx/features/account/domain/usecases/get_accounts_usecase.dart';
+import 'package:savoryx/features/budget/domain/entities/budget_entity.dart';
+import 'package:savoryx/features/budget/presentation/bloc/budget_bloc.dart';
+import 'package:savoryx/features/budget/presentation/bloc/budget_event.dart';
+import 'package:savoryx/features/budget/presentation/bloc/budget_state.dart';
+import 'package:savoryx/features/budget/presentation/screens/budget_setup_sheet.dart';
+import 'package:savoryx/features/budget/presentation/widgets/daily_safe_to_spend_card.dart';
 import 'package:savoryx/features/category/domain/entities/category_entity.dart';
 import 'package:savoryx/features/category/domain/usecases/get_categories_usecase.dart';
+import 'package:savoryx/features/debt/presentation/screens/peer_debt_screen.dart';
 import 'package:savoryx/features/navigation/domain/entities/safe_to_spend_entity.dart';
 import 'package:savoryx/features/navigation/presentation/bloc/overview_bloc.dart';
 import 'package:savoryx/features/navigation/presentation/bloc/overview_event.dart';
@@ -38,10 +45,16 @@ import 'package:savoryx/features/transaction/presentation/widgets/dual_currency_
 /// Presentation widget representing the Overview / PulseSpend screen.
 /// Completely decoupled from SQLite/Drift DAOs and orchestrated via OverviewBloc.
 class OverviewTab extends StatefulWidget {
-  const OverviewTab({super.key, this.bloc, this.syncBloc});
+  const OverviewTab({
+    super.key,
+    this.bloc,
+    this.syncBloc,
+    this.budgetBloc,
+  });
 
   final OverviewBloc? bloc;
   final SyncBloc? syncBloc;
+  final BudgetBloc? budgetBloc;
 
   @override
   State<OverviewTab> createState() => _OverviewTabState();
@@ -49,6 +62,12 @@ class OverviewTab extends StatefulWidget {
 
 class _OverviewTabState extends State<OverviewTab> {
   SyncBloc? _resolvedSyncBloc;
+  BudgetBloc? _ownedBudgetBloc;
+
+  static String currentPeriodString() {
+    final now = DateTime.now().toUtc();
+    return '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}';
+  }
 
   @override
   void initState() {
@@ -58,19 +77,40 @@ class _OverviewTabState extends State<OverviewTab> {
     } else if (getIt.isRegistered<SyncBloc>()) {
       _resolvedSyncBloc = getIt<SyncBloc>()..add(const SyncEvent.started());
     }
+
+    if (widget.budgetBloc == null && getIt.isRegistered<BudgetBloc>()) {
+      _ownedBudgetBloc = getIt<BudgetBloc>()
+        ..add(BudgetEvent.loadPeriod(period: currentPeriodString()));
+    }
+  }
+
+  @override
+  void dispose() {
+    _ownedBudgetBloc?.close();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final activeSyncBloc = widget.syncBloc ?? _resolvedSyncBloc;
-    final Widget content;
+    final activeBudgetBloc = widget.budgetBloc ?? _ownedBudgetBloc;
+    Widget content = _OverviewContentView(
+      hasSyncBloc: activeSyncBloc != null,
+      hasBudgetBloc: activeBudgetBloc != null,
+    );
+
     if (activeSyncBloc != null) {
       content = BlocProvider<SyncBloc>.value(
         value: activeSyncBloc,
-        child: const _OverviewContentView(hasSyncBloc: true),
+        child: content,
       );
-    } else {
-      content = const _OverviewContentView(hasSyncBloc: false);
+    }
+
+    if (activeBudgetBloc != null) {
+      content = BlocProvider<BudgetBloc>.value(
+        value: activeBudgetBloc,
+        child: content,
+      );
     }
 
     if (widget.bloc != null) {
@@ -88,9 +128,13 @@ class _OverviewTabState extends State<OverviewTab> {
 }
 
 class _OverviewContentView extends StatelessWidget {
-  const _OverviewContentView({this.hasSyncBloc = false});
+  const _OverviewContentView({
+    this.hasSyncBloc = false,
+    this.hasBudgetBloc = false,
+  });
 
   final bool hasSyncBloc;
+  final bool hasBudgetBloc;
 
   Future<void> _openCurrencyPicker(
     BuildContext context,
@@ -140,7 +184,36 @@ class _OverviewContentView extends StatelessWidget {
     }
     if (context.mounted) {
       context.read<OverviewBloc>().add(const OverviewLoadStarted());
+      if (hasBudgetBloc) {
+        context.read<BudgetBloc>().add(
+              BudgetEvent.loadPeriod(
+                period: _OverviewTabState.currentPeriodString(),
+              ),
+            );
+      }
     }
+  }
+
+  void _openPeerDebtScreen(BuildContext context) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const PeerDebtScreen(),
+      ),
+    );
+  }
+
+  void _openBudgetSetup(
+    BuildContext context, {
+    String? period,
+    List<BudgetEntity> existingBudgets = const [],
+  }) {
+    final BudgetBloc? bloc = hasBudgetBloc ? context.read<BudgetBloc>() : null;
+    BudgetSetupSheet.show(
+      context,
+      period: period ?? _OverviewTabState.currentPeriodString(),
+      budgetBloc: bloc,
+      existingBudgets: existingBudgets,
+    );
   }
 
   @override
@@ -333,6 +406,107 @@ class _OverviewContentView extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12.0),
+
+                  // Quick Sprint 6 Actions: Peer Debt & Monthly Budget Setup
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ClayButton(
+                          key: const Key('overview_peer_debt_button'),
+                          borderRadius: BorderRadius.circular(20.0),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12.0,
+                            vertical: 12.0,
+                          ),
+                          semanticLabel: 'Buka Hutang dan Talangan',
+                          onTap: () => _openPeerDebtScreen(context),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.handshake_outlined,
+                                size: 17.0,
+                                color: ClayColors.secondary,
+                              ),
+                              const SizedBox(width: 6.0),
+                              Flexible(
+                                child: Text(
+                                  'Hutang & Talangan',
+                                  style: ClayTypography.labelSm(
+                                    color:
+                                        Theme.of(context).colorScheme.onSurface,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10.0),
+                      Expanded(
+                        child: ClayButton(
+                          key: const Key('overview_budget_setup_button'),
+                          borderRadius: BorderRadius.circular(20.0),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12.0,
+                            vertical: 12.0,
+                          ),
+                          semanticLabel: 'Atur Anggaran Bulanan',
+                          onTap: () => _openBudgetSetup(context),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.donut_large_rounded,
+                                size: 17.0,
+                                color: ClayColors.tertiaryAccent,
+                              ),
+                              const SizedBox(width: 6.0),
+                              Flexible(
+                                child: Text(
+                                  'Atur Budget',
+                                  style: ClayTypography.labelSm(
+                                    color:
+                                        Theme.of(context).colorScheme.onSurface,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (hasBudgetBloc)
+                    BlocBuilder<BudgetBloc, BudgetState>(
+                      builder: (budgetCtx, budgetState) {
+                        if (budgetState is BudgetLoaded &&
+                            budgetState.runway.totalEffectiveBudget >
+                                BigInt.zero) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 16.0),
+                            child: DailySafeToSpendCard(
+                              key: const Key('overview_daily_safe_to_spend_card'),
+                              runway: budgetState.runway.runway,
+                              appliedRollover:
+                                  budgetState.runway.totalRolloverApplied,
+                              isPrivacyMasked: state.isMasked,
+                              onTap: () => _openBudgetSetup(
+                                budgetCtx,
+                                period: budgetState.runway.period,
+                                existingBudgets: budgetState.runway.budgets,
+                              ),
+                            ),
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      },
+                    ),
                   const SizedBox(height: 22.0),
 
                   // Accounts Horizontal Carousel Section
