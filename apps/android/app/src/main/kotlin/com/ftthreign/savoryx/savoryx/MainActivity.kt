@@ -1,5 +1,68 @@
 package com.ftthreign.savoryx.savoryx
 
+import android.os.Handler
+import android.os.Looper
+import com.ftthreign.savoryx.savoryx.notification.BankNotificationDispatcher
+import com.ftthreign.savoryx.savoryx.notification.BankNotificationService
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodChannel
 
-class MainActivity: FlutterActivity()
+class MainActivity : FlutterActivity() {
+    companion object {
+        private const val METHOD_CHANNEL = "com.savoryx/notification_service"
+        private const val EVENT_CHANNEL = "com.savoryx/notification_events"
+    }
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var eventChannel: EventChannel? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isNotificationPermissionGranted" -> {
+                        result.success(BankNotificationService.isPermissionGranted(this))
+                    }
+                    "openNotificationSettings" -> {
+                        val intent = BankNotificationService.buildNotificationSettingsIntent()
+                        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(intent)
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        eventChannel = EventChannel(flutterEngine.dartExecutor.binaryMessenger, EVENT_CHANNEL).apply {
+            setStreamHandler(
+                object : EventChannel.StreamHandler {
+                    override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                        if (events == null) {
+                            return
+                        }
+                        BankNotificationDispatcher.setListener { notification ->
+                            mainHandler.post {
+                                events.success(notification.toMap())
+                            }
+                        }
+                    }
+
+                    override fun onCancel(arguments: Any?) {
+                        BankNotificationDispatcher.clearListener()
+                    }
+                },
+            )
+        }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        BankNotificationDispatcher.clearListener()
+        eventChannel?.setStreamHandler(null)
+        eventChannel = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+}
