@@ -1,20 +1,21 @@
 import 'package:injectable/injectable.dart';
 import 'package:savoryx/core/database/app_database.dart';
+import 'package:savoryx/features/debt/data/datasources/debt_local_datasource.dart';
 import 'package:savoryx/features/debt/domain/entities/debt_entity.dart';
 import 'package:savoryx/features/debt/domain/repositories/debt_repository.dart';
 
 @LazySingleton(as: DebtRepository)
 class DebtRepositoryImpl implements DebtRepository {
-  const DebtRepositoryImpl(this._db);
+  const DebtRepositoryImpl(this._localDataSource);
 
-  final AppDatabase _db;
+  final DebtLocalDataSource _localDataSource;
 
   @override
   Stream<List<DebtEntity>> watchDebts({
     DebtType? type,
     bool includeSettled = false,
   }) {
-    return _db.debtDao
+    return _localDataSource
         .watchActiveDebts(
           type: type?.toDbString(),
           includeSettled: includeSettled,
@@ -24,7 +25,7 @@ class DebtRepositoryImpl implements DebtRepository {
 
   @override
   Future<void> createSplitBillTransaction(SplitBillRequest request) async {
-    await _db.debtDao.createSplitBillTransaction(
+    await _localDataSource.createSplitBillTransaction(
       accountId: request.accountId,
       categoryId: request.categoryId,
       personName: request.personName,
@@ -46,7 +47,7 @@ class DebtRepositoryImpl implements DebtRepository {
     required String accountId,
     BigInt? amount,
   }) async {
-    final outcome = await _db.debtDao.settleDebt(
+    final outcome = await _localDataSource.settleDebt(
       debtId: debtId,
       accountId: accountId,
       amount: amount,
@@ -61,7 +62,7 @@ class DebtRepositoryImpl implements DebtRepository {
 
   @override
   Future<DebtEntity> revertSettlement(DebtSettlementReceipt receipt) async {
-    final reverted = await _db.debtDao.revertSettlement(
+    final reverted = await _localDataSource.revertSettlement(
       debtId: receipt.debt.id,
       accountId: receipt.accountId,
       settledAmount: receipt.settledAmount,

@@ -5,6 +5,7 @@ import 'package:savoryx/core/database/app_database.dart';
 import 'package:savoryx/core/database/daos/debt_dao.dart';
 import 'package:savoryx/core/database/daos/outbox_dao.dart';
 import 'package:savoryx/core/error/exceptions.dart';
+import 'package:savoryx/features/debt/data/datasources/debt_local_datasource.dart';
 import 'package:savoryx/features/debt/data/repositories/debt_repository_impl.dart';
 import 'package:savoryx/features/debt/domain/repositories/debt_repository.dart';
 import 'package:savoryx/features/debt/domain/usecases/create_split_bill_usecase.dart';
@@ -241,7 +242,7 @@ void main() {
       });
 
       test('CreateSplitBillUseCase -> DebtRepositoryImpl -> SQLite end-to-end persistence', () async {
-        final repo = DebtRepositoryImpl(db);
+        final repo = DebtRepositoryImpl(DebtLocalDataSourceImpl(db));
         final useCase = CreateSplitBillUseCase(repo);
 
         await useCase(
@@ -276,7 +277,7 @@ void main() {
       });
 
       test('SettleDebtUseCase and RevertSettlementUseCase round-trip atomically restores balances and tombstones tx', () async {
-        final repo = DebtRepositoryImpl(db);
+        final repo = DebtRepositoryImpl(DebtLocalDataSourceImpl(db));
         final settleUseCase = SettleDebtUseCase(repo);
         final revertUseCase = RevertSettlementUseCase(repo);
         final now = DateTime.now().toUtc();
