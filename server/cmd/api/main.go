@@ -55,6 +55,7 @@ func main() {
 	healthService := service.NewHealthService(dbConn)
 
 	var fxWorker *worker.FXCronWorker
+	var monthlyBudgetWorker *worker.MonthlyBudgetWorker
 	routerOpts := []httpAdapter.RouterOption{
 		httpAdapter.WithCORSAllowedOrigins(cfg.ParsedCORSOrigins()),
 	}
@@ -69,6 +70,8 @@ func main() {
 		syncLogRepo := postgres.NewSyncLogRepository(dbConn)
 		vaultRepo := postgres.NewVaultRepository(dbConn)
 		reconcileRepo := postgres.NewReconciliationRepository(dbConn)
+		debtRepo := postgres.NewDebtRepository(dbConn)
+		budgetRepo := postgres.NewBudgetRepository(dbConn)
 
 		tokenManager, err := security.NewPasetoTokenManager(cfg.EffectivePasetoSymmetricKey())
 		if err != nil {
@@ -82,6 +85,8 @@ func main() {
 			transactionService := service.NewTransactionService(txRepo, accountRepo, categoryRepo, txManager)
 			vaultService := service.NewVaultService(vaultRepo, accountRepo, txManager)
 			reconcileService := service.NewReconciliationService(reconcileRepo, accountRepo, txRepo, vaultRepo, txManager)
+			debtService := service.NewDebtService(debtRepo, accountRepo, txRepo, txManager)
+			budgetService := service.NewBudgetService(budgetRepo, txManager)
 			syncService := service.NewSyncServiceWithOptions(
 				accountRepo,
 				categoryRepo,
@@ -98,6 +103,8 @@ func main() {
 				httpAdapter.WithTransactionService(transactionService),
 				httpAdapter.WithVaultService(vaultService),
 				httpAdapter.WithReconciliationService(reconcileService),
+				httpAdapter.WithDebtService(debtService),
+				httpAdapter.WithBudgetService(budgetService),
 				httpAdapter.WithSyncService(syncService),
 				httpAdapter.WithSyncRateLimiter(syncLimiter),
 				httpAdapter.WithTokenManager(tokenManager),
@@ -114,6 +121,13 @@ func main() {
 		fxWorker = worker.NewFXCronWorker(exchangeRateRepo, fxClient, logger, worker.WithCache(fxCache))
 		if err := fxWorker.Start(context.Background()); err != nil {
 			logger.Error("failed to start fx cron worker", "error", err)
+		}
+
+		if budgetService := service.NewBudgetService(budgetRepo, postgres.NewTxManager(dbConn)); budgetService != nil {
+			monthlyBudgetWorker = worker.NewMonthlyBudgetWorker(budgetRepo, budgetService, worker.WithMonthlyLogger(logger))
+			if err := monthlyBudgetWorker.Start(context.Background()); err != nil {
+				logger.Error("failed to start monthly budget worker", "error", err)
+			}
 		}
 	}
 
@@ -164,6 +178,16 @@ func main() {
 				logger.Info("fx cron worker stopped gracefully")
 			case <-time.After(5 * time.Second):
 				logger.Warn("fx cron worker stop timed out")
+			}
+		}
+
+		if monthlyBudgetWorker != nil {
+			logger.Info("stopping monthly budget worker")
+			select {
+			case <-monthlyBudgetWorker.Stop():
+				logger.Info("monthly budget worker stopped gracefully")
+			case <-time.After(5 * time.Second):
+				logger.Warn("monthly budget worker stop timed out")
 			}
 		}
 

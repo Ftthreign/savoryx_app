@@ -46,6 +46,8 @@ type TestEnv struct {
 	TokenManager  port.TokenManager
 	LogBuffer     *syncBuffer
 	Logger        *slog.Logger
+	DebtRepo      *fakes.InMemoryDebtRepository
+	BudgetRepo    *fakes.InMemoryBudgetRepository
 	deviceSecrets map[string]string
 	deviceIDs     map[string]string
 }
@@ -62,6 +64,8 @@ func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *
 	txRepo := fakes.NewInMemoryTransactionRepository()
 	vaultRepo := fakes.NewInMemoryVaultRepository()
 	reconcileRepo := fakes.NewInMemoryReconciliationRepository()
+	debtRepo := fakes.NewInMemoryDebtRepository()
+	budgetRepo := fakes.NewInMemoryBudgetRepository()
 	txMgr := &fakes.SerializedTxManager{}
 
 	tokenManager, err := security.NewPasetoTokenManager("")
@@ -73,6 +77,8 @@ func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *
 	txService := service.NewTransactionService(txRepo, accountRepo, categoryRepo, txMgr)
 	vaultService := service.NewVaultService(vaultRepo, accountRepo, txMgr)
 	reconcileService := service.NewReconciliationService(reconcileRepo, accountRepo, txRepo, vaultRepo, txMgr)
+	debtService := service.NewDebtService(debtRepo, accountRepo, txRepo, txMgr)
+	budgetService := service.NewBudgetService(budgetRepo, txMgr)
 	healthService := service.NewHealthService(&mocks.MockDatabasePinger{})
 
 	opts := []httpAdapter.RouterOption{
@@ -82,6 +88,8 @@ func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *
 		httpAdapter.WithTransactionService(txService),
 		httpAdapter.WithVaultService(vaultService),
 		httpAdapter.WithReconciliationService(reconcileService),
+		httpAdapter.WithDebtService(debtService),
+		httpAdapter.WithBudgetService(budgetService),
 		httpAdapter.WithTokenManager(tokenManager),
 		httpAdapter.WithDeviceSecretResolver(authService),
 	}
@@ -106,6 +114,8 @@ func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *
 		TokenManager:  tokenManager,
 		LogBuffer:     logBuffer,
 		Logger:        logger,
+		DebtRepo:      debtRepo,
+		BudgetRepo:    budgetRepo,
 		deviceSecrets: make(map[string]string),
 		deviceIDs:     make(map[string]string),
 	}

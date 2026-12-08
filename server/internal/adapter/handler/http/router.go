@@ -21,6 +21,8 @@ type RouterOptions struct {
 	ExchangeRateService   port.ExchangeRateService
 	VaultService          port.VaultService
 	ReconciliationService port.ReconciliationService
+	DebtService           port.DebtService
+	BudgetService         port.BudgetService
 	TokenManager          port.TokenManager
 	FXRateLimiter        *RateLimiter
 	SyncRateLimiter      *SlidingWindowLimiter
@@ -82,6 +84,18 @@ func WithVaultService(vaultService port.VaultService) RouterOption {
 func WithReconciliationService(reconciliationService port.ReconciliationService) RouterOption {
 	return func(o *RouterOptions) {
 		o.ReconciliationService = reconciliationService
+	}
+}
+
+func WithDebtService(debtService port.DebtService) RouterOption {
+	return func(o *RouterOptions) {
+		o.DebtService = debtService
+	}
+}
+
+func WithBudgetService(budgetService port.BudgetService) RouterOption {
+	return func(o *RouterOptions) {
+		o.BudgetService = budgetService
 	}
 }
 
@@ -191,6 +205,25 @@ func SetupRouter(
 					protected.Get("/accounts/{id}/reconciliations", reconcileHandler.ListReconciliationLogs)
 				}
 
+				if options.DebtService != nil {
+					debtHandler := NewDebtHandler(options.DebtService)
+					protected.Route("/debts", func(debts chi.Router) {
+						debts.Get("/", debtHandler.ListDebts)
+						debts.Post("/", debtHandler.CreateDebt)
+						debts.Post("/{id}/settle", debtHandler.SettleDebt)
+						debts.Delete("/{id}", debtHandler.DeleteDebt)
+					})
+				}
+
+				if options.BudgetService != nil {
+					budgetHandler := NewBudgetHandler(options.BudgetService)
+					protected.Route("/budgets", func(budgets chi.Router) {
+						budgets.Get("/", budgetHandler.ListBudgetsByPeriod)
+						budgets.Post("/", budgetHandler.UpsertBudget)
+						budgets.Post("/rollover", budgetHandler.ApplyRollover)
+					})
+				}
+
 				if options.CategoryService != nil {
 					categoryHandler := NewCategoryHandler(options.CategoryService)
 					protected.Route("/categories", func(cat chi.Router) {
@@ -253,6 +286,10 @@ func SetupRouter(
 			api.HandleFunc("/accounts", unavailable)
 			api.HandleFunc("/accounts/*", unavailable)
 			api.HandleFunc("/vaults/*", unavailable)
+			api.HandleFunc("/debts", unavailable)
+			api.HandleFunc("/debts/*", unavailable)
+			api.HandleFunc("/budgets", unavailable)
+			api.HandleFunc("/budgets/*", unavailable)
 			api.HandleFunc("/categories", unavailable)
 			api.HandleFunc("/categories/*", unavailable)
 			api.HandleFunc("/transactions", unavailable)
