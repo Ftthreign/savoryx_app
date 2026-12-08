@@ -13,10 +13,23 @@ import (
 )
 
 type transactionService struct {
-	txRepo       port.TransactionRepository
-	accountRepo  port.AccountRepository
-	categoryRepo port.CategoryRepository
-	txManager    port.TxManager
+	txRepo               port.TransactionRepository
+	accountRepo          port.AccountRepository
+	categoryRepo         port.CategoryRepository
+	txManager            port.TxManager
+	analyticsInvalidator port.AnalyticsCacheInvalidator
+}
+
+// TransactionServiceOption configures optional dependencies on transactionService.
+type TransactionServiceOption func(*transactionService)
+
+// WithTransactionAnalyticsInvalidator invalidates analytics caches after transaction mutations commit.
+func WithTransactionAnalyticsInvalidator(invalidator port.AnalyticsCacheInvalidator) TransactionServiceOption {
+	return func(s *transactionService) {
+		if invalidator != nil {
+			s.analyticsInvalidator = invalidator
+		}
+	}
 }
 
 func NewTransactionService(
@@ -29,12 +42,29 @@ func NewTransactionService(
 	if len(txManager) > 0 {
 		txMgr = txManager[0]
 	}
-	return &transactionService{
+	return NewTransactionServiceWithOptions(txRepo, accountRepo, categoryRepo, txMgr)
+}
+
+// NewTransactionServiceWithOptions constructs a TransactionService with optional configuration hooks.
+func NewTransactionServiceWithOptions(
+	txRepo port.TransactionRepository,
+	accountRepo port.AccountRepository,
+	categoryRepo port.CategoryRepository,
+	txManager port.TxManager,
+	opts ...TransactionServiceOption,
+) port.TransactionService {
+	svc := &transactionService{
 		txRepo:       txRepo,
 		accountRepo:  accountRepo,
 		categoryRepo: categoryRepo,
-		txManager:    txMgr,
+		txManager:    txManager,
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(svc)
+		}
+	}
+	return svc
 }
 
 func svcTxErr() oops.OopsErrorBuilder {
@@ -63,7 +93,7 @@ func (s *transactionService) CreateTransaction(ctx context.Context, tx *domain.T
 			Wrap(err)
 	}
 
-	return s.runInTx(ctx, func(txCtx context.Context) error {
+	err := s.runInTx(ctx, func(txCtx context.Context) error {
 		if err := s.applyBalanceMutation(txCtx, tx); err != nil {
 			return err
 		}
@@ -77,6 +107,18 @@ func (s *transactionService) CreateTransaction(ctx context.Context, tx *domain.T
 
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+
+	if s.analyticsInvalidator != nil {
+		if invErr := s.analyticsInvalidator.InvalidateAll(ctx); invErr != nil {
+			return svcTxErr().
+				Code("ERR_TRANSACTION_INVALIDATE_ANALYTICS_CACHE").
+				Wrapf(invErr, "failed to invalidate analytics cache after create")
+		}
+	}
+	return nil
 }
 
 func (s *transactionService) GetTransaction(ctx context.Context, id domain.UUID) (*domain.Transaction, error) {
@@ -155,7 +197,7 @@ func (s *transactionService) DeleteTransaction(ctx context.Context, id domain.UU
 			Wrapf(domain.ErrInvalidInput, "transaction ID cannot be zero")
 	}
 
-	return s.runInTx(ctx, func(txCtx context.Context) error {
+	err := s.runInTx(ctx, func(txCtx context.Context) error {
 		existing, err := s.txRepo.GetByID(txCtx, id)
 		if err != nil {
 			return err
@@ -180,6 +222,18 @@ func (s *transactionService) DeleteTransaction(ctx context.Context, id domain.UU
 
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+
+	if s.analyticsInvalidator != nil {
+		if invErr := s.analyticsInvalidator.InvalidateAll(ctx); invErr != nil {
+			return svcTxErr().
+				Code("ERR_TRANSACTION_INVALIDATE_ANALYTICS_CACHE").
+				Wrapf(invErr, "failed to invalidate analytics cache after delete")
+		}
+	}
+	return nil
 }
 
 func normalizeTransactionDefaults(tx *domain.Transaction) {

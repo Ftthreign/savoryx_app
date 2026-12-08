@@ -158,6 +158,7 @@ type AnalyticsRepository interface {
 
 type AnalyticsCacheInvalidator interface {
 	InvalidateDevice(ctx context.Context, deviceID domain.UUID) error
+	InvalidateAll(ctx context.Context) error
 }
 
 type AnalyticsCache interface {

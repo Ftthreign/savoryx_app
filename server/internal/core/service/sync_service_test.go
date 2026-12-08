@@ -689,3 +689,44 @@ func TestSyncService_PushChanges(t *testing.T) {
 		assert.Equal(t, t2, *res.NextCursor)
 	})
 }
+
+type stubAnalyticsInvalidator struct {
+	invalidatedDevices []domain.UUID
+	invalidateAllCount int
+}
+
+func (s *stubAnalyticsInvalidator) InvalidateDevice(_ context.Context, deviceID domain.UUID) error {
+	s.invalidatedDevices = append(s.invalidatedDevices, deviceID)
+	return nil
+}
+
+func (s *stubAnalyticsInvalidator) InvalidateAll(_ context.Context) error {
+	s.invalidateAllCount++
+	return nil
+}
+
+func TestSyncService_PushChanges_InvalidatesAnalyticsCache(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	deviceID := domain.NewUUIDv7()
+	invalidator := &stubAnalyticsInvalidator{}
+
+	svc := service.NewSyncServiceWithOptions(
+		&mocks.MockAccountRepository{},
+		&mocks.MockCategoryRepository{},
+		&mocks.MockTransactionRepository{},
+		service.WithSyncTxManager(&mocks.MockTxManager{}),
+		service.WithSyncAnalyticsInvalidator(invalidator),
+	)
+
+	_, err := svc.PushChanges(ctx, &port.SyncPushPayload{
+		DeviceID: deviceID,
+		Categories: []*domain.Category{
+			{ID: domain.NewUUIDv7(), Name: "Dining", Icon: "fork", Color: "#8DB355"},
+		},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []domain.UUID{deviceID}, invalidator.invalidatedDevices)
+	assert.Equal(t, 0, invalidator.invalidateAllCount)
+}

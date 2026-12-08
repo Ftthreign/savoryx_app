@@ -14,11 +14,12 @@ import (
 )
 
 type syncService struct {
-	accountRepo  port.AccountRepository
-	categoryRepo port.CategoryRepository
-	txRepo       port.TransactionRepository
-	syncLogRepo  port.SyncLogRepository
-	txManager    port.TxManager
+	accountRepo        port.AccountRepository
+	categoryRepo       port.CategoryRepository
+	txRepo             port.TransactionRepository
+	syncLogRepo        port.SyncLogRepository
+	txManager          port.TxManager
+	analyticsInvalidator port.AnalyticsCacheInvalidator
 }
 
 // SyncServiceOption configures optional dependencies on syncService.
@@ -38,6 +39,15 @@ func WithSyncLogRepository(syncLogRepo port.SyncLogRepository) SyncServiceOption
 	return func(s *syncService) {
 		if syncLogRepo != nil {
 			s.syncLogRepo = syncLogRepo
+		}
+	}
+}
+
+// WithSyncAnalyticsInvalidator invalidates per-device analytics caches after committed sync pushes.
+func WithSyncAnalyticsInvalidator(invalidator port.AnalyticsCacheInvalidator) SyncServiceOption {
+	return func(s *syncService) {
+		if invalidator != nil {
+			s.analyticsInvalidator = invalidator
 		}
 	}
 }
@@ -263,6 +273,23 @@ func (s *syncService) PushChanges(ctx context.Context, payload *port.SyncPushPay
 	})
 	if err != nil {
 		return nil, err
+	}
+
+	if s.analyticsInvalidator != nil &&
+		(len(payload.Transactions) > 0 || len(payload.Accounts) > 0 || len(payload.Categories) > 0) {
+		if !payload.DeviceID.IsZero() {
+			if invErr := s.analyticsInvalidator.InvalidateDevice(ctx, payload.DeviceID); invErr != nil {
+				return nil, svcSyncErr().
+					Code("ERR_SYNC_INVALIDATE_ANALYTICS_CACHE").
+					Wrapf(invErr, "failed to invalidate device analytics cache")
+			}
+		} else {
+			if invErr := s.analyticsInvalidator.InvalidateAll(ctx); invErr != nil {
+				return nil, svcSyncErr().
+					Code("ERR_SYNC_INVALIDATE_ANALYTICS_CACHE").
+					Wrapf(invErr, "failed to invalidate analytics cache")
+			}
+		}
 	}
 
 	return &port.SyncPushResult{
