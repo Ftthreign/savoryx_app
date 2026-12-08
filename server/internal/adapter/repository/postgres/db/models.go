@@ -203,6 +203,21 @@ type Account struct {
 	ServerUpdatedAt pgtype.Timestamptz `json:"server_updated_at"`
 }
 
+type Budget struct {
+	ID              pgtype.UUID        `json:"id"`
+	DeviceID        pgtype.UUID        `json:"device_id"`
+	CategoryID      pgtype.UUID        `json:"category_id"`
+	Period          string             `json:"period"`
+	AllocatedAmount decimal.Decimal    `json:"allocated_amount"`
+	SpentAmount     decimal.Decimal    `json:"spent_amount"`
+	RolloverAmount  decimal.Decimal    `json:"rollover_amount"`
+	IsActive        bool               `json:"is_active"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	ServerUpdatedAt pgtype.Timestamptz `json:"server_updated_at"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+}
+
 type Category struct {
 	ID              pgtype.UUID        `json:"id"`
 	Name            string             `json:"name"`
@@ -222,6 +237,24 @@ type Currency struct {
 	DecimalPlaces int32              `json:"decimal_places"`
 	IsActive      bool               `json:"is_active"`
 	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+}
+
+type Debt struct {
+	ID              pgtype.UUID        `json:"id"`
+	DeviceID        pgtype.UUID        `json:"device_id"`
+	AccountID       pgtype.UUID        `json:"account_id"`
+	TransactionID   pgtype.UUID        `json:"transaction_id"`
+	PersonName      string             `json:"person_name"`
+	Type            string             `json:"type"`
+	TotalAmount     decimal.Decimal    `json:"total_amount"`
+	RemainingAmount decimal.Decimal    `json:"remaining_amount"`
+	DueDate         pgtype.Date        `json:"due_date"`
+	Notes           string             `json:"notes"`
+	IsSettled       bool               `json:"is_settled"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	ServerUpdatedAt pgtype.Timestamptz `json:"server_updated_at"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
 }
 
 type Device struct {
