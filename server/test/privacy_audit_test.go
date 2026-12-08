@@ -154,3 +154,107 @@ func TestE2E_Sprint5_ZeroFinancialPrivacyInLogs(t *testing.T) {
 	assert.NotContains(t, logged, secretAuditNote)
 	assert.Contains(t, logged, "http request completed")
 }
+
+// TestE2E_Sprint6_ZeroFinancialPrivacyInLogs ensures Debts and Budgets endpoints
+// never leak monetary amounts, rollover caps, person names, or notes into server logs.
+func TestE2E_Sprint6_ZeroFinancialPrivacyInLogs(t *testing.T) {
+	env := setupTestEnvironment(t)
+	token, _ := env.RegisterDevice(t, "Sprint 6 Privacy Phone", "android", "1.0.0")
+
+	const secretAccBalance = "9123456.00"
+	const secretDebtPerson = "SecretPerson9911"
+	const secretDebtAmount = "987654.00"
+	const secretSettleAmount = "432100.00"
+	const secretDebtNote = "ConfidentialLoanMemo88"
+	const secretBudgetAlloc = "555444.00"
+	const secretRolloverCap = "111222.00"
+
+	resAcc, err := env.DoAuthRequest(token, http.MethodPost, "/api/v1/accounts", map[string]string{
+		"name":     "Privacy Debt Account",
+		"type":     "BANK",
+		"currency": "IDR",
+		"balance":  secretAccBalance,
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusCreated, resAcc.StatusCode)
+
+	var accResp struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.NewDecoder(resAcc.Body).Decode(&accResp))
+
+	resCat, err := env.DoAuthRequest(token, http.MethodPost, "/api/v1/categories", map[string]any{
+		"name":     "Privacy Budget Cat",
+		"icon":     "shield",
+		"color":    "#FFEA93",
+		"is_wants": false,
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusCreated, resCat.StatusCode)
+
+	var catResp struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.NewDecoder(resCat.Body).Decode(&catResp))
+
+	resDebt, err := env.DoAuthRequest(token, http.MethodPost, "/api/v1/debts", map[string]any{
+		"person_name":  secretDebtPerson,
+		"type":         "LENT",
+		"total_amount": secretDebtAmount,
+		"notes":        secretDebtNote,
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusCreated, resDebt.StatusCode)
+
+	var debtResp struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.NewDecoder(resDebt.Body).Decode(&debtResp))
+
+	resSettle, err := env.DoAuthRequest(token, http.MethodPost, "/api/v1/debts/"+debtResp.Data.ID+"/settle", map[string]any{
+		"account_id": accResp.Data.ID,
+		"amount":     secretSettleAmount,
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resSettle.StatusCode)
+
+	resListDebts, err := env.DoAuthRequest(token, http.MethodGet, "/api/v1/debts", nil)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resListDebts.StatusCode)
+
+	resPriorBudget, err := env.DoAuthRequest(token, http.MethodPost, "/api/v1/budgets", map[string]any{
+		"category_id":      catResp.Data.ID,
+		"period":           "2026-03",
+		"allocated_amount": secretBudgetAlloc,
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resPriorBudget.StatusCode)
+
+	resRollover, err := env.DoAuthRequest(token, http.MethodPost, "/api/v1/budgets/rollover", map[string]any{
+		"target_period":   "2026-04",
+		"prior_period":    "2026-03",
+		"max_surplus_cap": secretRolloverCap,
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resRollover.StatusCode)
+
+	resGetBudgets, err := env.DoAuthRequest(token, http.MethodGet, "/api/v1/budgets?period=2026-04", nil)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resGetBudgets.StatusCode)
+
+	logged := env.LogBuffer.String()
+	assert.NotContains(t, logged, secretAccBalance)
+	assert.NotContains(t, logged, secretDebtPerson)
+	assert.NotContains(t, logged, secretDebtAmount)
+	assert.NotContains(t, logged, secretSettleAmount)
+	assert.NotContains(t, logged, secretDebtNote)
+	assert.NotContains(t, logged, secretBudgetAlloc)
+	assert.NotContains(t, logged, secretRolloverCap)
+	assert.Contains(t, logged, "http request completed")
+}
