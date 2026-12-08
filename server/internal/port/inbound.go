@@ -95,3 +95,17 @@ type ReconciliationService interface {
 	ReconcileAccount(ctx context.Context, deviceID, accountID domain.UUID, physicalBalance decimal.Decimal, notes string) (*domain.ReconciliationResult, error)
 	ListReconciliationLogs(ctx context.Context, deviceID, accountID domain.UUID, limit, offset int) ([]*domain.ReconciliationLog, int, error)
 }
+
+type DebtService interface {
+	CreateDebt(ctx context.Context, debt *domain.Debt) (*domain.Debt, error)
+	ListDebts(ctx context.Context, deviceID domain.UUID, typeFilter *domain.DebtType, includeSettled bool, limit, offset int) ([]*domain.Debt, int, error)
+	SettleDebt(ctx context.Context, deviceID, debtID, accountID domain.UUID, amount *decimal.Decimal) (*domain.DebtSettlementOutcome, error)
+	DeleteDebt(ctx context.Context, deviceID, debtID domain.UUID) error
+}
+
+type BudgetService interface {
+	UpsertBudget(ctx context.Context, budget *domain.Budget) (*domain.Budget, error)
+	ListBudgetsByPeriod(ctx context.Context, deviceID domain.UUID, period string) (*domain.DailyRunway, error)
+	ApplyRollover(ctx context.Context, deviceID domain.UUID, targetPeriod string, priorPeriod *string, maxSurplusCap *decimal.Decimal) (*domain.RolloverResult, error)
+	GetDailySafeToSpend(ctx context.Context, deviceID domain.UUID, period string, referenceDate time.Time) (*domain.DailyRunway, error)
+}

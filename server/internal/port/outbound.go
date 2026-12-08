@@ -126,3 +126,25 @@ type ReconciliationRepository interface {
 	ListLogsByAccount(ctx context.Context, accountID domain.UUID, limit, offset int) ([]*domain.ReconciliationLog, error)
 	CountLogsByAccount(ctx context.Context, accountID domain.UUID) (int, error)
 }
+
+type DebtRepository interface {
+	Create(ctx context.Context, debt *domain.Debt) (*domain.Debt, error)
+	GetByID(ctx context.Context, deviceID, debtID domain.UUID) (*domain.Debt, error)
+	GetByIDForUpdate(ctx context.Context, deviceID, debtID domain.UUID) (*domain.Debt, error)
+	ListByDevice(ctx context.Context, deviceID domain.UUID, typeFilter *domain.DebtType, includeSettled bool, limit, offset int) ([]*domain.Debt, error)
+	CountByDevice(ctx context.Context, deviceID domain.UUID, typeFilter *domain.DebtType, includeSettled bool) (int, error)
+	UpdateSettlement(ctx context.Context, deviceID, debtID domain.UUID, remainingAmount decimal.Decimal, isSettled bool) (*domain.Debt, error)
+	SoftDelete(ctx context.Context, deviceID, debtID domain.UUID) error
+	ListUpdatedAfter(ctx context.Context, deviceID domain.UUID, since time.Time) ([]*domain.Debt, error)
+}
+
+type BudgetRepository interface {
+	Upsert(ctx context.Context, budget *domain.Budget) (*domain.Budget, error)
+	GetByPeriodAndCategory(ctx context.Context, deviceID domain.UUID, period string, categoryID domain.UUID) (*domain.Budget, error)
+	ListByPeriod(ctx context.Context, deviceID domain.UUID, period string) ([]*domain.Budget, error)
+	ListByPeriodForUpdate(ctx context.Context, deviceID domain.UUID, period string) ([]*domain.Budget, error)
+	ListActiveDeviceIDsForPeriod(ctx context.Context, period string) ([]domain.UUID, error)
+	UpdateRollover(ctx context.Context, deviceID, budgetID domain.UUID, rolloverAmount decimal.Decimal) (*domain.Budget, error)
+	AddSpentAmount(ctx context.Context, deviceID domain.UUID, period string, categoryID domain.UUID, delta decimal.Decimal) (*domain.Budget, error)
+	CalculatePeriodSpending(ctx context.Context, startInclusive, endExclusive time.Time) (map[domain.UUID]decimal.Decimal, error)
+}
