@@ -69,6 +69,7 @@ func main() {
 		syncLogRepo := postgres.NewSyncLogRepository(dbConn)
 		vaultRepo := postgres.NewVaultRepository(dbConn)
 		reconcileRepo := postgres.NewReconciliationRepository(dbConn)
+		debtRepo := postgres.NewDebtRepository(dbConn)
 
 		tokenManager, err := security.NewPasetoTokenManager(cfg.EffectivePasetoSymmetricKey())
 		if err != nil {
@@ -82,6 +83,7 @@ func main() {
 			transactionService := service.NewTransactionService(txRepo, accountRepo, categoryRepo, txManager)
 			vaultService := service.NewVaultService(vaultRepo, accountRepo, txManager)
 			reconcileService := service.NewReconciliationService(reconcileRepo, accountRepo, txRepo, vaultRepo, txManager)
+			debtService := service.NewDebtService(debtRepo, accountRepo, txRepo, txManager)
 			syncService := service.NewSyncServiceWithOptions(
 				accountRepo,
 				categoryRepo,
@@ -98,6 +100,7 @@ func main() {
 				httpAdapter.WithTransactionService(transactionService),
 				httpAdapter.WithVaultService(vaultService),
 				httpAdapter.WithReconciliationService(reconcileService),
+				httpAdapter.WithDebtService(debtService),
 				httpAdapter.WithSyncService(syncService),
 				httpAdapter.WithSyncRateLimiter(syncLimiter),
 				httpAdapter.WithTokenManager(tokenManager),

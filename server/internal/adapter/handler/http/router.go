@@ -21,6 +21,7 @@ type RouterOptions struct {
 	ExchangeRateService   port.ExchangeRateService
 	VaultService          port.VaultService
 	ReconciliationService port.ReconciliationService
+	DebtService           port.DebtService
 	TokenManager          port.TokenManager
 	FXRateLimiter        *RateLimiter
 	SyncRateLimiter      *SlidingWindowLimiter
@@ -82,6 +83,12 @@ func WithVaultService(vaultService port.VaultService) RouterOption {
 func WithReconciliationService(reconciliationService port.ReconciliationService) RouterOption {
 	return func(o *RouterOptions) {
 		o.ReconciliationService = reconciliationService
+	}
+}
+
+func WithDebtService(debtService port.DebtService) RouterOption {
+	return func(o *RouterOptions) {
+		o.DebtService = debtService
 	}
 }
 
@@ -191,6 +198,16 @@ func SetupRouter(
 					protected.Get("/accounts/{id}/reconciliations", reconcileHandler.ListReconciliationLogs)
 				}
 
+				if options.DebtService != nil {
+					debtHandler := NewDebtHandler(options.DebtService)
+					protected.Route("/debts", func(debts chi.Router) {
+						debts.Get("/", debtHandler.ListDebts)
+						debts.Post("/", debtHandler.CreateDebt)
+						debts.Post("/{id}/settle", debtHandler.SettleDebt)
+						debts.Delete("/{id}", debtHandler.DeleteDebt)
+					})
+				}
+
 				if options.CategoryService != nil {
 					categoryHandler := NewCategoryHandler(options.CategoryService)
 					protected.Route("/categories", func(cat chi.Router) {
@@ -253,6 +270,8 @@ func SetupRouter(
 			api.HandleFunc("/accounts", unavailable)
 			api.HandleFunc("/accounts/*", unavailable)
 			api.HandleFunc("/vaults/*", unavailable)
+			api.HandleFunc("/debts", unavailable)
+			api.HandleFunc("/debts/*", unavailable)
 			api.HandleFunc("/categories", unavailable)
 			api.HandleFunc("/categories/*", unavailable)
 			api.HandleFunc("/transactions", unavailable)
