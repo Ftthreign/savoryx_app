@@ -3,18 +3,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:injectable/injectable.dart';
-import 'package:savoryx/features/notification_parser/data/models/bank_notification_event.dart';
+import 'package:savoryx/features/notification_parser/domain/entities/bank_notification_event.dart';
+import 'package:savoryx/features/notification_parser/domain/repositories/notification_listener_gateway.dart';
 
 /// Contract bridging Android NotificationListenerService permission and live events to Dart.
-abstract class NotificationChannelBridge {
-  Future<bool> isNotificationPermissionGranted();
+abstract class NotificationChannelBridge implements NotificationListenerGateway {}
 
-  Future<bool> openNotificationSettings();
-
-  Stream<BankNotificationEvent> watchNotifications();
-}
-
-@LazySingleton(as: NotificationChannelBridge)
+@LazySingleton(as: NotificationListenerGateway)
 class NotificationChannelBridgeImpl implements NotificationChannelBridge {
   const NotificationChannelBridgeImpl()
       : _methodChannel = const MethodChannel(methodChannelName),

@@ -132,7 +132,16 @@ class ConnectivitySyncListener {
     _disposed = true;
     _debounceTimer?.cancel();
     _debounceTimer = null;
-    await _subscription?.cancel();
+    final sub = _subscription;
     _subscription = null;
+    if (sub != null) {
+      try {
+        await sub.cancel().timeout(const Duration(milliseconds: 250));
+      } on TimeoutException {
+        // Platform EventChannel cancel may not respond during headless teardown.
+      } on MissingPluginException {
+        // Expected when running outside mobile runtime.
+      }
+    }
   }
 }

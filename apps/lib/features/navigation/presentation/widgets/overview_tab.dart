@@ -25,6 +25,11 @@ import 'package:savoryx/features/navigation/domain/entities/safe_to_spend_entity
 import 'package:savoryx/features/navigation/presentation/bloc/overview_bloc.dart';
 import 'package:savoryx/features/navigation/presentation/bloc/overview_event.dart';
 import 'package:savoryx/features/navigation/presentation/bloc/overview_state.dart';
+import 'package:savoryx/features/notification_parser/domain/entities/draft_transaction_entity.dart';
+import 'package:savoryx/features/notification_parser/presentation/bloc/notification_parser_bloc.dart';
+import 'package:savoryx/features/notification_parser/presentation/bloc/notification_parser_event.dart';
+import 'package:savoryx/features/notification_parser/presentation/bloc/notification_parser_state.dart';
+import 'package:savoryx/features/notification_parser/presentation/widgets/draft_notification_banner.dart';
 import 'package:savoryx/features/search/domain/entities/search_filter_entity.dart';
 import 'package:savoryx/features/search/presentation/bloc/search_bloc.dart';
 import 'package:savoryx/features/search/presentation/bloc/search_event.dart';
@@ -50,11 +55,15 @@ class OverviewTab extends StatefulWidget {
     this.bloc,
     this.syncBloc,
     this.budgetBloc,
+    this.notificationParserBloc,
+    this.initialCategories,
   });
 
   final OverviewBloc? bloc;
   final SyncBloc? syncBloc;
   final BudgetBloc? budgetBloc;
+  final NotificationParserBloc? notificationParserBloc;
+  final List<CategoryEntity>? initialCategories;
 
   @override
   State<OverviewTab> createState() => _OverviewTabState();
@@ -63,6 +72,8 @@ class OverviewTab extends StatefulWidget {
 class _OverviewTabState extends State<OverviewTab> {
   SyncBloc? _resolvedSyncBloc;
   BudgetBloc? _ownedBudgetBloc;
+  List<CategoryEntity> _categories = const <CategoryEntity>[];
+  bool _didTriggerCategoryLoad = false;
 
   static String currentPeriodString() {
     final now = DateTime.now().toUtc();
@@ -72,6 +83,8 @@ class _OverviewTabState extends State<OverviewTab> {
   @override
   void initState() {
     super.initState();
+    _categories = widget.initialCategories ?? const <CategoryEntity>[];
+
     if (widget.syncBloc != null) {
       _resolvedSyncBloc = widget.syncBloc;
     } else if (getIt.isRegistered<SyncBloc>()) {
@@ -84,6 +97,31 @@ class _OverviewTabState extends State<OverviewTab> {
     }
   }
 
+  Future<void> _loadCategories() async {
+    try {
+      final loaded = await getIt<GetCategoriesUseCase>().call();
+      if (mounted) {
+        setState(() => _categories = loaded);
+      }
+    } on Exception {
+      // Categories remain optional for draft suggestion label display.
+    } on StateError {
+      // Database may already be closed during test teardown.
+    }
+  }
+
+  NotificationParserBloc? _resolveParserBloc(BuildContext context) {
+    if (widget.notificationParserBloc != null) {
+      return widget.notificationParserBloc;
+    }
+    final provider =
+        context.findAncestorWidgetOfExactType<BlocProvider<NotificationParserBloc>>();
+    if (provider != null) {
+      return BlocProvider.of<NotificationParserBloc>(context, listen: false);
+    }
+    return null;
+  }
+
   @override
   void dispose() {
     _ownedBudgetBloc?.close();
@@ -94,9 +132,19 @@ class _OverviewTabState extends State<OverviewTab> {
   Widget build(BuildContext context) {
     final activeSyncBloc = widget.syncBloc ?? _resolvedSyncBloc;
     final activeBudgetBloc = widget.budgetBloc ?? _ownedBudgetBloc;
+    final activeParserBloc = _resolveParserBloc(context);
+    if (activeParserBloc != null &&
+        !_didTriggerCategoryLoad &&
+        widget.initialCategories == null &&
+        getIt.isRegistered<GetCategoriesUseCase>()) {
+      _didTriggerCategoryLoad = true;
+      unawaited(_loadCategories());
+    }
     Widget content = _OverviewContentView(
       hasSyncBloc: activeSyncBloc != null,
       hasBudgetBloc: activeBudgetBloc != null,
+      hasNotificationParserBloc: activeParserBloc != null,
+      categories: _categories,
     );
 
     if (activeSyncBloc != null) {
@@ -109,6 +157,13 @@ class _OverviewTabState extends State<OverviewTab> {
     if (activeBudgetBloc != null) {
       content = BlocProvider<BudgetBloc>.value(
         value: activeBudgetBloc,
+        child: content,
+      );
+    }
+
+    if (widget.notificationParserBloc != null) {
+      content = BlocProvider<NotificationParserBloc>.value(
+        value: widget.notificationParserBloc!,
         child: content,
       );
     }
@@ -127,14 +182,25 @@ class _OverviewTabState extends State<OverviewTab> {
   }
 }
 
-class _OverviewContentView extends StatelessWidget {
+class _OverviewContentView extends StatefulWidget {
   const _OverviewContentView({
     this.hasSyncBloc = false,
     this.hasBudgetBloc = false,
+    this.hasNotificationParserBloc = false,
+    this.categories = const <CategoryEntity>[],
   });
 
   final bool hasSyncBloc;
   final bool hasBudgetBloc;
+  final bool hasNotificationParserBloc;
+  final List<CategoryEntity> categories;
+
+  @override
+  State<_OverviewContentView> createState() => _OverviewContentViewState();
+}
+
+class _OverviewContentViewState extends State<_OverviewContentView> {
+  bool _dismissedPermissionPrompt = false;
 
   Future<void> _openCurrencyPicker(
     BuildContext context,
@@ -175,7 +241,7 @@ class _OverviewContentView extends StatelessWidget {
   }
 
   Future<void> _handleRefresh(BuildContext context) async {
-    if (hasSyncBloc) {
+    if (widget.hasSyncBloc) {
       final activeSyncBloc = context.read<SyncBloc>();
       final completer = Completer<void>();
       activeSyncBloc
@@ -184,11 +250,16 @@ class _OverviewContentView extends StatelessWidget {
     }
     if (context.mounted) {
       context.read<OverviewBloc>().add(const OverviewLoadStarted());
-      if (hasBudgetBloc) {
+      if (widget.hasBudgetBloc) {
         context.read<BudgetBloc>().add(
               BudgetEvent.loadPeriod(
                 period: _OverviewTabState.currentPeriodString(),
               ),
+            );
+      }
+      if (widget.hasNotificationParserBloc) {
+        context.read<NotificationParserBloc>().add(
+              const NotificationParserEvent.refreshPermissionRequested(),
             );
       }
     }
@@ -207,7 +278,8 @@ class _OverviewContentView extends StatelessWidget {
     String? period,
     List<BudgetEntity> existingBudgets = const [],
   }) {
-    final BudgetBloc? bloc = hasBudgetBloc ? context.read<BudgetBloc>() : null;
+    final BudgetBloc? bloc =
+        widget.hasBudgetBloc ? context.read<BudgetBloc>() : null;
     BudgetSetupSheet.show(
       context,
       period: period ?? _OverviewTabState.currentPeriodString(),
@@ -218,7 +290,7 @@ class _OverviewContentView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<OverviewBloc, OverviewState>(
+    Widget body = BlocBuilder<OverviewBloc, OverviewState>(
       builder: (context, state) {
         return SafeArea(
           bottom: false,
@@ -257,7 +329,7 @@ class _OverviewContentView extends StatelessWidget {
                       const SizedBox(width: 8.0),
                       Row(
                         children: [
-                          if (hasSyncBloc)
+                          if (widget.hasSyncBloc)
                             BlocBuilder<SyncBloc, SyncState>(
                               builder: (syncCtx, syncState) {
                                 return SyncStatusIndicator(
@@ -482,7 +554,7 @@ class _OverviewContentView extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (hasBudgetBloc)
+                  if (widget.hasBudgetBloc)
                     BlocBuilder<BudgetBloc, BudgetState>(
                       builder: (budgetCtx, budgetState) {
                         if (budgetState is BudgetLoaded &&
@@ -504,6 +576,84 @@ class _OverviewContentView extends StatelessWidget {
                             ),
                           );
                         }
+                        return const SizedBox.shrink();
+                      },
+                    ),
+                  if (widget.hasNotificationParserBloc)
+                    BlocBuilder<NotificationParserBloc, NotificationParserState>(
+                      builder: (parserCtx, parserState) {
+                        final drafts = switch (parserState) {
+                          NotificationParserLoaded(:final drafts) => drafts,
+                          NotificationParserFailure(:final drafts) => drafts,
+                          NotificationParserLoading(:final drafts) => drafts,
+                          NotificationParserInitial() =>
+                            const <DraftTransactionEntity>[],
+                        };
+                        final isSubmitting = switch (parserState) {
+                          NotificationParserLoaded(:final isSubmitting) =>
+                            isSubmitting,
+                          _ => false,
+                        };
+                        final hasPermission = switch (parserState) {
+                          NotificationParserLoaded(
+                            :final hasNotificationPermission,
+                          ) =>
+                            hasNotificationPermission,
+                          NotificationParserFailure(
+                            :final hasNotificationPermission,
+                          ) =>
+                            hasNotificationPermission,
+                          _ => true,
+                        };
+
+                        if (drafts.isNotEmpty) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 16.0),
+                            child: DraftNotificationBanner(
+                              drafts: drafts,
+                              accounts: state.accounts,
+                              categories: widget.categories,
+                              isSubmitting: isSubmitting,
+                              onApprove: (draftId, accountId, categoryId) {
+                                parserCtx.read<NotificationParserBloc>().add(
+                                      NotificationParserEvent
+                                          .quickApproveRequested(
+                                        draftId: draftId,
+                                        accountId: accountId,
+                                        categoryId: categoryId,
+                                      ),
+                                    );
+                              },
+                              onDismiss: (draftId) {
+                                parserCtx.read<NotificationParserBloc>().add(
+                                      NotificationParserEvent.dismissRequested(
+                                        draftId,
+                                      ),
+                                    );
+                              },
+                            ),
+                          );
+                        }
+
+                        if (!hasPermission && !_dismissedPermissionPrompt) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 16.0),
+                            child: _QrisOnboardingPromptCard(
+                              onEnable: () {
+                                parserCtx.read<NotificationParserBloc>().add(
+                                      const NotificationParserEvent
+                                          .openPermissionSettingsRequested(),
+                                    );
+                              },
+                              onDismiss: () {
+                                setState(
+                                  () => _dismissedPermissionPrompt = true,
+                                );
+                              },
+                            ),
+                          );
+                        }
+
                         return const SizedBox.shrink();
                       },
                     ),
@@ -540,6 +690,56 @@ class _OverviewContentView extends StatelessWidget {
           ),
         );
       },
+    );
+
+    if (!widget.hasNotificationParserBloc) {
+      return body;
+    }
+
+    return BlocListener<NotificationParserBloc, NotificationParserState>(
+      listenWhen: (previous, current) {
+        final prevTxId = previous is NotificationParserLoaded
+            ? previous.lastApprovedTxId
+            : null;
+        final currTxId = current is NotificationParserLoaded
+            ? current.lastApprovedTxId
+            : null;
+        final currFailure =
+            current is NotificationParserFailure ? current.message : null;
+        final prevFailure =
+            previous is NotificationParserFailure ? previous.message : null;
+        return (currTxId != null && currTxId != prevTxId) ||
+            (currFailure != null && currFailure != prevFailure);
+      },
+      listener: (listenerCtx, parserState) {
+        if (parserState is NotificationParserLoaded &&
+            parserState.lastApprovedTxId != null) {
+          listenerCtx.read<OverviewBloc>().add(const OverviewLoadStarted());
+          if (widget.hasBudgetBloc) {
+            listenerCtx.read<BudgetBloc>().add(
+                  BudgetEvent.loadPeriod(
+                    period: _OverviewTabState.currentPeriodString(),
+                  ),
+                );
+          }
+          ScaffoldMessenger.of(listenerCtx).showSnackBar(
+            SnackBar(
+              content: Text(
+                parserState.statusMessage ?? 'Mutasi QRIS berhasil dicatat.',
+              ),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        } else if (parserState is NotificationParserFailure) {
+          ScaffoldMessenger.of(listenerCtx).showSnackBar(
+            SnackBar(
+              content: Text(parserState.message),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+      },
+      child: body,
     );
   }
 
@@ -1023,6 +1223,80 @@ class _OverviewSearchSheetState extends State<_OverviewSearchSheet> {
                 );
               },
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QrisOnboardingPromptCard extends StatelessWidget {
+  const _QrisOnboardingPromptCard({
+    required this.onEnable,
+    required this.onDismiss,
+  });
+
+  final VoidCallback onEnable;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return ClayCard(
+      key: const ValueKey<String>('overview_qris_permission_prompt'),
+      borderRadius: BorderRadius.circular(AppConstants.clayCardBorderRadius),
+      padding: const EdgeInsets.all(14.0),
+      color: isDark
+          ? ClayColors.surfaceContainerDark
+          : ClayColors.surfaceContainerLow,
+      child: Row(
+        children: <Widget>[
+          const Icon(
+            Icons.qr_code_scanner_rounded,
+            size: 26.0,
+            color: ClayColors.tertiaryAccent,
+          ),
+          const SizedBox(width: 12.0),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'Deteksi QRIS Otomatis (Offline)',
+                  style: ClayTypography.labelLg(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2.0),
+                Text(
+                  'Aktifkan izin notifikasi untuk membuat draf transaksi otomatis.',
+                  style: ClayTypography.bodySm(
+                    color: isDark
+                        ? ClayColors.onSurfaceVariantDark
+                        : ClayColors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8.0),
+          ClayButton(
+            key: const ValueKey<String>('overview_enable_qris_button'),
+            color: ClayColors.tertiaryContainer,
+            borderRadius: BorderRadius.circular(14.0),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 10.0, vertical: 8.0),
+            onTap: onEnable,
+            child: Text(
+              'Aktifkan',
+              style: ClayTypography.labelSm(color: ClayColors.onTertiary),
+            ),
+          ),
+          IconButton(
+            key: const ValueKey<String>('overview_dismiss_qris_prompt_button'),
+            onPressed: onDismiss,
+            icon: const Icon(Icons.close_rounded, size: 18.0),
+            tooltip: 'Tutup ajakan QRIS',
           ),
         ],
       ),

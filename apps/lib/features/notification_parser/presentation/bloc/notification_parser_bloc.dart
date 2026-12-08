@@ -4,9 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:savoryx/core/error/exceptions.dart';
 import 'package:savoryx/core/utils/bank_regex_parser.dart';
-import 'package:savoryx/features/notification_parser/data/datasources/notification_channel_bridge.dart';
-import 'package:savoryx/features/notification_parser/data/models/bank_notification_event.dart';
+import 'package:savoryx/features/notification_parser/domain/entities/bank_notification_event.dart';
 import 'package:savoryx/features/notification_parser/domain/entities/draft_transaction_entity.dart';
+import 'package:savoryx/features/notification_parser/domain/repositories/notification_listener_gateway.dart';
 import 'package:savoryx/features/notification_parser/domain/usecases/approve_draft_transaction_usecase.dart';
 import 'package:savoryx/features/notification_parser/domain/usecases/dismiss_draft_transaction_usecase.dart';
 import 'package:savoryx/features/notification_parser/domain/usecases/save_parsed_draft_usecase.dart';
@@ -24,7 +24,7 @@ class NotificationParserBloc
     required SaveParsedDraftUseCase saveParsedDraftUseCase,
     required ApproveDraftTransactionUseCase approveDraftTransactionUseCase,
     required DismissDraftTransactionUseCase dismissDraftTransactionUseCase,
-    required NotificationChannelBridge channelBridge,
+    required NotificationListenerGateway channelBridge,
   })  : _watchPendingDraftsUseCase = watchPendingDraftsUseCase,
         _saveParsedDraftUseCase = saveParsedDraftUseCase,
         _approveDraftTransactionUseCase = approveDraftTransactionUseCase,
@@ -48,19 +48,21 @@ class NotificationParserBloc
   final SaveParsedDraftUseCase _saveParsedDraftUseCase;
   final ApproveDraftTransactionUseCase _approveDraftTransactionUseCase;
   final DismissDraftTransactionUseCase _dismissDraftTransactionUseCase;
-  final NotificationChannelBridge _channelBridge;
+  final NotificationListenerGateway _channelBridge;
 
   StreamSubscription<List<DraftTransactionEntity>>? _draftsSub;
   StreamSubscription<BankNotificationEvent>? _nativeNotifSub;
 
   List<DraftTransactionEntity> _latestDrafts = const <DraftTransactionEntity>[];
   bool _hasPermission = false;
+  bool _listenNativeStreamRequested = false;
 
   Future<void> _onStarted(
     NotificationParserStarted event,
     Emitter<NotificationParserState> emit,
   ) async {
     emit(NotificationParserState.loading(drafts: _latestDrafts));
+    _listenNativeStreamRequested = event.listenNativeStream;
 
     await _draftsSub?.cancel();
     _draftsSub = _watchPendingDraftsUseCase().listen(
@@ -68,22 +70,31 @@ class NotificationParserBloc
       onError: (Object error) => addError(error),
     );
 
-    if (event.listenNativeStream) {
-      await _nativeNotifSub?.cancel();
-      _nativeNotifSub = _channelBridge.watchNotifications().listen(
-        (rawEvent) =>
-            add(NotificationParserEvent.notificationReceived(rawEvent)),
-        onError: (Object error) => addError(error),
-      );
-    }
-
     _hasPermission = await _channelBridge.isNotificationPermissionGranted();
+    await _syncNativeStreamSubscription();
+
     emit(
       NotificationParserState.loaded(
         drafts: _latestDrafts,
         hasNotificationPermission: _hasPermission,
       ),
     );
+  }
+
+  Future<void> _syncNativeStreamSubscription() async {
+    if (_listenNativeStreamRequested && _hasPermission) {
+      if (_nativeNotifSub != null) {
+        return;
+      }
+      _nativeNotifSub = _channelBridge.watchNotifications().listen(
+        (rawEvent) =>
+            add(NotificationParserEvent.notificationReceived(rawEvent)),
+        onError: (Object error) => addError(error),
+      );
+    } else {
+      await _nativeNotifSub?.cancel();
+      _nativeNotifSub = null;
+    }
   }
 
   Future<void> _onNotificationReceived(
@@ -190,6 +201,7 @@ class NotificationParserBloc
     Emitter<NotificationParserState> emit,
   ) async {
     _hasPermission = await _channelBridge.isNotificationPermissionGranted();
+    await _syncNativeStreamSubscription();
     emit(
       NotificationParserState.loaded(
         drafts: _latestDrafts,

@@ -4,10 +4,10 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:savoryx/core/error/exceptions.dart';
 import 'package:savoryx/core/utils/bank_regex_parser.dart';
-import 'package:savoryx/features/notification_parser/data/datasources/notification_channel_bridge.dart';
-import 'package:savoryx/features/notification_parser/data/models/bank_notification_event.dart';
+import 'package:savoryx/features/notification_parser/domain/entities/bank_notification_event.dart';
 import 'package:savoryx/features/notification_parser/domain/entities/draft_transaction_entity.dart';
 import 'package:savoryx/features/notification_parser/domain/repositories/draft_transaction_repository.dart';
+import 'package:savoryx/features/notification_parser/domain/repositories/notification_listener_gateway.dart';
 import 'package:savoryx/features/notification_parser/domain/usecases/approve_draft_transaction_usecase.dart';
 import 'package:savoryx/features/notification_parser/domain/usecases/dismiss_draft_transaction_usecase.dart';
 import 'package:savoryx/features/notification_parser/domain/usecases/save_parsed_draft_usecase.dart';
@@ -87,7 +87,7 @@ class _FakeDraftRepository implements DraftTransactionRepository {
   Future<void> dispose() => _controller.close();
 }
 
-class _FakeChannelBridge implements NotificationChannelBridge {
+class _FakeChannelBridge implements NotificationListenerGateway {
   final StreamController<BankNotificationEvent> _eventsController =
       StreamController<BankNotificationEvent>.broadcast();
 

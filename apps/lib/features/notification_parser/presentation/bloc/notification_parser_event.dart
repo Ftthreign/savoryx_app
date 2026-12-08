@@ -1,5 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:savoryx/features/notification_parser/data/models/bank_notification_event.dart';
+import 'package:savoryx/features/notification_parser/domain/entities/bank_notification_event.dart';
 import 'package:savoryx/features/notification_parser/domain/entities/draft_transaction_entity.dart';
 
 part 'notification_parser_event.freezed.dart';
