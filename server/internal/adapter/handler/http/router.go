@@ -23,6 +23,7 @@ type RouterOptions struct {
 	ReconciliationService port.ReconciliationService
 	DebtService           port.DebtService
 	BudgetService         port.BudgetService
+	AnalyticsService      port.AnalyticsService
 	TokenManager          port.TokenManager
 	FXRateLimiter        *RateLimiter
 	SyncRateLimiter      *SlidingWindowLimiter
@@ -96,6 +97,12 @@ func WithDebtService(debtService port.DebtService) RouterOption {
 func WithBudgetService(budgetService port.BudgetService) RouterOption {
 	return func(o *RouterOptions) {
 		o.BudgetService = budgetService
+	}
+}
+
+func WithAnalyticsService(analyticsService port.AnalyticsService) RouterOption {
+	return func(o *RouterOptions) {
+		o.AnalyticsService = analyticsService
 	}
 }
 
@@ -224,6 +231,15 @@ func SetupRouter(
 					})
 				}
 
+				if options.AnalyticsService != nil {
+					analyticsHandler := NewAnalyticsHandler(options.AnalyticsService)
+					protected.Route("/analytics", func(analytics chi.Router) {
+						analytics.Get("/breakdown", analyticsHandler.GetBreakdown)
+						analytics.Get("/trends", analyticsHandler.GetTrends)
+						analytics.Get("/velocity", analyticsHandler.GetVelocity)
+					})
+				}
+
 				if options.CategoryService != nil {
 					categoryHandler := NewCategoryHandler(options.CategoryService)
 					protected.Route("/categories", func(cat chi.Router) {
@@ -290,6 +306,7 @@ func SetupRouter(
 			api.HandleFunc("/debts/*", unavailable)
 			api.HandleFunc("/budgets", unavailable)
 			api.HandleFunc("/budgets/*", unavailable)
+			api.HandleFunc("/analytics/*", unavailable)
 			api.HandleFunc("/categories", unavailable)
 			api.HandleFunc("/categories/*", unavailable)
 			api.HandleFunc("/transactions", unavailable)

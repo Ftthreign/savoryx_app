@@ -1148,6 +1148,120 @@ components:
           items:
             $ref: '#/components/schemas/BudgetResponse'
 
+    CategorySpendingItemResponse:
+      type: object
+      properties:
+        category_id:
+          type: string
+          format: uuid
+          nullable: true
+        category_name:
+          type: string
+        icon:
+          type: string
+        color_hex:
+          type: string
+        is_wants:
+          type: boolean
+        total_amount:
+          type: string
+        percentage_basis_points:
+          type: integer
+          format: int64
+        transaction_count:
+          type: integer
+          format: int64
+
+    CategoryBreakdownResponse:
+      type: object
+      properties:
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        total_expense:
+          type: string
+        needs_total:
+          type: string
+        wants_total:
+          type: string
+        needs_percentage_basis_points:
+          type: integer
+          format: int64
+        wants_percentage_basis_points:
+          type: integer
+          format: int64
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategorySpendingItemResponse'
+
+    MonthlyTrendPointResponse:
+      type: object
+      properties:
+        period:
+          type: string
+        income_total:
+          type: string
+        expense_total:
+          type: string
+        net_cashflow:
+          type: string
+        savings_rate_basis_points:
+          type: integer
+          format: int64
+        transaction_count:
+          type: integer
+          format: int64
+
+    MonthlyTrendSummaryResponse:
+      type: object
+      properties:
+        months:
+          type: integer
+        total_income:
+          type: string
+        total_expense:
+          type: string
+        net_change:
+          type: string
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthlyTrendPointResponse'
+
+    FinancialVelocityResponse:
+      type: object
+      properties:
+        period:
+          type: string
+        current_net_worth:
+          type: string
+        prior_quarter_net_worth:
+          type: string
+        net_worth_velocity_basis_points:
+          type: integer
+          format: int64
+        savings_rate_basis_points:
+          type: integer
+          format: int64
+        needs_percentage_basis_points:
+          type: integer
+          format: int64
+        wants_percentage_basis_points:
+          type: integer
+          format: int64
+        average_daily_spend:
+          type: string
+        projected_month_end_spend:
+          type: string
+        elapsed_days:
+          type: integer
+        total_days:
+          type: integer
+
 paths:
   /healthz:
     get:
@@ -2692,6 +2806,111 @@ paths:
                     $ref: '#/components/schemas/RolloverResultResponse'
         '400':
           description: Invalid period format or negative max_surplus_cap
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/analytics/breakdown:
+    get:
+      summary: Get category spending breakdown and Needs vs Wants ratio
+      tags:
+        - Analytics
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: start_date
+          in: query
+          required: false
+          description: Inclusive start date (YYYY-MM-DD UTC). Must be paired with end_date; defaults to current UTC month.
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          required: false
+          description: Inclusive end date (YYYY-MM-DD UTC).
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Category spending breakdown retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CategoryBreakdownResponse'
+        '400':
+          description: Invalid or unbounded date range
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/analytics/trends:
+    get:
+      summary: Get multi-month income vs expense cashflow trends
+      tags:
+        - Analytics
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: months
+          in: query
+          required: false
+          description: Number of trailing UTC months (1..24, defaults to 12).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 24
+            default: 12
+      responses:
+        '200':
+          description: Monthly trend summary retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MonthlyTrendSummaryResponse'
+        '400':
+          description: Invalid months window parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /api/v1/analytics/velocity:
+    get:
+      summary: Get savings rate velocity, Net Worth growth velocity, and month-end spend projection
+      tags:
+        - Analytics
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          required: false
+          description: Target month formatted as YYYY-MM (defaults to current UTC month).
+          schema:
+            type: string
+            pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+      responses:
+        '200':
+          description: Financial velocity metrics retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/FinancialVelocityResponse'
+        '400':
+          description: Invalid period parameter
           content:
             application/json:
               schema:
