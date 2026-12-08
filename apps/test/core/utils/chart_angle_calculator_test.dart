@@ -57,5 +57,76 @@ void main() {
       expect(ChartAngleCalculator.normalizeMillidegrees(45000), 9000);
       expect(ChartAngleCalculator.normalizeMillidegrees(36000), 0);
     });
+
+    test('hitTestPolar resolves slices accurately and ignores center hole / outer margin', () {
+      final List<ChartAngleSegment> segments =
+          ChartAngleCalculator.computeSegments(<int>[500, 500]);
+
+      // Segment 0 starts at -90deg (12 o'clock) clockwise to +90deg (6 o'clock -> right half)
+      expect(
+        ChartAngleCalculator.hitTestPolar(
+          dx: 80.0,
+          dy: 0.0,
+          innerRadius: 50.0,
+          outerRadius: 110.0,
+          segments: segments,
+        ),
+        0,
+      );
+
+      // Segment 1 spans +90deg to +270deg (left half, e.g. dx = -80, dy = 0)
+      expect(
+        ChartAngleCalculator.hitTestPolar(
+          dx: -80.0,
+          dy: 0.0,
+          innerRadius: 50.0,
+          outerRadius: 110.0,
+          segments: segments,
+        ),
+        1,
+      );
+
+      // Wrap-around check near 11 o'clock (dx = -40, dy = -69 => inside left-top slice 1)
+      expect(
+        ChartAngleCalculator.hitTestPolar(
+          dx: -40.0,
+          dy: -69.0,
+          innerRadius: 50.0,
+          outerRadius: 110.0,
+          segments: segments,
+        ),
+        1,
+      );
+
+      // Inside donut center hole -> null
+      expect(
+        ChartAngleCalculator.hitTestPolar(
+          dx: 10.0,
+          dy: 10.0,
+          innerRadius: 50.0,
+          outerRadius: 110.0,
+          segments: segments,
+        ),
+        isNull,
+      );
+
+      // Beyond outer ring -> null
+      expect(
+        ChartAngleCalculator.hitTestPolar(
+          dx: 130.0,
+          dy: 0.0,
+          innerRadius: 50.0,
+          outerRadius: 110.0,
+          segments: segments,
+        ),
+        isNull,
+      );
+    });
+
+    test('formatBasisPointsPercentage formats deterministically without floats', () {
+      expect(ChartAngleCalculator.formatBasisPointsPercentage(6050), '60.5%');
+      expect(ChartAngleCalculator.formatBasisPointsPercentage(10000), '100.0%');
+      expect(ChartAngleCalculator.formatBasisPointsPercentage(0), '0.0%');
+    });
   });
 }

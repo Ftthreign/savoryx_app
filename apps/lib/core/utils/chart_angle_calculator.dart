@@ -99,4 +99,59 @@ abstract final class ChartAngleCalculator {
     final int mod = millidegrees % fullCircleMillidegrees;
     return mod < 0 ? mod + fullCircleMillidegrees : mod;
   }
+
+  /// Resolves which [ChartAngleSegment] contains Cartesian offset ([dx], [dy])
+  /// relative to the donut center, returning null if outside `[innerRadius, outerRadius]`.
+  static int? hitTestPolar({
+    required double dx,
+    required double dy,
+    required double innerRadius,
+    required double outerRadius,
+    required List<ChartAngleSegment> segments,
+  }) {
+    if (segments.isEmpty || outerRadius <= innerRadius) {
+      return null;
+    }
+
+    final double distance = math.sqrt((dx * dx) + (dy * dy));
+    if (distance < innerRadius || distance > outerRadius) {
+      return null;
+    }
+
+    final double radians = math.atan2(dy, dx);
+    final int touchedMillidegrees =
+        normalizeMillidegrees((radians * 18000.0 / math.pi).round());
+
+    for (final ChartAngleSegment seg in segments) {
+      if (seg.sweepMillidegrees <= 0) {
+        continue;
+      }
+      if (seg.sweepMillidegrees >= fullCircleMillidegrees) {
+        return seg.index;
+      }
+
+      final int startNorm = normalizeMillidegrees(seg.startMillidegrees);
+      final int endNorm = startNorm + seg.sweepMillidegrees;
+
+      if (touchedMillidegrees >= startNorm && touchedMillidegrees < endNorm) {
+        return seg.index;
+      }
+      if (endNorm > fullCircleMillidegrees &&
+          (touchedMillidegrees + fullCircleMillidegrees) < endNorm) {
+        return seg.index;
+      }
+    }
+
+    return null;
+  }
+
+  /// Formats integer basis points (0..10000) into single-decimal percent label (e.g. 6050 -> "60.5%").
+  static String formatBasisPointsPercentage(int basisPoints) {
+    final int clamped =
+        basisPoints.clamp(0, FinancialMath.basisPointsScale);
+    final int tenths = clamped ~/ 10;
+    final int whole = tenths ~/ 10;
+    final int frac = tenths % 10;
+    return '$whole.$frac%';
+  }
 }
