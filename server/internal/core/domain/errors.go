@@ -29,4 +29,6 @@ var (
 	ErrBudgetNotFound             = errors.New("budget record not found")
 	ErrInvalidBudgetPeriod        = errors.New("budget period must match YYYY-MM format")
 	ErrInvalidRolloverCap         = errors.New("max surplus carry-forward cap cannot be negative")
+	ErrInvalidDateRange           = errors.New("invalid analytics date range")
+	ErrInvalidMonthsWindow        = errors.New("analytics months window must be between 1 and 24")
 )
