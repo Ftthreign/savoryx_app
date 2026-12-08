@@ -2522,6 +2522,1207 @@ class LocalOutboxMutationsCompanion
   }
 }
 
+class $LocalVaultsTable extends LocalVaults
+    with TableInfo<$LocalVaultsTable, LocalVault> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalVaultsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _accountIdMeta =
+      const VerificationMeta('accountId');
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+      'account_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES local_accounts (id)'));
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      additionalChecks:
+          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 100),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _targetAmountMeta =
+      const VerificationMeta('targetAmount');
+  @override
+  late final GeneratedColumn<BigInt> targetAmount = GeneratedColumn<BigInt>(
+      'target_amount', aliasedName, true,
+      type: DriftSqlType.bigInt, requiredDuringInsert: false);
+  static const VerificationMeta _currentBalanceMeta =
+      const VerificationMeta('currentBalance');
+  @override
+  late final GeneratedColumn<BigInt> currentBalance = GeneratedColumn<BigInt>(
+      'current_balance', aliasedName, false,
+      type: DriftSqlType.bigInt,
+      requiredDuringInsert: false,
+      clientDefault: () => BigInt.zero);
+  static const VerificationMeta _targetDateMeta =
+      const VerificationMeta('targetDate');
+  @override
+  late final GeneratedColumn<DateTime> targetDate = GeneratedColumn<DateTime>(
+      'target_date', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+      'icon', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('vault'));
+  static const VerificationMeta _colorHexMeta =
+      const VerificationMeta('colorHex');
+  @override
+  late final GeneratedColumn<String> colorHex = GeneratedColumn<String>(
+      'color_hex', aliasedName, false,
+      additionalChecks:
+          GeneratedColumn.checkTextLength(minTextLength: 7, maxTextLength: 7),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('#8DB355'));
+  static const VerificationMeta _isLockedMeta =
+      const VerificationMeta('isLocked');
+  @override
+  late final GeneratedColumn<bool> isLocked = GeneratedColumn<bool>(
+      'is_locked', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_locked" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _isSyncedMeta =
+      const VerificationMeta('isSynced');
+  @override
+  late final GeneratedColumn<bool> isSynced = GeneratedColumn<bool>(
+      'is_synced', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_synced" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        accountId,
+        name,
+        targetAmount,
+        currentBalance,
+        targetDate,
+        icon,
+        colorHex,
+        isLocked,
+        createdAt,
+        updatedAt,
+        deletedAt,
+        isSynced
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_vaults';
+  @override
+  VerificationContext validateIntegrity(Insertable<LocalVault> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(_accountIdMeta,
+          accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta));
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('target_amount')) {
+      context.handle(
+          _targetAmountMeta,
+          targetAmount.isAcceptableOrUnknown(
+              data['target_amount']!, _targetAmountMeta));
+    }
+    if (data.containsKey('current_balance')) {
+      context.handle(
+          _currentBalanceMeta,
+          currentBalance.isAcceptableOrUnknown(
+              data['current_balance']!, _currentBalanceMeta));
+    }
+    if (data.containsKey('target_date')) {
+      context.handle(
+          _targetDateMeta,
+          targetDate.isAcceptableOrUnknown(
+              data['target_date']!, _targetDateMeta));
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+          _iconMeta, icon.isAcceptableOrUnknown(data['icon']!, _iconMeta));
+    }
+    if (data.containsKey('color_hex')) {
+      context.handle(_colorHexMeta,
+          colorHex.isAcceptableOrUnknown(data['color_hex']!, _colorHexMeta));
+    }
+    if (data.containsKey('is_locked')) {
+      context.handle(_isLockedMeta,
+          isLocked.isAcceptableOrUnknown(data['is_locked']!, _isLockedMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
+    if (data.containsKey('is_synced')) {
+      context.handle(_isSyncedMeta,
+          isSynced.isAcceptableOrUnknown(data['is_synced']!, _isSyncedMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalVault map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalVault(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      accountId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}account_id'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      targetAmount: attachedDatabase.typeMapping
+          .read(DriftSqlType.bigInt, data['${effectivePrefix}target_amount']),
+      currentBalance: attachedDatabase.typeMapping.read(
+          DriftSqlType.bigInt, data['${effectivePrefix}current_balance'])!,
+      targetDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}target_date']),
+      icon: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}icon'])!,
+      colorHex: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}color_hex'])!,
+      isLocked: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_locked'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
+      isSynced: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_synced'])!,
+    );
+  }
+
+  @override
+  $LocalVaultsTable createAlias(String alias) {
+    return $LocalVaultsTable(attachedDatabase, alias);
+  }
+}
+
+class LocalVault extends DataClass implements Insertable<LocalVault> {
+  final String id;
+  final String accountId;
+  final String name;
+  final BigInt? targetAmount;
+  final BigInt currentBalance;
+  final DateTime? targetDate;
+  final String icon;
+  final String colorHex;
+  final bool isLocked;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final bool isSynced;
+  const LocalVault(
+      {required this.id,
+      required this.accountId,
+      required this.name,
+      this.targetAmount,
+      required this.currentBalance,
+      this.targetDate,
+      required this.icon,
+      required this.colorHex,
+      required this.isLocked,
+      required this.createdAt,
+      required this.updatedAt,
+      this.deletedAt,
+      required this.isSynced});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['account_id'] = Variable<String>(accountId);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || targetAmount != null) {
+      map['target_amount'] = Variable<BigInt>(targetAmount);
+    }
+    map['current_balance'] = Variable<BigInt>(currentBalance);
+    if (!nullToAbsent || targetDate != null) {
+      map['target_date'] = Variable<DateTime>(targetDate);
+    }
+    map['icon'] = Variable<String>(icon);
+    map['color_hex'] = Variable<String>(colorHex);
+    map['is_locked'] = Variable<bool>(isLocked);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['is_synced'] = Variable<bool>(isSynced);
+    return map;
+  }
+
+  LocalVaultsCompanion toCompanion(bool nullToAbsent) {
+    return LocalVaultsCompanion(
+      id: Value(id),
+      accountId: Value(accountId),
+      name: Value(name),
+      targetAmount: targetAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetAmount),
+      currentBalance: Value(currentBalance),
+      targetDate: targetDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetDate),
+      icon: Value(icon),
+      colorHex: Value(colorHex),
+      isLocked: Value(isLocked),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      isSynced: Value(isSynced),
+    );
+  }
+
+  factory LocalVault.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalVault(
+      id: serializer.fromJson<String>(json['id']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      name: serializer.fromJson<String>(json['name']),
+      targetAmount: serializer.fromJson<BigInt?>(json['targetAmount']),
+      currentBalance: serializer.fromJson<BigInt>(json['currentBalance']),
+      targetDate: serializer.fromJson<DateTime?>(json['targetDate']),
+      icon: serializer.fromJson<String>(json['icon']),
+      colorHex: serializer.fromJson<String>(json['colorHex']),
+      isLocked: serializer.fromJson<bool>(json['isLocked']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      isSynced: serializer.fromJson<bool>(json['isSynced']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'accountId': serializer.toJson<String>(accountId),
+      'name': serializer.toJson<String>(name),
+      'targetAmount': serializer.toJson<BigInt?>(targetAmount),
+      'currentBalance': serializer.toJson<BigInt>(currentBalance),
+      'targetDate': serializer.toJson<DateTime?>(targetDate),
+      'icon': serializer.toJson<String>(icon),
+      'colorHex': serializer.toJson<String>(colorHex),
+      'isLocked': serializer.toJson<bool>(isLocked),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'isSynced': serializer.toJson<bool>(isSynced),
+    };
+  }
+
+  LocalVault copyWith(
+          {String? id,
+          String? accountId,
+          String? name,
+          Value<BigInt?> targetAmount = const Value.absent(),
+          BigInt? currentBalance,
+          Value<DateTime?> targetDate = const Value.absent(),
+          String? icon,
+          String? colorHex,
+          bool? isLocked,
+          DateTime? createdAt,
+          DateTime? updatedAt,
+          Value<DateTime?> deletedAt = const Value.absent(),
+          bool? isSynced}) =>
+      LocalVault(
+        id: id ?? this.id,
+        accountId: accountId ?? this.accountId,
+        name: name ?? this.name,
+        targetAmount:
+            targetAmount.present ? targetAmount.value : this.targetAmount,
+        currentBalance: currentBalance ?? this.currentBalance,
+        targetDate: targetDate.present ? targetDate.value : this.targetDate,
+        icon: icon ?? this.icon,
+        colorHex: colorHex ?? this.colorHex,
+        isLocked: isLocked ?? this.isLocked,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+        isSynced: isSynced ?? this.isSynced,
+      );
+  LocalVault copyWithCompanion(LocalVaultsCompanion data) {
+    return LocalVault(
+      id: data.id.present ? data.id.value : this.id,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      name: data.name.present ? data.name.value : this.name,
+      targetAmount: data.targetAmount.present
+          ? data.targetAmount.value
+          : this.targetAmount,
+      currentBalance: data.currentBalance.present
+          ? data.currentBalance.value
+          : this.currentBalance,
+      targetDate:
+          data.targetDate.present ? data.targetDate.value : this.targetDate,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
+      isLocked: data.isLocked.present ? data.isLocked.value : this.isLocked,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      isSynced: data.isSynced.present ? data.isSynced.value : this.isSynced,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalVault(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('name: $name, ')
+          ..write('targetAmount: $targetAmount, ')
+          ..write('currentBalance: $currentBalance, ')
+          ..write('targetDate: $targetDate, ')
+          ..write('icon: $icon, ')
+          ..write('colorHex: $colorHex, ')
+          ..write('isLocked: $isLocked, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isSynced: $isSynced')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      accountId,
+      name,
+      targetAmount,
+      currentBalance,
+      targetDate,
+      icon,
+      colorHex,
+      isLocked,
+      createdAt,
+      updatedAt,
+      deletedAt,
+      isSynced);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalVault &&
+          other.id == this.id &&
+          other.accountId == this.accountId &&
+          other.name == this.name &&
+          other.targetAmount == this.targetAmount &&
+          other.currentBalance == this.currentBalance &&
+          other.targetDate == this.targetDate &&
+          other.icon == this.icon &&
+          other.colorHex == this.colorHex &&
+          other.isLocked == this.isLocked &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.isSynced == this.isSynced);
+}
+
+class LocalVaultsCompanion extends UpdateCompanion<LocalVault> {
+  final Value<String> id;
+  final Value<String> accountId;
+  final Value<String> name;
+  final Value<BigInt?> targetAmount;
+  final Value<BigInt> currentBalance;
+  final Value<DateTime?> targetDate;
+  final Value<String> icon;
+  final Value<String> colorHex;
+  final Value<bool> isLocked;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<bool> isSynced;
+  final Value<int> rowid;
+  const LocalVaultsCompanion({
+    this.id = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.targetAmount = const Value.absent(),
+    this.currentBalance = const Value.absent(),
+    this.targetDate = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.colorHex = const Value.absent(),
+    this.isLocked = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.isSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalVaultsCompanion.insert({
+    required String id,
+    required String accountId,
+    required String name,
+    this.targetAmount = const Value.absent(),
+    this.currentBalance = const Value.absent(),
+    this.targetDate = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.colorHex = const Value.absent(),
+    this.isLocked = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.isSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        accountId = Value(accountId),
+        name = Value(name),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<LocalVault> custom({
+    Expression<String>? id,
+    Expression<String>? accountId,
+    Expression<String>? name,
+    Expression<BigInt>? targetAmount,
+    Expression<BigInt>? currentBalance,
+    Expression<DateTime>? targetDate,
+    Expression<String>? icon,
+    Expression<String>? colorHex,
+    Expression<bool>? isLocked,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<bool>? isSynced,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (accountId != null) 'account_id': accountId,
+      if (name != null) 'name': name,
+      if (targetAmount != null) 'target_amount': targetAmount,
+      if (currentBalance != null) 'current_balance': currentBalance,
+      if (targetDate != null) 'target_date': targetDate,
+      if (icon != null) 'icon': icon,
+      if (colorHex != null) 'color_hex': colorHex,
+      if (isLocked != null) 'is_locked': isLocked,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (isSynced != null) 'is_synced': isSynced,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalVaultsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? accountId,
+      Value<String>? name,
+      Value<BigInt?>? targetAmount,
+      Value<BigInt>? currentBalance,
+      Value<DateTime?>? targetDate,
+      Value<String>? icon,
+      Value<String>? colorHex,
+      Value<bool>? isLocked,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<DateTime?>? deletedAt,
+      Value<bool>? isSynced,
+      Value<int>? rowid}) {
+    return LocalVaultsCompanion(
+      id: id ?? this.id,
+      accountId: accountId ?? this.accountId,
+      name: name ?? this.name,
+      targetAmount: targetAmount ?? this.targetAmount,
+      currentBalance: currentBalance ?? this.currentBalance,
+      targetDate: targetDate ?? this.targetDate,
+      icon: icon ?? this.icon,
+      colorHex: colorHex ?? this.colorHex,
+      isLocked: isLocked ?? this.isLocked,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      isSynced: isSynced ?? this.isSynced,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (targetAmount.present) {
+      map['target_amount'] = Variable<BigInt>(targetAmount.value);
+    }
+    if (currentBalance.present) {
+      map['current_balance'] = Variable<BigInt>(currentBalance.value);
+    }
+    if (targetDate.present) {
+      map['target_date'] = Variable<DateTime>(targetDate.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (colorHex.present) {
+      map['color_hex'] = Variable<String>(colorHex.value);
+    }
+    if (isLocked.present) {
+      map['is_locked'] = Variable<bool>(isLocked.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (isSynced.present) {
+      map['is_synced'] = Variable<bool>(isSynced.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalVaultsCompanion(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('name: $name, ')
+          ..write('targetAmount: $targetAmount, ')
+          ..write('currentBalance: $currentBalance, ')
+          ..write('targetDate: $targetDate, ')
+          ..write('icon: $icon, ')
+          ..write('colorHex: $colorHex, ')
+          ..write('isLocked: $isLocked, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isSynced: $isSynced, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LocalReconciliationLogsTable extends LocalReconciliationLogs
+    with TableInfo<$LocalReconciliationLogsTable, LocalReconciliationLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalReconciliationLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _accountIdMeta =
+      const VerificationMeta('accountId');
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+      'account_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES local_accounts (id)'));
+  static const VerificationMeta _adjustmentTransactionIdMeta =
+      const VerificationMeta('adjustmentTransactionId');
+  @override
+  late final GeneratedColumn<String> adjustmentTransactionId =
+      GeneratedColumn<String>('adjustment_transaction_id', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _previousBalanceMeta =
+      const VerificationMeta('previousBalance');
+  @override
+  late final GeneratedColumn<BigInt> previousBalance = GeneratedColumn<BigInt>(
+      'previous_balance', aliasedName, false,
+      type: DriftSqlType.bigInt, requiredDuringInsert: true);
+  static const VerificationMeta _physicalBalanceMeta =
+      const VerificationMeta('physicalBalance');
+  @override
+  late final GeneratedColumn<BigInt> physicalBalance = GeneratedColumn<BigInt>(
+      'physical_balance', aliasedName, false,
+      type: DriftSqlType.bigInt, requiredDuringInsert: true);
+  static const VerificationMeta _differenceMeta =
+      const VerificationMeta('difference');
+  @override
+  late final GeneratedColumn<BigInt> difference = GeneratedColumn<BigInt>(
+      'difference', aliasedName, false,
+      type: DriftSqlType.bigInt, requiredDuringInsert: true);
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+      'notes', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _reconciledAtMeta =
+      const VerificationMeta('reconciledAt');
+  @override
+  late final GeneratedColumn<DateTime> reconciledAt = GeneratedColumn<DateTime>(
+      'reconciled_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _isSyncedMeta =
+      const VerificationMeta('isSynced');
+  @override
+  late final GeneratedColumn<bool> isSynced = GeneratedColumn<bool>(
+      'is_synced', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_synced" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        accountId,
+        adjustmentTransactionId,
+        previousBalance,
+        physicalBalance,
+        difference,
+        notes,
+        reconciledAt,
+        createdAt,
+        isSynced
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_reconciliation_logs';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<LocalReconciliationLog> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(_accountIdMeta,
+          accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta));
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('adjustment_transaction_id')) {
+      context.handle(
+          _adjustmentTransactionIdMeta,
+          adjustmentTransactionId.isAcceptableOrUnknown(
+              data['adjustment_transaction_id']!,
+              _adjustmentTransactionIdMeta));
+    }
+    if (data.containsKey('previous_balance')) {
+      context.handle(
+          _previousBalanceMeta,
+          previousBalance.isAcceptableOrUnknown(
+              data['previous_balance']!, _previousBalanceMeta));
+    } else if (isInserting) {
+      context.missing(_previousBalanceMeta);
+    }
+    if (data.containsKey('physical_balance')) {
+      context.handle(
+          _physicalBalanceMeta,
+          physicalBalance.isAcceptableOrUnknown(
+              data['physical_balance']!, _physicalBalanceMeta));
+    } else if (isInserting) {
+      context.missing(_physicalBalanceMeta);
+    }
+    if (data.containsKey('difference')) {
+      context.handle(
+          _differenceMeta,
+          difference.isAcceptableOrUnknown(
+              data['difference']!, _differenceMeta));
+    } else if (isInserting) {
+      context.missing(_differenceMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    if (data.containsKey('reconciled_at')) {
+      context.handle(
+          _reconciledAtMeta,
+          reconciledAt.isAcceptableOrUnknown(
+              data['reconciled_at']!, _reconciledAtMeta));
+    } else if (isInserting) {
+      context.missing(_reconciledAtMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('is_synced')) {
+      context.handle(_isSyncedMeta,
+          isSynced.isAcceptableOrUnknown(data['is_synced']!, _isSyncedMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalReconciliationLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalReconciliationLog(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      accountId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}account_id'])!,
+      adjustmentTransactionId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}adjustment_transaction_id']),
+      previousBalance: attachedDatabase.typeMapping.read(
+          DriftSqlType.bigInt, data['${effectivePrefix}previous_balance'])!,
+      physicalBalance: attachedDatabase.typeMapping.read(
+          DriftSqlType.bigInt, data['${effectivePrefix}physical_balance'])!,
+      difference: attachedDatabase.typeMapping
+          .read(DriftSqlType.bigInt, data['${effectivePrefix}difference'])!,
+      notes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
+      reconciledAt: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}reconciled_at'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      isSynced: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_synced'])!,
+    );
+  }
+
+  @override
+  $LocalReconciliationLogsTable createAlias(String alias) {
+    return $LocalReconciliationLogsTable(attachedDatabase, alias);
+  }
+}
+
+class LocalReconciliationLog extends DataClass
+    implements Insertable<LocalReconciliationLog> {
+  final String id;
+  final String accountId;
+  final String? adjustmentTransactionId;
+  final BigInt previousBalance;
+  final BigInt physicalBalance;
+  final BigInt difference;
+  final String notes;
+  final DateTime reconciledAt;
+  final DateTime createdAt;
+  final bool isSynced;
+  const LocalReconciliationLog(
+      {required this.id,
+      required this.accountId,
+      this.adjustmentTransactionId,
+      required this.previousBalance,
+      required this.physicalBalance,
+      required this.difference,
+      required this.notes,
+      required this.reconciledAt,
+      required this.createdAt,
+      required this.isSynced});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['account_id'] = Variable<String>(accountId);
+    if (!nullToAbsent || adjustmentTransactionId != null) {
+      map['adjustment_transaction_id'] =
+          Variable<String>(adjustmentTransactionId);
+    }
+    map['previous_balance'] = Variable<BigInt>(previousBalance);
+    map['physical_balance'] = Variable<BigInt>(physicalBalance);
+    map['difference'] = Variable<BigInt>(difference);
+    map['notes'] = Variable<String>(notes);
+    map['reconciled_at'] = Variable<DateTime>(reconciledAt);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['is_synced'] = Variable<bool>(isSynced);
+    return map;
+  }
+
+  LocalReconciliationLogsCompanion toCompanion(bool nullToAbsent) {
+    return LocalReconciliationLogsCompanion(
+      id: Value(id),
+      accountId: Value(accountId),
+      adjustmentTransactionId: adjustmentTransactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(adjustmentTransactionId),
+      previousBalance: Value(previousBalance),
+      physicalBalance: Value(physicalBalance),
+      difference: Value(difference),
+      notes: Value(notes),
+      reconciledAt: Value(reconciledAt),
+      createdAt: Value(createdAt),
+      isSynced: Value(isSynced),
+    );
+  }
+
+  factory LocalReconciliationLog.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalReconciliationLog(
+      id: serializer.fromJson<String>(json['id']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      adjustmentTransactionId:
+          serializer.fromJson<String?>(json['adjustmentTransactionId']),
+      previousBalance: serializer.fromJson<BigInt>(json['previousBalance']),
+      physicalBalance: serializer.fromJson<BigInt>(json['physicalBalance']),
+      difference: serializer.fromJson<BigInt>(json['difference']),
+      notes: serializer.fromJson<String>(json['notes']),
+      reconciledAt: serializer.fromJson<DateTime>(json['reconciledAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      isSynced: serializer.fromJson<bool>(json['isSynced']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'accountId': serializer.toJson<String>(accountId),
+      'adjustmentTransactionId':
+          serializer.toJson<String?>(adjustmentTransactionId),
+      'previousBalance': serializer.toJson<BigInt>(previousBalance),
+      'physicalBalance': serializer.toJson<BigInt>(physicalBalance),
+      'difference': serializer.toJson<BigInt>(difference),
+      'notes': serializer.toJson<String>(notes),
+      'reconciledAt': serializer.toJson<DateTime>(reconciledAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'isSynced': serializer.toJson<bool>(isSynced),
+    };
+  }
+
+  LocalReconciliationLog copyWith(
+          {String? id,
+          String? accountId,
+          Value<String?> adjustmentTransactionId = const Value.absent(),
+          BigInt? previousBalance,
+          BigInt? physicalBalance,
+          BigInt? difference,
+          String? notes,
+          DateTime? reconciledAt,
+          DateTime? createdAt,
+          bool? isSynced}) =>
+      LocalReconciliationLog(
+        id: id ?? this.id,
+        accountId: accountId ?? this.accountId,
+        adjustmentTransactionId: adjustmentTransactionId.present
+            ? adjustmentTransactionId.value
+            : this.adjustmentTransactionId,
+        previousBalance: previousBalance ?? this.previousBalance,
+        physicalBalance: physicalBalance ?? this.physicalBalance,
+        difference: difference ?? this.difference,
+        notes: notes ?? this.notes,
+        reconciledAt: reconciledAt ?? this.reconciledAt,
+        createdAt: createdAt ?? this.createdAt,
+        isSynced: isSynced ?? this.isSynced,
+      );
+  LocalReconciliationLog copyWithCompanion(
+      LocalReconciliationLogsCompanion data) {
+    return LocalReconciliationLog(
+      id: data.id.present ? data.id.value : this.id,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      adjustmentTransactionId: data.adjustmentTransactionId.present
+          ? data.adjustmentTransactionId.value
+          : this.adjustmentTransactionId,
+      previousBalance: data.previousBalance.present
+          ? data.previousBalance.value
+          : this.previousBalance,
+      physicalBalance: data.physicalBalance.present
+          ? data.physicalBalance.value
+          : this.physicalBalance,
+      difference:
+          data.difference.present ? data.difference.value : this.difference,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      reconciledAt: data.reconciledAt.present
+          ? data.reconciledAt.value
+          : this.reconciledAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      isSynced: data.isSynced.present ? data.isSynced.value : this.isSynced,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalReconciliationLog(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('adjustmentTransactionId: $adjustmentTransactionId, ')
+          ..write('previousBalance: $previousBalance, ')
+          ..write('physicalBalance: $physicalBalance, ')
+          ..write('difference: $difference, ')
+          ..write('notes: $notes, ')
+          ..write('reconciledAt: $reconciledAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('isSynced: $isSynced')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      accountId,
+      adjustmentTransactionId,
+      previousBalance,
+      physicalBalance,
+      difference,
+      notes,
+      reconciledAt,
+      createdAt,
+      isSynced);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalReconciliationLog &&
+          other.id == this.id &&
+          other.accountId == this.accountId &&
+          other.adjustmentTransactionId == this.adjustmentTransactionId &&
+          other.previousBalance == this.previousBalance &&
+          other.physicalBalance == this.physicalBalance &&
+          other.difference == this.difference &&
+          other.notes == this.notes &&
+          other.reconciledAt == this.reconciledAt &&
+          other.createdAt == this.createdAt &&
+          other.isSynced == this.isSynced);
+}
+
+class LocalReconciliationLogsCompanion
+    extends UpdateCompanion<LocalReconciliationLog> {
+  final Value<String> id;
+  final Value<String> accountId;
+  final Value<String?> adjustmentTransactionId;
+  final Value<BigInt> previousBalance;
+  final Value<BigInt> physicalBalance;
+  final Value<BigInt> difference;
+  final Value<String> notes;
+  final Value<DateTime> reconciledAt;
+  final Value<DateTime> createdAt;
+  final Value<bool> isSynced;
+  final Value<int> rowid;
+  const LocalReconciliationLogsCompanion({
+    this.id = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.adjustmentTransactionId = const Value.absent(),
+    this.previousBalance = const Value.absent(),
+    this.physicalBalance = const Value.absent(),
+    this.difference = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.reconciledAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.isSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalReconciliationLogsCompanion.insert({
+    required String id,
+    required String accountId,
+    this.adjustmentTransactionId = const Value.absent(),
+    required BigInt previousBalance,
+    required BigInt physicalBalance,
+    required BigInt difference,
+    this.notes = const Value.absent(),
+    required DateTime reconciledAt,
+    required DateTime createdAt,
+    this.isSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        accountId = Value(accountId),
+        previousBalance = Value(previousBalance),
+        physicalBalance = Value(physicalBalance),
+        difference = Value(difference),
+        reconciledAt = Value(reconciledAt),
+        createdAt = Value(createdAt);
+  static Insertable<LocalReconciliationLog> custom({
+    Expression<String>? id,
+    Expression<String>? accountId,
+    Expression<String>? adjustmentTransactionId,
+    Expression<BigInt>? previousBalance,
+    Expression<BigInt>? physicalBalance,
+    Expression<BigInt>? difference,
+    Expression<String>? notes,
+    Expression<DateTime>? reconciledAt,
+    Expression<DateTime>? createdAt,
+    Expression<bool>? isSynced,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (accountId != null) 'account_id': accountId,
+      if (adjustmentTransactionId != null)
+        'adjustment_transaction_id': adjustmentTransactionId,
+      if (previousBalance != null) 'previous_balance': previousBalance,
+      if (physicalBalance != null) 'physical_balance': physicalBalance,
+      if (difference != null) 'difference': difference,
+      if (notes != null) 'notes': notes,
+      if (reconciledAt != null) 'reconciled_at': reconciledAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (isSynced != null) 'is_synced': isSynced,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalReconciliationLogsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? accountId,
+      Value<String?>? adjustmentTransactionId,
+      Value<BigInt>? previousBalance,
+      Value<BigInt>? physicalBalance,
+      Value<BigInt>? difference,
+      Value<String>? notes,
+      Value<DateTime>? reconciledAt,
+      Value<DateTime>? createdAt,
+      Value<bool>? isSynced,
+      Value<int>? rowid}) {
+    return LocalReconciliationLogsCompanion(
+      id: id ?? this.id,
+      accountId: accountId ?? this.accountId,
+      adjustmentTransactionId:
+          adjustmentTransactionId ?? this.adjustmentTransactionId,
+      previousBalance: previousBalance ?? this.previousBalance,
+      physicalBalance: physicalBalance ?? this.physicalBalance,
+      difference: difference ?? this.difference,
+      notes: notes ?? this.notes,
+      reconciledAt: reconciledAt ?? this.reconciledAt,
+      createdAt: createdAt ?? this.createdAt,
+      isSynced: isSynced ?? this.isSynced,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (adjustmentTransactionId.present) {
+      map['adjustment_transaction_id'] =
+          Variable<String>(adjustmentTransactionId.value);
+    }
+    if (previousBalance.present) {
+      map['previous_balance'] = Variable<BigInt>(previousBalance.value);
+    }
+    if (physicalBalance.present) {
+      map['physical_balance'] = Variable<BigInt>(physicalBalance.value);
+    }
+    if (difference.present) {
+      map['difference'] = Variable<BigInt>(difference.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (reconciledAt.present) {
+      map['reconciled_at'] = Variable<DateTime>(reconciledAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (isSynced.present) {
+      map['is_synced'] = Variable<bool>(isSynced.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalReconciliationLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('adjustmentTransactionId: $adjustmentTransactionId, ')
+          ..write('previousBalance: $previousBalance, ')
+          ..write('physicalBalance: $physicalBalance, ')
+          ..write('difference: $difference, ')
+          ..write('notes: $notes, ')
+          ..write('reconciledAt: $reconciledAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('isSynced: $isSynced, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2534,6 +3735,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $LocalExchangeRatesTable(this);
   late final $LocalOutboxMutationsTable localOutboxMutations =
       $LocalOutboxMutationsTable(this);
+  late final $LocalVaultsTable localVaults = $LocalVaultsTable(this);
+  late final $LocalReconciliationLogsTable localReconciliationLogs =
+      $LocalReconciliationLogsTable(this);
   late final Index idxLocalAccActiveName = Index('idx_local_acc_active_name',
       'CREATE INDEX idx_local_acc_active_name ON local_accounts (deleted_at, name)');
   late final Index idxLocalAccSync = Index('idx_local_acc_sync',
@@ -2557,6 +3761,15 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       'CREATE INDEX idx_outbox_created_at ON local_outbox_mutations (created_at)');
   late final Index idxOutboxEntityLookup = Index('idx_outbox_entity_lookup',
       'CREATE INDEX idx_outbox_entity_lookup ON local_outbox_mutations (entity_type, entity_id)');
+  late final Index idxLocalVaultsAccount = Index('idx_local_vaults_account',
+      'CREATE INDEX idx_local_vaults_account ON local_vaults (account_id, deleted_at)');
+  late final Index idxLocalVaultsSync = Index('idx_local_vaults_sync',
+      'CREATE INDEX idx_local_vaults_sync ON local_vaults (is_synced)');
+  late final Index idxLocalReconcileAccountDate = Index(
+      'idx_local_reconcile_account_date',
+      'CREATE INDEX idx_local_reconcile_account_date ON local_reconciliation_logs (account_id, reconciled_at)');
+  late final Index idxLocalReconcileSync = Index('idx_local_reconcile_sync',
+      'CREATE INDEX idx_local_reconcile_sync ON local_reconciliation_logs (is_synced)');
   late final AccountDao accountDao = AccountDao(this as AppDatabase);
   late final CategoryDao categoryDao = CategoryDao(this as AppDatabase);
   late final TransactionDao transactionDao =
@@ -2565,6 +3778,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final ExchangeRateDao exchangeRateDao =
       ExchangeRateDao(this as AppDatabase);
   late final OutboxDao outboxDao = OutboxDao(this as AppDatabase);
+  late final VaultDao vaultDao = VaultDao(this as AppDatabase);
+  late final ReconciliationDao reconciliationDao =
+      ReconciliationDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2575,6 +3791,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         localTransactions,
         localExchangeRates,
         localOutboxMutations,
+        localVaults,
+        localReconciliationLogs,
         idxLocalAccActiveName,
         idxLocalAccSync,
         idxLocalCatActiveWants,
@@ -2585,7 +3803,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         idxLocalTxSync,
         idxLocalFxPairDate,
         idxOutboxCreatedAt,
-        idxOutboxEntityLookup
+        idxOutboxEntityLookup,
+        idxLocalVaultsAccount,
+        idxLocalVaultsSync,
+        idxLocalReconcileAccountDate,
+        idxLocalReconcileSync
       ];
 }
 
@@ -2730,6 +3952,37 @@ class $$LocalAccountsTableFilterComposer
       column: $state.table.isSynced,
       builder: (column, joinBuilders) =>
           ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ComposableFilter localVaultsRefs(
+      ComposableFilter Function($$LocalVaultsTableFilterComposer f) f) {
+    final $$LocalVaultsTableFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $state.db.localVaults,
+        getReferencedColumn: (t) => t.accountId,
+        builder: (joinBuilder, parentComposers) =>
+            $$LocalVaultsTableFilterComposer(ComposerState($state.db,
+                $state.db.localVaults, joinBuilder, parentComposers)));
+    return f(composer);
+  }
+
+  ComposableFilter localReconciliationLogsRefs(
+      ComposableFilter Function($$LocalReconciliationLogsTableFilterComposer f)
+          f) {
+    final $$LocalReconciliationLogsTableFilterComposer composer =
+        $state.composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.id,
+            referencedTable: $state.db.localReconciliationLogs,
+            getReferencedColumn: (t) => t.accountId,
+            builder: (joinBuilder, parentComposers) =>
+                $$LocalReconciliationLogsTableFilterComposer(ComposerState(
+                    $state.db,
+                    $state.db.localReconciliationLogs,
+                    joinBuilder,
+                    parentComposers)));
+    return f(composer);
+  }
 }
 
 class $$LocalAccountsTableOrderingComposer
@@ -3648,6 +4901,502 @@ class $$LocalOutboxMutationsTableOrderingComposer
           ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
+typedef $$LocalVaultsTableCreateCompanionBuilder = LocalVaultsCompanion
+    Function({
+  required String id,
+  required String accountId,
+  required String name,
+  Value<BigInt?> targetAmount,
+  Value<BigInt> currentBalance,
+  Value<DateTime?> targetDate,
+  Value<String> icon,
+  Value<String> colorHex,
+  Value<bool> isLocked,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<bool> isSynced,
+  Value<int> rowid,
+});
+typedef $$LocalVaultsTableUpdateCompanionBuilder = LocalVaultsCompanion
+    Function({
+  Value<String> id,
+  Value<String> accountId,
+  Value<String> name,
+  Value<BigInt?> targetAmount,
+  Value<BigInt> currentBalance,
+  Value<DateTime?> targetDate,
+  Value<String> icon,
+  Value<String> colorHex,
+  Value<bool> isLocked,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<bool> isSynced,
+  Value<int> rowid,
+});
+
+class $$LocalVaultsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $LocalVaultsTable,
+    LocalVault,
+    $$LocalVaultsTableFilterComposer,
+    $$LocalVaultsTableOrderingComposer,
+    $$LocalVaultsTableCreateCompanionBuilder,
+    $$LocalVaultsTableUpdateCompanionBuilder> {
+  $$LocalVaultsTableTableManager(_$AppDatabase db, $LocalVaultsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $$LocalVaultsTableFilterComposer(ComposerState(db, table)),
+          orderingComposer:
+              $$LocalVaultsTableOrderingComposer(ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> accountId = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<BigInt?> targetAmount = const Value.absent(),
+            Value<BigInt> currentBalance = const Value.absent(),
+            Value<DateTime?> targetDate = const Value.absent(),
+            Value<String> icon = const Value.absent(),
+            Value<String> colorHex = const Value.absent(),
+            Value<bool> isLocked = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<bool> isSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalVaultsCompanion(
+            id: id,
+            accountId: accountId,
+            name: name,
+            targetAmount: targetAmount,
+            currentBalance: currentBalance,
+            targetDate: targetDate,
+            icon: icon,
+            colorHex: colorHex,
+            isLocked: isLocked,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            isSynced: isSynced,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String accountId,
+            required String name,
+            Value<BigInt?> targetAmount = const Value.absent(),
+            Value<BigInt> currentBalance = const Value.absent(),
+            Value<DateTime?> targetDate = const Value.absent(),
+            Value<String> icon = const Value.absent(),
+            Value<String> colorHex = const Value.absent(),
+            Value<bool> isLocked = const Value.absent(),
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<bool> isSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalVaultsCompanion.insert(
+            id: id,
+            accountId: accountId,
+            name: name,
+            targetAmount: targetAmount,
+            currentBalance: currentBalance,
+            targetDate: targetDate,
+            icon: icon,
+            colorHex: colorHex,
+            isLocked: isLocked,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            isSynced: isSynced,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $$LocalVaultsTableFilterComposer
+    extends FilterComposer<_$AppDatabase, $LocalVaultsTable> {
+  $$LocalVaultsTableFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get name => $state.composableBuilder(
+      column: $state.table.name,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<BigInt> get targetAmount => $state.composableBuilder(
+      column: $state.table.targetAmount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<BigInt> get currentBalance => $state.composableBuilder(
+      column: $state.table.currentBalance,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get targetDate => $state.composableBuilder(
+      column: $state.table.targetDate,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get icon => $state.composableBuilder(
+      column: $state.table.icon,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get colorHex => $state.composableBuilder(
+      column: $state.table.colorHex,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isLocked => $state.composableBuilder(
+      column: $state.table.isLocked,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get deletedAt => $state.composableBuilder(
+      column: $state.table.deletedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isSynced => $state.composableBuilder(
+      column: $state.table.isSynced,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  $$LocalAccountsTableFilterComposer get accountId {
+    final $$LocalAccountsTableFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.accountId,
+        referencedTable: $state.db.localAccounts,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) =>
+            $$LocalAccountsTableFilterComposer(ComposerState($state.db,
+                $state.db.localAccounts, joinBuilder, parentComposers)));
+    return composer;
+  }
+}
+
+class $$LocalVaultsTableOrderingComposer
+    extends OrderingComposer<_$AppDatabase, $LocalVaultsTable> {
+  $$LocalVaultsTableOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get name => $state.composableBuilder(
+      column: $state.table.name,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<BigInt> get targetAmount => $state.composableBuilder(
+      column: $state.table.targetAmount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<BigInt> get currentBalance => $state.composableBuilder(
+      column: $state.table.currentBalance,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get targetDate => $state.composableBuilder(
+      column: $state.table.targetDate,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get icon => $state.composableBuilder(
+      column: $state.table.icon,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get colorHex => $state.composableBuilder(
+      column: $state.table.colorHex,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isLocked => $state.composableBuilder(
+      column: $state.table.isLocked,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get deletedAt => $state.composableBuilder(
+      column: $state.table.deletedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isSynced => $state.composableBuilder(
+      column: $state.table.isSynced,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  $$LocalAccountsTableOrderingComposer get accountId {
+    final $$LocalAccountsTableOrderingComposer composer =
+        $state.composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.accountId,
+            referencedTable: $state.db.localAccounts,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder, parentComposers) =>
+                $$LocalAccountsTableOrderingComposer(ComposerState($state.db,
+                    $state.db.localAccounts, joinBuilder, parentComposers)));
+    return composer;
+  }
+}
+
+typedef $$LocalReconciliationLogsTableCreateCompanionBuilder
+    = LocalReconciliationLogsCompanion Function({
+  required String id,
+  required String accountId,
+  Value<String?> adjustmentTransactionId,
+  required BigInt previousBalance,
+  required BigInt physicalBalance,
+  required BigInt difference,
+  Value<String> notes,
+  required DateTime reconciledAt,
+  required DateTime createdAt,
+  Value<bool> isSynced,
+  Value<int> rowid,
+});
+typedef $$LocalReconciliationLogsTableUpdateCompanionBuilder
+    = LocalReconciliationLogsCompanion Function({
+  Value<String> id,
+  Value<String> accountId,
+  Value<String?> adjustmentTransactionId,
+  Value<BigInt> previousBalance,
+  Value<BigInt> physicalBalance,
+  Value<BigInt> difference,
+  Value<String> notes,
+  Value<DateTime> reconciledAt,
+  Value<DateTime> createdAt,
+  Value<bool> isSynced,
+  Value<int> rowid,
+});
+
+class $$LocalReconciliationLogsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $LocalReconciliationLogsTable,
+    LocalReconciliationLog,
+    $$LocalReconciliationLogsTableFilterComposer,
+    $$LocalReconciliationLogsTableOrderingComposer,
+    $$LocalReconciliationLogsTableCreateCompanionBuilder,
+    $$LocalReconciliationLogsTableUpdateCompanionBuilder> {
+  $$LocalReconciliationLogsTableTableManager(
+      _$AppDatabase db, $LocalReconciliationLogsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer: $$LocalReconciliationLogsTableFilterComposer(
+              ComposerState(db, table)),
+          orderingComposer: $$LocalReconciliationLogsTableOrderingComposer(
+              ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> accountId = const Value.absent(),
+            Value<String?> adjustmentTransactionId = const Value.absent(),
+            Value<BigInt> previousBalance = const Value.absent(),
+            Value<BigInt> physicalBalance = const Value.absent(),
+            Value<BigInt> difference = const Value.absent(),
+            Value<String> notes = const Value.absent(),
+            Value<DateTime> reconciledAt = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<bool> isSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalReconciliationLogsCompanion(
+            id: id,
+            accountId: accountId,
+            adjustmentTransactionId: adjustmentTransactionId,
+            previousBalance: previousBalance,
+            physicalBalance: physicalBalance,
+            difference: difference,
+            notes: notes,
+            reconciledAt: reconciledAt,
+            createdAt: createdAt,
+            isSynced: isSynced,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String accountId,
+            Value<String?> adjustmentTransactionId = const Value.absent(),
+            required BigInt previousBalance,
+            required BigInt physicalBalance,
+            required BigInt difference,
+            Value<String> notes = const Value.absent(),
+            required DateTime reconciledAt,
+            required DateTime createdAt,
+            Value<bool> isSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalReconciliationLogsCompanion.insert(
+            id: id,
+            accountId: accountId,
+            adjustmentTransactionId: adjustmentTransactionId,
+            previousBalance: previousBalance,
+            physicalBalance: physicalBalance,
+            difference: difference,
+            notes: notes,
+            reconciledAt: reconciledAt,
+            createdAt: createdAt,
+            isSynced: isSynced,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $$LocalReconciliationLogsTableFilterComposer
+    extends FilterComposer<_$AppDatabase, $LocalReconciliationLogsTable> {
+  $$LocalReconciliationLogsTableFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get adjustmentTransactionId => $state.composableBuilder(
+      column: $state.table.adjustmentTransactionId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<BigInt> get previousBalance => $state.composableBuilder(
+      column: $state.table.previousBalance,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<BigInt> get physicalBalance => $state.composableBuilder(
+      column: $state.table.physicalBalance,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<BigInt> get difference => $state.composableBuilder(
+      column: $state.table.difference,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get notes => $state.composableBuilder(
+      column: $state.table.notes,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get reconciledAt => $state.composableBuilder(
+      column: $state.table.reconciledAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isSynced => $state.composableBuilder(
+      column: $state.table.isSynced,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  $$LocalAccountsTableFilterComposer get accountId {
+    final $$LocalAccountsTableFilterComposer composer = $state.composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.accountId,
+        referencedTable: $state.db.localAccounts,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder, parentComposers) =>
+            $$LocalAccountsTableFilterComposer(ComposerState($state.db,
+                $state.db.localAccounts, joinBuilder, parentComposers)));
+    return composer;
+  }
+}
+
+class $$LocalReconciliationLogsTableOrderingComposer
+    extends OrderingComposer<_$AppDatabase, $LocalReconciliationLogsTable> {
+  $$LocalReconciliationLogsTableOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get adjustmentTransactionId =>
+      $state.composableBuilder(
+          column: $state.table.adjustmentTransactionId,
+          builder: (column, joinBuilders) =>
+              ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<BigInt> get previousBalance => $state.composableBuilder(
+      column: $state.table.previousBalance,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<BigInt> get physicalBalance => $state.composableBuilder(
+      column: $state.table.physicalBalance,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<BigInt> get difference => $state.composableBuilder(
+      column: $state.table.difference,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get notes => $state.composableBuilder(
+      column: $state.table.notes,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get reconciledAt => $state.composableBuilder(
+      column: $state.table.reconciledAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isSynced => $state.composableBuilder(
+      column: $state.table.isSynced,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  $$LocalAccountsTableOrderingComposer get accountId {
+    final $$LocalAccountsTableOrderingComposer composer =
+        $state.composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.accountId,
+            referencedTable: $state.db.localAccounts,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder, parentComposers) =>
+                $$LocalAccountsTableOrderingComposer(ComposerState($state.db,
+                    $state.db.localAccounts, joinBuilder, parentComposers)));
+    return composer;
+  }
+}
+
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
@@ -3661,4 +5410,9 @@ class $AppDatabaseManager {
       $$LocalExchangeRatesTableTableManager(_db, _db.localExchangeRates);
   $$LocalOutboxMutationsTableTableManager get localOutboxMutations =>
       $$LocalOutboxMutationsTableTableManager(_db, _db.localOutboxMutations);
+  $$LocalVaultsTableTableManager get localVaults =>
+      $$LocalVaultsTableTableManager(_db, _db.localVaults);
+  $$LocalReconciliationLogsTableTableManager get localReconciliationLogs =>
+      $$LocalReconciliationLogsTableTableManager(
+          _db, _db.localReconciliationLogs);
 }

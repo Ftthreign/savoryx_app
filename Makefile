@@ -6,7 +6,7 @@ DOCKER       := docker
 GO           := go
 FLUTTER      := flutter
 
-.PHONY: help dev-db dev-stack stop-db clean-db migrate-up migrate-down seed-db dev-server dev-server-watch swagger gen-sqlc test-server lint-server dev-mobile gen-mobile test-mobile lint-mobile build-sub10mb check-all
+.PHONY: help dev-db dev-stack stop-db clean-db migrate-up migrate-down seed-db dev-server dev-server-watch swagger gen-sqlc test-server lint-server dev-mobile gen-mobile test-mobile lint-mobile build-sub10mb check-device check-all
 
 all: help
 
@@ -37,6 +37,7 @@ help:
 	@echo "   make test-mobile     - Jalankan test Flutter unit & widget"
 	@echo "   make lint-mobile     - Jalankan flutter analyze"
 	@echo "   make build-sub10mb   - Build release APK arm64-v8a target sub-10 MB"
+	@echo "   make check-device    - Tampilkan tabel device Flutter yang terhubung"
 	@echo ""
 	@echo " [Quality & Full Check]"
 	@echo "   make check-all       - Jalankan linter dan test untuk Go & Flutter"
@@ -116,6 +117,11 @@ build-sub10mb:
 	cd $(MOBILE_DIR) && $(FLUTTER) build apk --release --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols
 	@echo "Build selesai! Periksa ukuran file di:"
 	@echo " $(MOBILE_DIR)/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
+
+check-device:
+	@echo ""
+	@echo " CONNECTED FLUTTER DEVICES"
+	@cd $(MOBILE_DIR) && $(FLUTTER) devices --machine | powershell -NoProfile -Command "[Console]::InputEncoding = [Text.Encoding]::UTF8; ConvertFrom-Json ([Console]::In.ReadToEnd()) | Format-Table id, name, targetPlatform, emulator, sdk -AutoSize"
 
 check-all: lint-server test-server lint-mobile test-mobile
 	@echo "Semua verifikasi linting dan testing lolos!"

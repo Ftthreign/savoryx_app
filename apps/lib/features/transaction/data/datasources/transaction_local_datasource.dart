@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
 import 'package:savoryx/core/database/app_database.dart';
+import 'package:savoryx/core/error/exceptions.dart';
 import 'package:savoryx/features/transaction/domain/entities/transaction_entity.dart';
 
 abstract interface class TransactionLocalDataSource {
@@ -25,6 +26,11 @@ class TransactionLocalDataSourceImpl
 
   @override
   Future<void> createTransaction(TransactionEntity transaction) async {
+    if (transaction.type == TransactionType.reconciliationAdjustment) {
+      throw const ValidationException(
+        'Reconciliation adjustments must be created via ReconciliationDao.',
+      );
+    }
     final delta = transaction.type == TransactionType.income
         ? BigInt.from(transaction.amount)
         : -BigInt.from(transaction.amount);

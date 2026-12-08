@@ -5,7 +5,8 @@ part 'transaction_entity.freezed.dart';
 enum TransactionType {
   expense,
   income,
-  transfer;
+  transfer,
+  reconciliationAdjustment;
 
   String get displayName {
     switch (this) {
@@ -15,6 +16,8 @@ enum TransactionType {
         return 'Income';
       case TransactionType.transfer:
         return 'Transfer';
+      case TransactionType.reconciliationAdjustment:
+        return 'Reconciliation';
     }
   }
 
@@ -26,6 +29,8 @@ enum TransactionType {
         return TransactionType.income;
       case 'TRANSFER':
         return TransactionType.transfer;
+      case 'RECONCILIATION_ADJUSTMENT':
+        return TransactionType.reconciliationAdjustment;
       default:
         return TransactionType.expense;
     }
@@ -39,6 +44,8 @@ enum TransactionType {
         return 'INCOME';
       case TransactionType.transfer:
         return 'TRANSFER';
+      case TransactionType.reconciliationAdjustment:
+        return 'RECONCILIATION_ADJUSTMENT';
     }
   }
 }

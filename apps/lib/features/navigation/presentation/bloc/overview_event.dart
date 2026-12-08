@@ -1,5 +1,6 @@
 import 'package:savoryx/features/account/domain/entities/account_entity.dart';
 import 'package:savoryx/features/transaction/domain/entities/transaction_entity.dart';
+import 'package:savoryx/features/vault/domain/entities/vault_entity.dart';
 
 abstract class OverviewEvent {
   const OverviewEvent();
@@ -13,6 +14,12 @@ class OverviewAccountsUpdated extends OverviewEvent {
   const OverviewAccountsUpdated(this.accounts);
 
   final List<AccountEntity> accounts;
+}
+
+class OverviewVaultsUpdated extends OverviewEvent {
+  const OverviewVaultsUpdated(this.vaults);
+
+  final List<VaultEntity> vaults;
 }
 
 class OverviewTransactionsUpdated extends OverviewEvent {

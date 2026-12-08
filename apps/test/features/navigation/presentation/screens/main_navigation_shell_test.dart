@@ -7,6 +7,7 @@ import 'package:savoryx/core/di/injection_container.dart';
 import 'package:savoryx/core/security/device_credentials_storage.dart';
 import 'package:savoryx/core/typography/font_manager.dart';
 import 'package:savoryx/core/utils/constants.dart';
+import 'package:savoryx/core/widgets/clay_bottom_nav_bar.dart';
 import 'package:savoryx/features/navigation/presentation/screens/main_navigation_shell.dart';
 import 'package:savoryx/features/navigation/presentation/widgets/overview_tab.dart';
 import 'package:savoryx/features/settings/domain/entities/app_theme_mode.dart';
@@ -118,9 +119,22 @@ void main() {
       expect(find.text('Recent Tactile Ledger'), findsOneWidget);
 
       // Verify bottom nav items
-      expect(find.byIcon(Icons.account_balance_wallet_outlined), findsNothing);
+      // Scoped to the bottom nav bar: Overview tab also renders a wallet icon.
+      final navBar = find.byType(ClayBottomNavBar);
       expect(
-          find.byIcon(Icons.account_balance_wallet), findsOneWidget); // active
+        find.descendant(
+          of: navBar,
+          matching: find.byIcon(Icons.account_balance_wallet_outlined),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: navBar,
+          matching: find.byIcon(Icons.account_balance_wallet),
+        ),
+        findsOneWidget,
+      ); // active
       expect(find.byIcon(Icons.savings_outlined), findsOneWidget);
       expect(find.byIcon(Icons.monitor_heart_outlined), findsOneWidget);
       expect(find.byIcon(Icons.tune_outlined), findsOneWidget);
@@ -150,7 +164,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('VIRTUAL VAULTS'), findsOneWidget);
       expect(find.text('Sinking Funds'), findsOneWidget);
-      expect(find.text('Emergency Fund (6 Months)'), findsOneWidget);
+      expect(find.text('Audit Saldo Fisik'), findsOneWidget);
 
       // 3. Switch to Health Tab
       await tester.tap(find.byIcon(Icons.monitor_heart_outlined));

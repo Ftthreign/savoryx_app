@@ -10,13 +10,17 @@ import 'package:savoryx/core/database/daos/category_dao.dart';
 import 'package:savoryx/core/database/daos/exchange_rate_dao.dart';
 import 'package:savoryx/core/database/daos/fts_search_dao.dart';
 import 'package:savoryx/core/database/daos/outbox_dao.dart';
+import 'package:savoryx/core/database/daos/reconciliation_dao.dart';
 import 'package:savoryx/core/database/daos/transaction_dao.dart';
+import 'package:savoryx/core/database/daos/vault_dao.dart';
 import 'package:savoryx/core/database/tables/accounts_table.dart';
 import 'package:savoryx/core/database/tables/categories_table.dart';
 import 'package:savoryx/core/database/tables/exchange_rates_table.dart';
 import 'package:savoryx/core/database/tables/outbox_mutations_table.dart';
+import 'package:savoryx/core/database/tables/reconciliation_logs_table.dart';
 import 'package:savoryx/core/database/tables/transactions_fts_table.dart';
 import 'package:savoryx/core/database/tables/transactions_table.dart';
+import 'package:savoryx/core/database/tables/vaults_table.dart';
 
 part 'app_database.g.dart';
 
@@ -28,6 +32,8 @@ part 'app_database.g.dart';
     LocalTransactions,
     LocalExchangeRates,
     LocalOutboxMutations,
+    LocalVaults,
+    LocalReconciliationLogs,
   ],
   daos: [
     AccountDao,
@@ -36,6 +42,8 @@ part 'app_database.g.dart';
     FtsSearchDao,
     ExchangeRateDao,
     OutboxDao,
+    VaultDao,
+    ReconciliationDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -44,7 +52,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration {
@@ -67,6 +75,10 @@ class AppDatabase extends _$AppDatabase {
             localTransactions,
             localTransactions.isTalangan,
           );
+        }
+        if (from < 4) {
+          await m.createTable(localVaults);
+          await m.createTable(localReconciliationLogs);
         }
       },
       beforeOpen: (OpeningDetails details) async {

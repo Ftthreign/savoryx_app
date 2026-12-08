@@ -8,6 +8,8 @@ import 'package:savoryx/features/navigation/domain/usecases/stash_impulse_fund_u
 import 'package:savoryx/features/navigation/presentation/bloc/overview_event.dart';
 import 'package:savoryx/features/navigation/presentation/bloc/overview_state.dart';
 import 'package:savoryx/features/transaction/domain/usecases/watch_recent_transactions_usecase.dart';
+import 'package:savoryx/features/vault/domain/entities/vault_entity.dart';
+import 'package:savoryx/features/vault/domain/repositories/vault_repository.dart';
 
 @injectable
 class OverviewBloc extends Bloc<OverviewEvent, OverviewState> {
@@ -16,13 +18,16 @@ class OverviewBloc extends Bloc<OverviewEvent, OverviewState> {
     required WatchRecentTransactionsUseCase watchRecentTransactionsUseCase,
     required CalculateSafeToSpendUseCase calculateSafeToSpendUseCase,
     required StashImpulseFundUseCase stashImpulseFundUseCase,
+    VaultRepository? vaultRepository,
   })  : _watchAccountsUseCase = watchAccountsUseCase,
         _watchRecentTransactionsUseCase = watchRecentTransactionsUseCase,
         _calculateSafeToSpendUseCase = calculateSafeToSpendUseCase,
         _stashImpulseFundUseCase = stashImpulseFundUseCase,
+        _vaultRepository = vaultRepository,
         super(OverviewState.initial()) {
     on<OverviewLoadStarted>(_onLoadStarted);
     on<OverviewAccountsUpdated>(_onAccountsUpdated);
+    on<OverviewVaultsUpdated>(_onVaultsUpdated);
     on<OverviewTransactionsUpdated>(_onTransactionsUpdated);
     on<OverviewSafeToSpendStashed>(_onSafeToSpendStashed);
     on<OverviewMaskToggled>(_onMaskToggled);
@@ -33,9 +38,14 @@ class OverviewBloc extends Bloc<OverviewEvent, OverviewState> {
   final WatchRecentTransactionsUseCase _watchRecentTransactionsUseCase;
   final CalculateSafeToSpendUseCase _calculateSafeToSpendUseCase;
   final StashImpulseFundUseCase _stashImpulseFundUseCase;
+  final VaultRepository? _vaultRepository;
 
   StreamSubscription<dynamic>? _accountsSub;
   StreamSubscription<dynamic>? _transactionsSub;
+  StreamSubscription<dynamic>? _vaultsSub;
+
+  List<AccountEntity> _latestAccounts = const [];
+  List<VaultEntity> _latestVaults = const [];
 
   Future<void> _onLoadStarted(
     OverviewLoadStarted event,
@@ -64,18 +74,58 @@ class OverviewBloc extends Bloc<OverviewEvent, OverviewState> {
         ),
       ),
     );
+
+    await _vaultsSub?.cancel();
+    if (_vaultRepository != null) {
+      _vaultsSub = _vaultRepository.watchAllActiveVaults().listen(
+        (vaults) => add(OverviewVaultsUpdated(vaults)),
+        onError: (Object error) => emit(
+          state.copyWith(
+            status: OverviewStatus.failure,
+            errorMessage: error.toString(),
+          ),
+        ),
+      );
+    }
   }
 
   void _onAccountsUpdated(
     OverviewAccountsUpdated event,
     Emitter<OverviewState> emit,
   ) {
+    _latestAccounts = event.accounts;
+    _recomputeAndEmitOverview(emit);
+  }
+
+  void _onVaultsUpdated(
+    OverviewVaultsUpdated event,
+    Emitter<OverviewState> emit,
+  ) {
+    _latestVaults = event.vaults;
+    if (_latestAccounts.isNotEmpty || state.status == OverviewStatus.loaded) {
+      _recomputeAndEmitOverview(emit);
+    }
+  }
+
+  void _recomputeAndEmitOverview(Emitter<OverviewState> emit) {
+    final liquidAccountIds = _latestAccounts
+        .where((a) => a.type != AccountType.creditCard && a.balance > 0)
+        .map((a) => a.id)
+        .toSet();
+
     // Total liquid balance: strictly compute sum of positive minor units across active non-credit accounts
-    final BigInt totalLiquid = event.accounts
+    final BigInt totalLiquid = _latestAccounts
         .where((a) => a.type != AccountType.creditCard && a.balance > 0)
         .fold(
           BigInt.zero,
           (sum, a) => sum + BigInt.from(a.balance),
+        );
+
+    final BigInt totalAllocatedVaults = _latestVaults
+        .where((v) => !v.isDeleted && liquidAccountIds.contains(v.accountId))
+        .fold(
+          BigInt.zero,
+          (sum, v) => sum + v.currentBalance,
         );
 
     // Default 30-day runway calculation
@@ -87,11 +137,12 @@ class OverviewBloc extends Bloc<OverviewEvent, OverviewState> {
       totalLiquidBalance: totalLiquid,
       monthlyFixedObligations: BigInt.zero,
       daysRemainingInMonth: remainingDays,
+      totalAllocatedVaults: totalAllocatedVaults,
       currency: state.selectedCurrency,
     );
 
     // Compute active impulse stash vault balance
-    final vaultAccount = event.accounts.cast<AccountEntity?>().firstWhere(
+    final vaultAccount = _latestAccounts.cast<AccountEntity?>().firstWhere(
           (a) => a?.name == StashImpulseFundUseCase.impulseVaultName,
           orElse: () => null,
         );
@@ -100,7 +151,7 @@ class OverviewBloc extends Bloc<OverviewEvent, OverviewState> {
     emit(
       state.copyWith(
         status: OverviewStatus.loaded,
-        accounts: event.accounts,
+        accounts: _latestAccounts,
         safeToSpend: safeToSpend,
         stashedImpulseFund: vaultBalance,
       ),
@@ -154,6 +205,7 @@ class OverviewBloc extends Bloc<OverviewEvent, OverviewState> {
   Future<void> close() async {
     await _accountsSub?.cancel();
     await _transactionsSub?.cancel();
+    await _vaultsSub?.cancel();
     return super.close();
   }
 }

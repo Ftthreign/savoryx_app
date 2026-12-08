@@ -53,5 +53,19 @@ void main() {
       expect(result.daysRemainingInMonth, equals(1));
       expect(result.dailySafeToSpend, equals(BigInt.from(500000)));
     });
+
+    test('deducts totalAllocatedVaults from liquid balance before daily runway', () {
+      final result = useCase(
+        totalLiquidBalance: BigInt.from(15000000),
+        monthlyFixedObligations: BigInt.from(3000000),
+        totalAllocatedVaults: BigInt.from(2000000),
+        daysRemainingInMonth: 20,
+      );
+
+      // Discretionary: 15.000.000 - (3.000.000 + 2.000.000) = 10.000.000
+      // Daily: 10.000.000 / 20 = 500.000
+      expect(result.dailySafeToSpend, equals(BigInt.from(500000)));
+      expect(result.runwayDays, equals(20));
+    });
   });
 }
