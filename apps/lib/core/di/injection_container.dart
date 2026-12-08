@@ -13,6 +13,7 @@ import 'package:savoryx/features/auth/data/datasources/auth_remote_datasource.da
 import 'package:savoryx/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:savoryx/features/auth/domain/repositories/auth_repository.dart';
 import 'package:savoryx/features/auth/domain/usecases/register_device_usecase.dart';
+import 'package:savoryx/features/reconciliation/data/datasources/reconciliation_remote_datasource.dart';
 import 'package:savoryx/features/sync/data/datasources/connectivity_sync_listener.dart';
 import 'package:savoryx/features/sync/data/datasources/sync_local_datasource.dart';
 import 'package:savoryx/features/sync/data/datasources/sync_remote_datasource.dart';
@@ -184,6 +185,12 @@ abstract class SyncModule {
   @lazySingleton
   AuthRemoteDataSource authRemoteDataSource(DioClient dioClient) =>
       DioAuthRemoteDataSource(dioClient.dio);
+
+  @lazySingleton
+  ReconciliationRemoteDataSource reconciliationRemoteDataSource(
+    DioClient dioClient,
+  ) =>
+      DioReconciliationRemoteDataSource(dioClient.dio);
 
   @lazySingleton
   AuthRepository authRepository(

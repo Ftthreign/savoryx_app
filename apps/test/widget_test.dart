@@ -34,7 +34,7 @@ void main() {
     expect(find.text('Recent Tactile Ledger'), findsOneWidget);
 
     // 2. Open Rapid Input Modal via Center Elevated FAB
-    final fabFinder = find.byIcon(Icons.add);
+    final fabFinder = find.byIcon(Icons.add_rounded);
     expect(fabFinder, findsOneWidget);
     await tester.tap(fabFinder);
     await tester.pumpAndSettle();
@@ -50,7 +50,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Close modal via close button
-    final closeBtnFinder = find.byIcon(Icons.close);
+    final closeBtnFinder = find.byIcon(Icons.close_rounded);
     expect(closeBtnFinder, findsOneWidget);
     await tester.tap(closeBtnFinder);
     await tester.pumpAndSettle();

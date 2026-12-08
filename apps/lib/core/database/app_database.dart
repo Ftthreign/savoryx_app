@@ -10,6 +10,7 @@ import 'package:savoryx/core/database/daos/category_dao.dart';
 import 'package:savoryx/core/database/daos/exchange_rate_dao.dart';
 import 'package:savoryx/core/database/daos/fts_search_dao.dart';
 import 'package:savoryx/core/database/daos/outbox_dao.dart';
+import 'package:savoryx/core/database/daos/reconciliation_dao.dart';
 import 'package:savoryx/core/database/daos/transaction_dao.dart';
 import 'package:savoryx/core/database/daos/vault_dao.dart';
 import 'package:savoryx/core/database/tables/accounts_table.dart';
@@ -42,6 +43,7 @@ part 'app_database.g.dart';
     ExchangeRateDao,
     OutboxDao,
     VaultDao,
+    ReconciliationDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {

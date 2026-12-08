@@ -3779,6 +3779,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       ExchangeRateDao(this as AppDatabase);
   late final OutboxDao outboxDao = OutboxDao(this as AppDatabase);
   late final VaultDao vaultDao = VaultDao(this as AppDatabase);
+  late final ReconciliationDao reconciliationDao =
+      ReconciliationDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
