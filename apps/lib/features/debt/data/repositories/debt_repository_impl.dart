@@ -40,6 +40,36 @@ class DebtRepositoryImpl implements DebtRepository {
     );
   }
 
+  @override
+  Future<DebtSettlementReceipt> settleDebt({
+    required String debtId,
+    required String accountId,
+    BigInt? amount,
+  }) async {
+    final outcome = await _db.debtDao.settleDebt(
+      debtId: debtId,
+      accountId: accountId,
+      amount: amount,
+    );
+    return DebtSettlementReceipt(
+      debt: _mapToEntity(outcome.debt),
+      accountId: outcome.accountId,
+      settledAmount: outcome.settledAmount,
+      settlementTransactionId: outcome.settlementTransactionId,
+    );
+  }
+
+  @override
+  Future<DebtEntity> revertSettlement(DebtSettlementReceipt receipt) async {
+    final reverted = await _db.debtDao.revertSettlement(
+      debtId: receipt.debt.id,
+      accountId: receipt.accountId,
+      settledAmount: receipt.settledAmount,
+      settlementTransactionId: receipt.settlementTransactionId,
+    );
+    return _mapToEntity(reverted);
+  }
+
   DebtEntity _mapToEntity(LocalDebt row) {
     return DebtEntity(
       id: row.id,

@@ -86,6 +86,20 @@ class _FakeDebtRepository implements DebtRepository {
   Future<void> createSplitBillTransaction(SplitBillRequest request) async {
     recordedSplits.add(request);
   }
+
+  @override
+  Future<DebtSettlementReceipt> settleDebt({
+    required String debtId,
+    required String accountId,
+    BigInt? amount,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<DebtEntity> revertSettlement(DebtSettlementReceipt receipt) {
+    throw UnimplementedError();
+  }
 }
 
 void main() {

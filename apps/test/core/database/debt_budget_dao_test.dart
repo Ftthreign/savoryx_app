@@ -8,6 +8,8 @@ import 'package:savoryx/core/error/exceptions.dart';
 import 'package:savoryx/features/debt/data/repositories/debt_repository_impl.dart';
 import 'package:savoryx/features/debt/domain/repositories/debt_repository.dart';
 import 'package:savoryx/features/debt/domain/usecases/create_split_bill_usecase.dart';
+import 'package:savoryx/features/debt/domain/usecases/revert_settlement_usecase.dart';
+import 'package:savoryx/features/debt/domain/usecases/settle_debt_usecase.dart';
 import 'package:uuid/uuid.dart';
 
 void main() {
@@ -270,6 +272,58 @@ void main() {
             ),
           ),
           throwsArgumentError,
+        );
+      });
+
+      test('SettleDebtUseCase and RevertSettlementUseCase round-trip atomically restores balances and tombstones tx', () async {
+        final repo = DebtRepositoryImpl(db);
+        final settleUseCase = SettleDebtUseCase(repo);
+        final revertUseCase = RevertSettlementUseCase(repo);
+        final now = DateTime.now().toUtc();
+        final debtId = uuid.v7();
+
+        await db.debtDao.createDebt(
+          LocalDebtsCompanion.insert(
+            id: debtId,
+            personName: 'Farhan',
+            type: DebtRecordType.lent,
+            totalAmount: BigInt.from(150000),
+            remainingAmount: BigInt.from(150000),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+        final receipt = await settleUseCase(
+          debtId: debtId,
+          accountId: accountId,
+          amount: BigInt.from(150000),
+        );
+        expect(receipt.debt.isSettled, isTrue);
+        expect(receipt.debt.remainingAmount, equals(BigInt.zero));
+
+        var acc = await db.accountDao.getAccountById(accountId);
+        expect(acc!.balance, equals(BigInt.from(1150000)));
+
+        final reverted = await revertUseCase(receipt);
+        expect(reverted.isSettled, isFalse);
+        expect(reverted.remainingAmount, equals(BigInt.from(150000)));
+
+        acc = await db.accountDao.getAccountById(accountId);
+        expect(acc!.balance, equals(BigInt.from(1000000)));
+
+        final settlementTx = await db.transactionDao
+            .getTransactionById(receipt.settlementTransactionId);
+        expect(settlementTx, isNotNull);
+        expect(settlementTx?.deletedAt, isNotNull); // soft-deleted tombstone
+
+        final outbox = await db.outboxDao.getPendingMutations(limit: 50);
+        expect(
+          outbox.any((m) =>
+              m.entityType == OutboxEntityType.transaction &&
+              m.entityId == receipt.settlementTransactionId &&
+              m.operation == OutboxOperation.delete),
+          isTrue,
         );
       });
     });

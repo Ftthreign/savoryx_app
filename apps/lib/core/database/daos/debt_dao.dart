@@ -277,6 +277,120 @@ class DebtDao extends DatabaseAccessor<AppDatabase> with _$DebtDaoMixin {
     });
   }
 
+  /// Atomically reverts a previous debt settlement:
+  /// 1. Restores `remainingAmount += settledAmount` and sets `isSettled = false`.
+  /// 2. Reverses the balance delta on the target account (`-settledAmount` for LENT, `+settledAmount` for BORROWED).
+  /// 3. Soft-deletes the settlement ledger transaction.
+  /// 4. Enqueues `DEBT`, `ACCOUNT`, and `TRANSACTION` (tombstone) outbox entries.
+  Future<LocalDebt> revertSettlement({
+    required String debtId,
+    required String accountId,
+    required BigInt settledAmount,
+    required String settlementTransactionId,
+    DateTime? now,
+  }) {
+    if (settledAmount <= BigInt.zero) {
+      throw const ValidationException(
+        'Reverted settlement amount must be greater than zero.',
+      );
+    }
+
+    return transaction<LocalDebt>(() async {
+      final debt = await getDebtById(debtId);
+      if (debt == null || debt.deletedAt != null) {
+        throw const DatabaseException(
+          'Debt record not found.',
+          code: 'DEBT_NOT_FOUND',
+        );
+      }
+
+      final account = await (select(localAccounts)
+            ..where((t) => t.id.equals(accountId) & t.deletedAt.isNull()))
+          .getSingleOrNull();
+      if (account == null) {
+        throw const DatabaseException(
+          'Target settlement account not found.',
+          code: 'ACCOUNT_NOT_FOUND',
+        );
+      }
+
+      final settlementTx = await (select(localTransactions)
+            ..where((t) =>
+                t.id.equals(settlementTransactionId) & t.deletedAt.isNull()))
+          .getSingleOrNull();
+      if (settlementTx == null) {
+        throw const DatabaseException(
+          'Settlement transaction not found or already reverted.',
+          code: 'SETTLEMENT_TX_NOT_FOUND',
+        );
+      }
+
+      final restoredRemaining = debt.remainingAmount + settledAmount;
+      if (restoredRemaining > debt.totalAmount) {
+        throw const ValidationException(
+          'Reverted remaining amount cannot exceed original debt totalAmount.',
+        );
+      }
+
+      final timestamp = (now ?? DateTime.now()).toUtc();
+      await (update(localDebts)..where((t) => t.id.equals(debtId))).write(
+        LocalDebtsCompanion(
+          remainingAmount: Value(restoredRemaining),
+          isSettled: const Value(false),
+          updatedAt: Value(timestamp),
+          isSynced: const Value(false),
+        ),
+      );
+
+      final bool isLent = debt.type == DebtRecordType.lent;
+      final restoredAccountBalance = isLent
+          ? account.balance - settledAmount
+          : account.balance + settledAmount;
+      await (update(localAccounts)..where((t) => t.id.equals(accountId))).write(
+        LocalAccountsCompanion(
+          balance: Value(restoredAccountBalance),
+          updatedAt: Value(timestamp),
+          isSynced: const Value(false),
+        ),
+      );
+
+      await (update(localTransactions)
+            ..where((t) => t.id.equals(settlementTransactionId)))
+          .write(
+        LocalTransactionsCompanion(
+          deletedAt: Value(timestamp),
+          updatedAt: Value(timestamp),
+          isSynced: const Value(false),
+        ),
+      );
+
+      final updatedDebt = await (select(localDebts)
+            ..where((t) => t.id.equals(debtId)))
+          .getSingle();
+      final updatedAccount = await (select(localAccounts)
+            ..where((t) => t.id.equals(accountId)))
+          .getSingle();
+      final tombstonedTx = await (select(localTransactions)
+            ..where((t) => t.id.equals(settlementTransactionId)))
+          .getSingle();
+
+      await db.outboxDao.enqueueDebtMutation(
+        debt: updatedDebt,
+        operation: OutboxOperation.update,
+      );
+      await db.outboxDao.enqueueAccountMutation(
+        account: updatedAccount,
+        operation: OutboxOperation.update,
+      );
+      await db.outboxDao.enqueueTransactionMutation(
+        transactionRecord: tombstonedTx,
+        operation: OutboxOperation.delete,
+      );
+
+      return updatedDebt;
+    });
+  }
+
   /// Atomically records a Talangan split-bill expense:
   /// 1. Deducts full bill paid up-front (`personalBase + talanganBase`) from [accountId].
   /// 2. Inserts a personal `EXPENSE` [LocalTransaction] with `amount = personalShare` and `isTalangan = true`.

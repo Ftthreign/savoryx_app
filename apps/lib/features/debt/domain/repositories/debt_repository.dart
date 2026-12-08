@@ -32,6 +32,22 @@ class SplitBillRequest {
   final DateTime? transactionTime;
 }
 
+/// Pure Dart receipt returned after settling a peer debt atomically,
+/// containing all metadata required to undo/revert the settlement cleanly.
+class DebtSettlementReceipt {
+  const DebtSettlementReceipt({
+    required this.debt,
+    required this.accountId,
+    required this.settledAmount,
+    required this.settlementTransactionId,
+  });
+
+  final DebtEntity debt;
+  final String accountId;
+  final BigInt settledAmount;
+  final String settlementTransactionId;
+}
+
 /// Abstract domain repository for Peer Debt & Talangan Split Bill operations.
 abstract class DebtRepository {
   Stream<List<DebtEntity>> watchDebts({
@@ -40,4 +56,12 @@ abstract class DebtRepository {
   });
 
   Future<void> createSplitBillTransaction(SplitBillRequest request);
+
+  Future<DebtSettlementReceipt> settleDebt({
+    required String debtId,
+    required String accountId,
+    BigInt? amount,
+  });
+
+  Future<DebtEntity> revertSettlement(DebtSettlementReceipt receipt);
 }

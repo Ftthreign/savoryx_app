@@ -2,19 +2,81 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:savoryx/features/account/domain/entities/account_entity.dart';
+import 'package:savoryx/features/account/domain/repositories/account_repository.dart';
+import 'package:savoryx/features/account/domain/usecases/watch_accounts_usecase.dart';
 import 'package:savoryx/features/debt/domain/entities/debt_entity.dart';
 import 'package:savoryx/features/debt/domain/repositories/debt_repository.dart';
+import 'package:savoryx/features/debt/domain/usecases/revert_settlement_usecase.dart';
+import 'package:savoryx/features/debt/domain/usecases/settle_debt_usecase.dart';
 import 'package:savoryx/features/debt/domain/usecases/watch_active_debts_usecase.dart';
 import 'package:savoryx/features/debt/presentation/screens/peer_debt_screen.dart';
 import 'package:savoryx/features/debt/presentation/widgets/clay_debt_card.dart';
+
+class _FakeScreenAccountRepository implements AccountRepository {
+  _FakeScreenAccountRepository(this.accounts);
+
+  final List<AccountEntity> accounts;
+
+  @override
+  Future<void> createAccount(AccountEntity account) async {}
+
+  @override
+  Future<void> deleteAccount(String id) async {}
+
+  @override
+  Future<AccountEntity?> getAccountById(String id) async =>
+      accounts.where((a) => a.id == id).firstOrNull;
+
+  @override
+  Future<List<AccountEntity>> getActiveAccounts() async => accounts;
+
+  @override
+  Future<void> updateAccount(AccountEntity account) async {}
+
+  @override
+  Future<void> updateBalance(String id, BigInt newBalance) async {}
+
+  @override
+  Stream<List<AccountEntity>> watchActiveAccounts() => Stream.value(accounts);
+}
 
 class _FakeScreenDebtRepository implements DebtRepository {
   _FakeScreenDebtRepository(this.debts);
 
   final List<DebtEntity> debts;
+  DebtSettlementReceipt? lastSettled;
+  DebtSettlementReceipt? lastReverted;
 
   @override
   Future<void> createSplitBillTransaction(SplitBillRequest request) async {}
+
+  @override
+  Future<DebtSettlementReceipt> settleDebt({
+    required String debtId,
+    required String accountId,
+    BigInt? amount,
+  }) async {
+    final target = debts.firstWhere((d) => d.id == debtId);
+    final settled = amount ?? target.remainingAmount;
+    final receipt = DebtSettlementReceipt(
+      debt: target.copyWith(remainingAmount: BigInt.zero, isSettled: true),
+      accountId: accountId,
+      settledAmount: settled,
+      settlementTransactionId: 'tx-screen-settle',
+    );
+    lastSettled = receipt;
+    return receipt;
+  }
+
+  @override
+  Future<DebtEntity> revertSettlement(DebtSettlementReceipt receipt) async {
+    lastReverted = receipt;
+    return receipt.debt.copyWith(
+      remainingAmount: receipt.settledAmount,
+      isSettled: false,
+    );
+  }
 
   @override
   Stream<List<DebtEntity>> watchDebts({
@@ -169,6 +231,53 @@ void main() {
 
       expect(find.byType(ClayDebtCard), findsNWidgets(2));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tapping Settle Debt opens modal, confirms settlement, and supports SnackBar Undo',
+        (tester) async {
+      final debtRepo = _FakeScreenDebtRepository(sampleDebts());
+      final accountRepo = _FakeScreenAccountRepository([
+        AccountEntity(
+          id: 'acc-1',
+          name: 'BCA Main',
+          type: AccountType.bank,
+          balance: 1000000,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ]);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PeerDebtScreen(
+            watchActiveDebtsUseCase: WatchActiveDebtsUseCase(debtRepo),
+            watchAccountsUseCase: WatchAccountsUseCase(accountRepo),
+            settleDebtUseCase: SettleDebtUseCase(debtRepo),
+            revertSettlementUseCase: RevertSettlementUseCase(debtRepo),
+            referenceDate: now,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('settle_debt_btn_lent-soon')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('settle_confirm_button')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('settle_confirm_button')));
+      await tester.tap(find.byKey(const Key('settle_confirm_button')));
+      await tester.pumpAndSettle();
+
+      expect(debtRepo.lastSettled, isNotNull);
+      expect(debtRepo.lastSettled?.debt.id, equals('lent-soon'));
+
+      // SnackBar Undo action triggers RevertSettlementUseCase
+      expect(find.text('Undo'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      expect(debtRepo.lastReverted, isNotNull);
+      expect(debtRepo.lastReverted?.settlementTransactionId, equals('tx-screen-settle'));
     });
   });
 }

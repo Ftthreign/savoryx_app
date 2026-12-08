@@ -7,9 +7,14 @@ import 'package:savoryx/core/theme/clay_typography.dart';
 import 'package:savoryx/core/utils/currency_formatter.dart';
 import 'package:savoryx/core/widgets/clay_card.dart';
 import 'package:savoryx/core/widgets/clay_toggle_switch.dart';
+import 'package:savoryx/features/account/domain/usecases/watch_accounts_usecase.dart';
 import 'package:savoryx/features/debt/domain/entities/debt_entity.dart';
+import 'package:savoryx/features/debt/domain/repositories/debt_repository.dart';
+import 'package:savoryx/features/debt/domain/usecases/revert_settlement_usecase.dart';
+import 'package:savoryx/features/debt/domain/usecases/settle_debt_usecase.dart';
 import 'package:savoryx/features/debt/domain/usecases/watch_active_debts_usecase.dart';
 import 'package:savoryx/features/debt/presentation/widgets/clay_debt_card.dart';
+import 'package:savoryx/features/debt/presentation/widgets/settle_debt_modal.dart';
 
 /// Screen for monitoring peer receivables (`LENT`) and payables (`BORROWED`)
 /// with Claymorphism summary header, segmented tabs, settled filter toggle,
@@ -18,12 +23,18 @@ class PeerDebtScreen extends StatefulWidget {
   const PeerDebtScreen({
     super.key,
     this.watchActiveDebtsUseCase,
+    this.watchAccountsUseCase,
+    this.settleDebtUseCase,
+    this.revertSettlementUseCase,
     this.isPrivacyMasked = false,
     this.referenceDate,
     this.onSettleDebt,
   });
 
   final WatchActiveDebtsUseCase? watchActiveDebtsUseCase;
+  final WatchAccountsUseCase? watchAccountsUseCase;
+  final SettleDebtUseCase? settleDebtUseCase;
+  final RevertSettlementUseCase? revertSettlementUseCase;
   final bool isPrivacyMasked;
   final DateTime? referenceDate;
   final void Function(DebtEntity debt)? onSettleDebt;
@@ -72,16 +83,46 @@ class _PeerDebtScreenState extends State<PeerDebtScreen> {
     _debtsStream = watchDebts?.call(includeSettled: true);
   }
 
-  void _handleSettle(DebtEntity debt) {
+  Future<void> _handleSettle(DebtEntity debt) async {
     final callback = widget.onSettleDebt;
     if (callback != null) {
       callback(debt);
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
+
+    final DebtSettlementReceipt? receipt = await SettleDebtModal.show(
+      context,
+      debt: debt,
+      watchAccountsUseCase: widget.watchAccountsUseCase,
+      settleDebtUseCase: widget.settleDebtUseCase,
+    );
+    if (receipt == null || !mounted) return;
+
+    final revertUseCase = widget.revertSettlementUseCase ??
+        (getIt.isRegistered<RevertSettlementUseCase>()
+            ? getIt<RevertSettlementUseCase>()
+            : null);
+
+    final int settledInt = receipt.settledAmount.isValidInt
+        ? receipt.settledAmount.toInt()
+        : receipt.settledAmount.abs().toInt();
+    final String formatted = CurrencyFormatter.formatMinorUnit(settledInt);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
-        content: Text('Settle flow untuk ${debt.personName} siap dihubungkan.'),
-        duration: const Duration(seconds: 2),
+        content: Text(
+          '${debt.isLent ? 'Pelunasan' : 'Pembayaran'} $formatted (${debt.personName}) dicatat.',
+        ),
+        duration: const Duration(seconds: 4),
+        action: revertUseCase == null
+            ? null
+            : SnackBarAction(
+                label: 'Undo',
+                onPressed: () async {
+                  await revertUseCase(receipt);
+                },
+              ),
       ),
     );
   }
