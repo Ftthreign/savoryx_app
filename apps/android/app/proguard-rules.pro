@@ -15,3 +15,6 @@
 -keepattributes Signature
 -keepattributes InnerClasses
 -keepattributes EnclosingMethod
+
+# Keep offline notification listener service & dispatcher
+-keep class com.ftthreign.savoryx.savoryx.notification.** { *; }
