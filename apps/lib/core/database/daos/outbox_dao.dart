@@ -13,6 +13,8 @@ abstract final class OutboxEntityType {
   static const String category = 'CATEGORY';
   static const String transaction = 'TRANSACTION';
   static const String vault = 'VAULT';
+  static const String debt = 'DEBT';
+  static const String budget = 'BUDGET';
 }
 
 /// Supported mutation operations stored in [LocalOutboxMutations].
@@ -191,6 +193,67 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> with _$OutboxDaoMixin {
         operation: operation,
         payloadJson: payload,
         createdAt: transactionRecord.updatedAt.toUtc(),
+      ),
+    );
+  }
+
+  /// Convenience helper to enqueue a [LocalDebt] snapshot into the outbox.
+  Future<void> enqueueDebtMutation({
+    required LocalDebt debt,
+    required String operation,
+  }) {
+    final payload = jsonEncode(<String, Object?>{
+      'id': debt.id,
+      'account_id': debt.accountId,
+      'transaction_id': debt.transactionId,
+      'person_name': debt.personName,
+      'type': debt.type,
+      'total_amount_minor': debt.totalAmount.toString(),
+      'remaining_amount_minor': debt.remainingAmount.toString(),
+      'due_date': debt.dueDate?.toUtc().toIso8601String(),
+      'note': debt.note,
+      'is_settled': debt.isSettled,
+      'created_at': debt.createdAt.toUtc().toIso8601String(),
+      'updated_at': debt.updatedAt.toUtc().toIso8601String(),
+      'deleted_at': debt.deletedAt?.toUtc().toIso8601String(),
+    });
+    return enqueueMutation(
+      LocalOutboxMutationsCompanion.insert(
+        id: _uuid.v7(),
+        entityType: OutboxEntityType.debt,
+        entityId: debt.id,
+        operation: operation,
+        payloadJson: payload,
+        createdAt: debt.updatedAt.toUtc(),
+      ),
+    );
+  }
+
+  /// Convenience helper to enqueue a [LocalBudget] snapshot into the outbox.
+  Future<void> enqueueBudgetMutation({
+    required LocalBudget budget,
+    required String operation,
+  }) {
+    final payload = jsonEncode(<String, Object?>{
+      'id': budget.id,
+      'category_id': budget.categoryId,
+      'period': budget.period,
+      'allocated_amount_minor': budget.allocatedAmount.toString(),
+      'spent_amount_minor': budget.spentAmount.toString(),
+      'rollover_amount_minor': budget.rolloverAmount.toString(),
+      'is_active': budget.isActive,
+      'created_at': budget.createdAt.toUtc().toIso8601String(),
+      'updated_at': budget.updatedAt.toUtc().toIso8601String(),
+      'deleted_at': budget.deletedAt?.toUtc().toIso8601String(),
+    });
+    return enqueueMutation(
+      LocalOutboxMutationsCompanion.insert(
+        id: _uuid.v7(),
+        entityType: OutboxEntityType.budget,
+        entityId: budget.id,
+        operation: operation,
+        payloadJson: payload,
+        createdAt: budget.updatedAt.toUtc(),
       ),
     );
   }
