@@ -8,7 +8,11 @@ import 'package:savoryx/core/utils/currency_formatter.dart';
 import 'package:savoryx/core/widgets/clay_button.dart';
 import 'package:savoryx/core/widgets/clay_card.dart';
 import 'package:savoryx/core/widgets/clay_toggle_switch.dart';
+import 'package:savoryx/features/analytics/presentation/bloc/analytics_bloc.dart';
+import 'package:savoryx/features/analytics/presentation/bloc/analytics_event.dart';
 import 'package:savoryx/features/navigation/presentation/screens/main_navigation_shell.dart';
+import 'package:savoryx/features/notification_parser/presentation/bloc/notification_parser_bloc.dart';
+import 'package:savoryx/features/notification_parser/presentation/bloc/notification_parser_event.dart';
 import 'package:savoryx/features/settings/domain/entities/app_font_family.dart';
 import 'package:savoryx/features/settings/domain/entities/app_theme_mode.dart';
 import 'package:savoryx/features/settings/presentation/bloc/theme_cubit.dart';
@@ -25,8 +29,26 @@ class SavoryxApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<ThemeCubit>(
-      create: (_) => getIt<ThemeCubit>(),
+    return MultiBlocProvider(
+      providers: <BlocProvider<StateStreamableSource<Object?>>>[
+        BlocProvider<ThemeCubit>(
+          create: (_) => getIt<ThemeCubit>(),
+        ),
+        if (getIt.isRegistered<NotificationParserBloc>())
+          BlocProvider<NotificationParserBloc>(
+            create: (_) => getIt<NotificationParserBloc>()
+              ..add(
+                const NotificationParserEvent.started(
+                  listenNativeStream: true,
+                ),
+              ),
+          ),
+        if (getIt.isRegistered<AnalyticsBloc>())
+          BlocProvider<AnalyticsBloc>(
+            create: (_) =>
+                getIt<AnalyticsBloc>()..add(const AnalyticsEvent.started()),
+          ),
+      ],
       child: BlocBuilder<ThemeCubit, ThemeState>(
         builder: (context, state) {
           final loadedState =

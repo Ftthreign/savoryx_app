@@ -55,11 +55,14 @@ void main() {
   });
 
   tearDown(() async {
-    if (getIt.isRegistered<SyncBloc>()) {
+    if (getIt.isRegistered<SyncBloc>() && !getIt<SyncBloc>().isClosed) {
       await getIt<SyncBloc>().close();
     }
     if (getIt.isRegistered<AppDatabase>()) {
-      await getIt<AppDatabase>().close();
+      await getIt<AppDatabase>().close().timeout(
+            const Duration(seconds: 1),
+            onTimeout: () {},
+          );
     }
     await getIt.reset();
   });
@@ -92,8 +95,12 @@ void main() {
   }
 
   Future<void> disposeShell(WidgetTester tester) async {
+    if (getIt.isRegistered<SyncBloc>()) {
+      await getIt<SyncBloc>().close();
+    }
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
   }
 
   group('MainNavigationShell Widget Tests (flutter-add-widget-test)', () {
@@ -191,6 +198,7 @@ void main() {
         ),
         findsOneWidget,
       );
+      await disposeShell(tester);
     });
 
     testWidgets(

@@ -4990,6 +4990,622 @@ class LocalBudgetsCompanion extends UpdateCompanion<LocalBudget> {
   }
 }
 
+class $LocalDraftTransactionsTable extends LocalDraftTransactions
+    with TableInfo<$LocalDraftTransactionsTable, LocalDraftTransaction> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalDraftTransactionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<BigInt> amount = GeneratedColumn<BigInt>(
+      'amount', aliasedName, false,
+      type: DriftSqlType.bigInt, requiredDuringInsert: true);
+  static const VerificationMeta _merchantMeta =
+      const VerificationMeta('merchant');
+  @override
+  late final GeneratedColumn<String> merchant = GeneratedColumn<String>(
+      'merchant', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sourceBankMeta =
+      const VerificationMeta('sourceBank');
+  @override
+  late final GeneratedColumn<String> sourceBank = GeneratedColumn<String>(
+      'source_bank', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sourcePackageMeta =
+      const VerificationMeta('sourcePackage');
+  @override
+  late final GeneratedColumn<String> sourcePackage = GeneratedColumn<String>(
+      'source_package', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _transactionTypeMeta =
+      const VerificationMeta('transactionType');
+  @override
+  late final GeneratedColumn<String> transactionType = GeneratedColumn<String>(
+      'transaction_type', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('EXPENSE'));
+  static const VerificationMeta _rawTextMeta =
+      const VerificationMeta('rawText');
+  @override
+  late final GeneratedColumn<String> rawText = GeneratedColumn<String>(
+      'raw_text', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _suggestedCategoryIdMeta =
+      const VerificationMeta('suggestedCategoryId');
+  @override
+  late final GeneratedColumn<String> suggestedCategoryId =
+      GeneratedColumn<String>('suggested_category_id', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('PENDING'));
+  static const VerificationMeta _occurredAtMeta =
+      const VerificationMeta('occurredAt');
+  @override
+  late final GeneratedColumn<DateTime> occurredAt = GeneratedColumn<DateTime>(
+      'occurred_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        amount,
+        merchant,
+        sourceBank,
+        sourcePackage,
+        transactionType,
+        rawText,
+        suggestedCategoryId,
+        status,
+        occurredAt,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_draft_transactions';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<LocalDraftTransaction> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(_amountMeta,
+          amount.isAcceptableOrUnknown(data['amount']!, _amountMeta));
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('merchant')) {
+      context.handle(_merchantMeta,
+          merchant.isAcceptableOrUnknown(data['merchant']!, _merchantMeta));
+    } else if (isInserting) {
+      context.missing(_merchantMeta);
+    }
+    if (data.containsKey('source_bank')) {
+      context.handle(
+          _sourceBankMeta,
+          sourceBank.isAcceptableOrUnknown(
+              data['source_bank']!, _sourceBankMeta));
+    } else if (isInserting) {
+      context.missing(_sourceBankMeta);
+    }
+    if (data.containsKey('source_package')) {
+      context.handle(
+          _sourcePackageMeta,
+          sourcePackage.isAcceptableOrUnknown(
+              data['source_package']!, _sourcePackageMeta));
+    } else if (isInserting) {
+      context.missing(_sourcePackageMeta);
+    }
+    if (data.containsKey('transaction_type')) {
+      context.handle(
+          _transactionTypeMeta,
+          transactionType.isAcceptableOrUnknown(
+              data['transaction_type']!, _transactionTypeMeta));
+    }
+    if (data.containsKey('raw_text')) {
+      context.handle(_rawTextMeta,
+          rawText.isAcceptableOrUnknown(data['raw_text']!, _rawTextMeta));
+    } else if (isInserting) {
+      context.missing(_rawTextMeta);
+    }
+    if (data.containsKey('suggested_category_id')) {
+      context.handle(
+          _suggestedCategoryIdMeta,
+          suggestedCategoryId.isAcceptableOrUnknown(
+              data['suggested_category_id']!, _suggestedCategoryIdMeta));
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    }
+    if (data.containsKey('occurred_at')) {
+      context.handle(
+          _occurredAtMeta,
+          occurredAt.isAcceptableOrUnknown(
+              data['occurred_at']!, _occurredAtMeta));
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalDraftTransaction map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalDraftTransaction(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      amount: attachedDatabase.typeMapping
+          .read(DriftSqlType.bigInt, data['${effectivePrefix}amount'])!,
+      merchant: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}merchant'])!,
+      sourceBank: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source_bank'])!,
+      sourcePackage: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source_package'])!,
+      transactionType: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}transaction_type'])!,
+      rawText: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}raw_text'])!,
+      suggestedCategoryId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}suggested_category_id']),
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      occurredAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}occurred_at'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $LocalDraftTransactionsTable createAlias(String alias) {
+    return $LocalDraftTransactionsTable(attachedDatabase, alias);
+  }
+}
+
+class LocalDraftTransaction extends DataClass
+    implements Insertable<LocalDraftTransaction> {
+  final String id;
+  final BigInt amount;
+  final String merchant;
+  final String sourceBank;
+  final String sourcePackage;
+  final String transactionType;
+  final String rawText;
+  final String? suggestedCategoryId;
+  final String status;
+  final DateTime occurredAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const LocalDraftTransaction(
+      {required this.id,
+      required this.amount,
+      required this.merchant,
+      required this.sourceBank,
+      required this.sourcePackage,
+      required this.transactionType,
+      required this.rawText,
+      this.suggestedCategoryId,
+      required this.status,
+      required this.occurredAt,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['amount'] = Variable<BigInt>(amount);
+    map['merchant'] = Variable<String>(merchant);
+    map['source_bank'] = Variable<String>(sourceBank);
+    map['source_package'] = Variable<String>(sourcePackage);
+    map['transaction_type'] = Variable<String>(transactionType);
+    map['raw_text'] = Variable<String>(rawText);
+    if (!nullToAbsent || suggestedCategoryId != null) {
+      map['suggested_category_id'] = Variable<String>(suggestedCategoryId);
+    }
+    map['status'] = Variable<String>(status);
+    map['occurred_at'] = Variable<DateTime>(occurredAt);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  LocalDraftTransactionsCompanion toCompanion(bool nullToAbsent) {
+    return LocalDraftTransactionsCompanion(
+      id: Value(id),
+      amount: Value(amount),
+      merchant: Value(merchant),
+      sourceBank: Value(sourceBank),
+      sourcePackage: Value(sourcePackage),
+      transactionType: Value(transactionType),
+      rawText: Value(rawText),
+      suggestedCategoryId: suggestedCategoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(suggestedCategoryId),
+      status: Value(status),
+      occurredAt: Value(occurredAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory LocalDraftTransaction.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalDraftTransaction(
+      id: serializer.fromJson<String>(json['id']),
+      amount: serializer.fromJson<BigInt>(json['amount']),
+      merchant: serializer.fromJson<String>(json['merchant']),
+      sourceBank: serializer.fromJson<String>(json['sourceBank']),
+      sourcePackage: serializer.fromJson<String>(json['sourcePackage']),
+      transactionType: serializer.fromJson<String>(json['transactionType']),
+      rawText: serializer.fromJson<String>(json['rawText']),
+      suggestedCategoryId:
+          serializer.fromJson<String?>(json['suggestedCategoryId']),
+      status: serializer.fromJson<String>(json['status']),
+      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'amount': serializer.toJson<BigInt>(amount),
+      'merchant': serializer.toJson<String>(merchant),
+      'sourceBank': serializer.toJson<String>(sourceBank),
+      'sourcePackage': serializer.toJson<String>(sourcePackage),
+      'transactionType': serializer.toJson<String>(transactionType),
+      'rawText': serializer.toJson<String>(rawText),
+      'suggestedCategoryId': serializer.toJson<String?>(suggestedCategoryId),
+      'status': serializer.toJson<String>(status),
+      'occurredAt': serializer.toJson<DateTime>(occurredAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  LocalDraftTransaction copyWith(
+          {String? id,
+          BigInt? amount,
+          String? merchant,
+          String? sourceBank,
+          String? sourcePackage,
+          String? transactionType,
+          String? rawText,
+          Value<String?> suggestedCategoryId = const Value.absent(),
+          String? status,
+          DateTime? occurredAt,
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
+      LocalDraftTransaction(
+        id: id ?? this.id,
+        amount: amount ?? this.amount,
+        merchant: merchant ?? this.merchant,
+        sourceBank: sourceBank ?? this.sourceBank,
+        sourcePackage: sourcePackage ?? this.sourcePackage,
+        transactionType: transactionType ?? this.transactionType,
+        rawText: rawText ?? this.rawText,
+        suggestedCategoryId: suggestedCategoryId.present
+            ? suggestedCategoryId.value
+            : this.suggestedCategoryId,
+        status: status ?? this.status,
+        occurredAt: occurredAt ?? this.occurredAt,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  LocalDraftTransaction copyWithCompanion(
+      LocalDraftTransactionsCompanion data) {
+    return LocalDraftTransaction(
+      id: data.id.present ? data.id.value : this.id,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      merchant: data.merchant.present ? data.merchant.value : this.merchant,
+      sourceBank:
+          data.sourceBank.present ? data.sourceBank.value : this.sourceBank,
+      sourcePackage: data.sourcePackage.present
+          ? data.sourcePackage.value
+          : this.sourcePackage,
+      transactionType: data.transactionType.present
+          ? data.transactionType.value
+          : this.transactionType,
+      rawText: data.rawText.present ? data.rawText.value : this.rawText,
+      suggestedCategoryId: data.suggestedCategoryId.present
+          ? data.suggestedCategoryId.value
+          : this.suggestedCategoryId,
+      status: data.status.present ? data.status.value : this.status,
+      occurredAt:
+          data.occurredAt.present ? data.occurredAt.value : this.occurredAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalDraftTransaction(')
+          ..write('id: $id, ')
+          ..write('amount: $amount, ')
+          ..write('merchant: $merchant, ')
+          ..write('sourceBank: $sourceBank, ')
+          ..write('sourcePackage: $sourcePackage, ')
+          ..write('transactionType: $transactionType, ')
+          ..write('rawText: $rawText, ')
+          ..write('suggestedCategoryId: $suggestedCategoryId, ')
+          ..write('status: $status, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      amount,
+      merchant,
+      sourceBank,
+      sourcePackage,
+      transactionType,
+      rawText,
+      suggestedCategoryId,
+      status,
+      occurredAt,
+      createdAt,
+      updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalDraftTransaction &&
+          other.id == this.id &&
+          other.amount == this.amount &&
+          other.merchant == this.merchant &&
+          other.sourceBank == this.sourceBank &&
+          other.sourcePackage == this.sourcePackage &&
+          other.transactionType == this.transactionType &&
+          other.rawText == this.rawText &&
+          other.suggestedCategoryId == this.suggestedCategoryId &&
+          other.status == this.status &&
+          other.occurredAt == this.occurredAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class LocalDraftTransactionsCompanion
+    extends UpdateCompanion<LocalDraftTransaction> {
+  final Value<String> id;
+  final Value<BigInt> amount;
+  final Value<String> merchant;
+  final Value<String> sourceBank;
+  final Value<String> sourcePackage;
+  final Value<String> transactionType;
+  final Value<String> rawText;
+  final Value<String?> suggestedCategoryId;
+  final Value<String> status;
+  final Value<DateTime> occurredAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const LocalDraftTransactionsCompanion({
+    this.id = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.merchant = const Value.absent(),
+    this.sourceBank = const Value.absent(),
+    this.sourcePackage = const Value.absent(),
+    this.transactionType = const Value.absent(),
+    this.rawText = const Value.absent(),
+    this.suggestedCategoryId = const Value.absent(),
+    this.status = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalDraftTransactionsCompanion.insert({
+    required String id,
+    required BigInt amount,
+    required String merchant,
+    required String sourceBank,
+    required String sourcePackage,
+    this.transactionType = const Value.absent(),
+    required String rawText,
+    this.suggestedCategoryId = const Value.absent(),
+    this.status = const Value.absent(),
+    required DateTime occurredAt,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        amount = Value(amount),
+        merchant = Value(merchant),
+        sourceBank = Value(sourceBank),
+        sourcePackage = Value(sourcePackage),
+        rawText = Value(rawText),
+        occurredAt = Value(occurredAt),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<LocalDraftTransaction> custom({
+    Expression<String>? id,
+    Expression<BigInt>? amount,
+    Expression<String>? merchant,
+    Expression<String>? sourceBank,
+    Expression<String>? sourcePackage,
+    Expression<String>? transactionType,
+    Expression<String>? rawText,
+    Expression<String>? suggestedCategoryId,
+    Expression<String>? status,
+    Expression<DateTime>? occurredAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (amount != null) 'amount': amount,
+      if (merchant != null) 'merchant': merchant,
+      if (sourceBank != null) 'source_bank': sourceBank,
+      if (sourcePackage != null) 'source_package': sourcePackage,
+      if (transactionType != null) 'transaction_type': transactionType,
+      if (rawText != null) 'raw_text': rawText,
+      if (suggestedCategoryId != null)
+        'suggested_category_id': suggestedCategoryId,
+      if (status != null) 'status': status,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalDraftTransactionsCompanion copyWith(
+      {Value<String>? id,
+      Value<BigInt>? amount,
+      Value<String>? merchant,
+      Value<String>? sourceBank,
+      Value<String>? sourcePackage,
+      Value<String>? transactionType,
+      Value<String>? rawText,
+      Value<String?>? suggestedCategoryId,
+      Value<String>? status,
+      Value<DateTime>? occurredAt,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return LocalDraftTransactionsCompanion(
+      id: id ?? this.id,
+      amount: amount ?? this.amount,
+      merchant: merchant ?? this.merchant,
+      sourceBank: sourceBank ?? this.sourceBank,
+      sourcePackage: sourcePackage ?? this.sourcePackage,
+      transactionType: transactionType ?? this.transactionType,
+      rawText: rawText ?? this.rawText,
+      suggestedCategoryId: suggestedCategoryId ?? this.suggestedCategoryId,
+      status: status ?? this.status,
+      occurredAt: occurredAt ?? this.occurredAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<BigInt>(amount.value);
+    }
+    if (merchant.present) {
+      map['merchant'] = Variable<String>(merchant.value);
+    }
+    if (sourceBank.present) {
+      map['source_bank'] = Variable<String>(sourceBank.value);
+    }
+    if (sourcePackage.present) {
+      map['source_package'] = Variable<String>(sourcePackage.value);
+    }
+    if (transactionType.present) {
+      map['transaction_type'] = Variable<String>(transactionType.value);
+    }
+    if (rawText.present) {
+      map['raw_text'] = Variable<String>(rawText.value);
+    }
+    if (suggestedCategoryId.present) {
+      map['suggested_category_id'] =
+          Variable<String>(suggestedCategoryId.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<DateTime>(occurredAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalDraftTransactionsCompanion(')
+          ..write('id: $id, ')
+          ..write('amount: $amount, ')
+          ..write('merchant: $merchant, ')
+          ..write('sourceBank: $sourceBank, ')
+          ..write('sourcePackage: $sourcePackage, ')
+          ..write('transactionType: $transactionType, ')
+          ..write('rawText: $rawText, ')
+          ..write('suggestedCategoryId: $suggestedCategoryId, ')
+          ..write('status: $status, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5007,6 +5623,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $LocalReconciliationLogsTable(this);
   late final $LocalDebtsTable localDebts = $LocalDebtsTable(this);
   late final $LocalBudgetsTable localBudgets = $LocalBudgetsTable(this);
+  late final $LocalDraftTransactionsTable localDraftTransactions =
+      $LocalDraftTransactionsTable(this);
   late final Index idxLocalAccActiveName = Index('idx_local_acc_active_name',
       'CREATE INDEX idx_local_acc_active_name ON local_accounts (deleted_at, name)');
   late final Index idxLocalAccSync = Index('idx_local_acc_sync',
@@ -5048,6 +5666,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       'CREATE INDEX idx_local_budgets_period_cat ON local_budgets (period, category_id, deleted_at)');
   late final Index idxLocalBudgetsSync = Index('idx_local_budgets_sync',
       'CREATE INDEX idx_local_budgets_sync ON local_budgets (is_synced)');
+  late final Index idxDraftTxStatusOccurred = Index(
+      'idx_draft_tx_status_occurred',
+      'CREATE INDEX idx_draft_tx_status_occurred ON local_draft_transactions (status, occurred_at)');
+  late final Index idxDraftTxDedupe = Index('idx_draft_tx_dedupe',
+      'CREATE INDEX idx_draft_tx_dedupe ON local_draft_transactions (source_package, amount, merchant, created_at)');
   late final AccountDao accountDao = AccountDao(this as AppDatabase);
   late final CategoryDao categoryDao = CategoryDao(this as AppDatabase);
   late final TransactionDao transactionDao =
@@ -5061,6 +5684,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       ReconciliationDao(this as AppDatabase);
   late final DebtDao debtDao = DebtDao(this as AppDatabase);
   late final BudgetDao budgetDao = BudgetDao(this as AppDatabase);
+  late final DraftTransactionDao draftTransactionDao =
+      DraftTransactionDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5075,6 +5700,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         localReconciliationLogs,
         localDebts,
         localBudgets,
+        localDraftTransactions,
         idxLocalAccActiveName,
         idxLocalAccSync,
         idxLocalCatActiveWants,
@@ -5093,7 +5719,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         idxLocalDebtsActiveDue,
         idxLocalDebtsSync,
         idxLocalBudgetsPeriodCat,
-        idxLocalBudgetsSync
+        idxLocalBudgetsSync,
+        idxDraftTxStatusOccurred,
+        idxDraftTxDedupe
       ];
 }
 
@@ -7234,6 +7862,247 @@ class $$LocalBudgetsTableOrderingComposer
   }
 }
 
+typedef $$LocalDraftTransactionsTableCreateCompanionBuilder
+    = LocalDraftTransactionsCompanion Function({
+  required String id,
+  required BigInt amount,
+  required String merchant,
+  required String sourceBank,
+  required String sourcePackage,
+  Value<String> transactionType,
+  required String rawText,
+  Value<String?> suggestedCategoryId,
+  Value<String> status,
+  required DateTime occurredAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$LocalDraftTransactionsTableUpdateCompanionBuilder
+    = LocalDraftTransactionsCompanion Function({
+  Value<String> id,
+  Value<BigInt> amount,
+  Value<String> merchant,
+  Value<String> sourceBank,
+  Value<String> sourcePackage,
+  Value<String> transactionType,
+  Value<String> rawText,
+  Value<String?> suggestedCategoryId,
+  Value<String> status,
+  Value<DateTime> occurredAt,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$LocalDraftTransactionsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $LocalDraftTransactionsTable,
+    LocalDraftTransaction,
+    $$LocalDraftTransactionsTableFilterComposer,
+    $$LocalDraftTransactionsTableOrderingComposer,
+    $$LocalDraftTransactionsTableCreateCompanionBuilder,
+    $$LocalDraftTransactionsTableUpdateCompanionBuilder> {
+  $$LocalDraftTransactionsTableTableManager(
+      _$AppDatabase db, $LocalDraftTransactionsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer: $$LocalDraftTransactionsTableFilterComposer(
+              ComposerState(db, table)),
+          orderingComposer: $$LocalDraftTransactionsTableOrderingComposer(
+              ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<BigInt> amount = const Value.absent(),
+            Value<String> merchant = const Value.absent(),
+            Value<String> sourceBank = const Value.absent(),
+            Value<String> sourcePackage = const Value.absent(),
+            Value<String> transactionType = const Value.absent(),
+            Value<String> rawText = const Value.absent(),
+            Value<String?> suggestedCategoryId = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            Value<DateTime> occurredAt = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalDraftTransactionsCompanion(
+            id: id,
+            amount: amount,
+            merchant: merchant,
+            sourceBank: sourceBank,
+            sourcePackage: sourcePackage,
+            transactionType: transactionType,
+            rawText: rawText,
+            suggestedCategoryId: suggestedCategoryId,
+            status: status,
+            occurredAt: occurredAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required BigInt amount,
+            required String merchant,
+            required String sourceBank,
+            required String sourcePackage,
+            Value<String> transactionType = const Value.absent(),
+            required String rawText,
+            Value<String?> suggestedCategoryId = const Value.absent(),
+            Value<String> status = const Value.absent(),
+            required DateTime occurredAt,
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalDraftTransactionsCompanion.insert(
+            id: id,
+            amount: amount,
+            merchant: merchant,
+            sourceBank: sourceBank,
+            sourcePackage: sourcePackage,
+            transactionType: transactionType,
+            rawText: rawText,
+            suggestedCategoryId: suggestedCategoryId,
+            status: status,
+            occurredAt: occurredAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $$LocalDraftTransactionsTableFilterComposer
+    extends FilterComposer<_$AppDatabase, $LocalDraftTransactionsTable> {
+  $$LocalDraftTransactionsTableFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<BigInt> get amount => $state.composableBuilder(
+      column: $state.table.amount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get merchant => $state.composableBuilder(
+      column: $state.table.merchant,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get sourceBank => $state.composableBuilder(
+      column: $state.table.sourceBank,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get sourcePackage => $state.composableBuilder(
+      column: $state.table.sourcePackage,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get transactionType => $state.composableBuilder(
+      column: $state.table.transactionType,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get rawText => $state.composableBuilder(
+      column: $state.table.rawText,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get suggestedCategoryId => $state.composableBuilder(
+      column: $state.table.suggestedCategoryId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get occurredAt => $state.composableBuilder(
+      column: $state.table.occurredAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+}
+
+class $$LocalDraftTransactionsTableOrderingComposer
+    extends OrderingComposer<_$AppDatabase, $LocalDraftTransactionsTable> {
+  $$LocalDraftTransactionsTableOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<BigInt> get amount => $state.composableBuilder(
+      column: $state.table.amount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get merchant => $state.composableBuilder(
+      column: $state.table.merchant,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get sourceBank => $state.composableBuilder(
+      column: $state.table.sourceBank,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get sourcePackage => $state.composableBuilder(
+      column: $state.table.sourcePackage,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get transactionType => $state.composableBuilder(
+      column: $state.table.transactionType,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get rawText => $state.composableBuilder(
+      column: $state.table.rawText,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get suggestedCategoryId => $state.composableBuilder(
+      column: $state.table.suggestedCategoryId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get status => $state.composableBuilder(
+      column: $state.table.status,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get occurredAt => $state.composableBuilder(
+      column: $state.table.occurredAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+}
+
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
@@ -7256,4 +8125,7 @@ class $AppDatabaseManager {
       $$LocalDebtsTableTableManager(_db, _db.localDebts);
   $$LocalBudgetsTableTableManager get localBudgets =>
       $$LocalBudgetsTableTableManager(_db, _db.localBudgets);
+  $$LocalDraftTransactionsTableTableManager get localDraftTransactions =>
+      $$LocalDraftTransactionsTableTableManager(
+          _db, _db.localDraftTransactions);
 }
