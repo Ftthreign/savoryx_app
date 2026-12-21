@@ -90,6 +90,12 @@ type Querier interface {
 	UpsertExchangeRate(ctx context.Context, arg UpsertExchangeRateParams) (ExchangeRate, error)
 	UpsertTransaction(ctx context.Context, arg UpsertTransactionParams) (Transaction, error)
 	UpsertUserPreferences(ctx context.Context, arg UpsertUserPreferencesParams) (UserPreference, error)
+	CreateBackupSnapshot(ctx context.Context, arg CreateBackupSnapshotParams) (UserBackupSnapshot, error)
+	DeleteBackupSnapshotByID(ctx context.Context, arg DeleteBackupSnapshotByIDParams) (int64, error)
+	GetBackupSnapshotByID(ctx context.Context, arg GetBackupSnapshotByIDParams) (UserBackupSnapshot, error)
+	GetOldestBackupSnapshotsByDeviceID(ctx context.Context, deviceID pgtype.UUID) ([]UserBackupSnapshot, error)
+	ListBackupSnapshotsByDeviceID(ctx context.Context, deviceID pgtype.UUID) ([]UserBackupSnapshot, error)
+	LockDeviceForBackup(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 }
 
 var _ Querier = (*Queries)(nil)

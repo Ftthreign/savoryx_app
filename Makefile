@@ -32,7 +32,7 @@ help:
 	@echo "   make lint-server     - Jalankan golangci-lint"
 	@echo ""
 	@echo " [Mobile (Flutter)]"
-	@echo "   make dev-mobile      - Jalankan aplikasi Flutter di emulator/device"
+	@echo "   make dev-mobile      - Jalankan aplikasi Flutter (opsional: devId=<id> atau -- --devId <id>)"
 	@echo "   make gen-mobile      - Jalankan build_runner (Freezed, Drift, Injectable)"
 	@echo "   make test-mobile     - Jalankan test Flutter unit & widget"
 	@echo "   make lint-mobile     - Jalankan flutter analyze"
@@ -96,9 +96,20 @@ lint-server:
 	@echo "Memeriksa kode Go dengan golangci-lint..."
 	cd $(SERVER_DIR) && golangci-lint run ./...
 
+ifeq (dev-mobile,$(firstword $(MAKECMDGOALS)))
+  DEV_MOBILE_ARGS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
+  ifneq ($(filter --devId,$(DEV_MOBILE_ARGS)),)
+    devId := $(word 2,$(DEV_MOBILE_ARGS))
+    $(eval $(DEV_MOBILE_ARGS):;@:)
+  endif
+endif
+
+EFFECTIVE_DEV_ID := $(strip $(if $(devId),$(devId),$(DEV_ID)))
+FLUTTER_DEVICE_FLAG := $(if $(EFFECTIVE_DEV_ID),-d $(EFFECTIVE_DEV_ID),)
+
 dev-mobile:
-	@echo "Meluncurkan Flutter App (Debug Mode)..."
-	cd $(MOBILE_DIR) && $(FLUTTER) run
+	@echo "Meluncurkan Flutter App (Debug Mode) $(if $(EFFECTIVE_DEV_ID),[device: $(EFFECTIVE_DEV_ID)],)..."
+	cd $(MOBILE_DIR) && $(FLUTTER) run $(FLUTTER_DEVICE_FLAG)
 
 gen-mobile:
 	@echo "Menjalankan Dart build_runner..."
