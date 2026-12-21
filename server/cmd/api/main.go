@@ -13,6 +13,7 @@ import (
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/cache"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/fx"
 	httpAdapter "github.com/ftthreign/savoryx_app/server/internal/adapter/handler/http"
+	logAdapter "github.com/ftthreign/savoryx_app/server/internal/adapter/log"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/repository/postgres"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/security"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/worker"
@@ -22,9 +23,7 @@ import (
 const AppVersion = "1.0.0"
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.LevelInfo,
-	}))
+	logger := logAdapter.NewMaskedLogger(os.Stdout, slog.LevelInfo)
 	slog.SetDefault(logger)
 
 	cfg, err := LoadConfig()
