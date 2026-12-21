@@ -8,6 +8,7 @@ import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.CancellationSignal
+import android.view.WindowManager
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.atomic.AtomicBoolean
@@ -41,7 +42,27 @@ class SecurityChannelHandler(
                     result = result,
                 )
             }
+            "setFlagSecure" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: true
+                setFlagSecure(enabled)
+                result.success(true)
+            }
+            "isFlagSecureEnabled" -> {
+                val flags = activity.window?.attributes?.flags ?: 0
+                val enabled = (flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
+                result.success(enabled)
+            }
             else -> result.notImplemented()
+        }
+    }
+
+    fun setFlagSecure(enabled: Boolean) {
+        activity.runOnUiThread {
+            if (enabled) {
+                activity.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                activity.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
         }
     }
 

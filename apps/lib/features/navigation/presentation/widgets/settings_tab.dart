@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:savoryx/core/di/injection_container.dart';
 import 'package:savoryx/core/security/biometric_auth_guard.dart';
+import 'package:savoryx/core/security/privacy_protection.dart';
 import 'package:savoryx/core/theme/clay_colors.dart';
 import 'package:savoryx/core/theme/clay_typography.dart';
 import 'package:savoryx/core/utils/constants.dart';
@@ -26,10 +27,12 @@ class SettingsTab extends StatelessWidget {
     super.key,
     this.notificationParserBloc,
     this.appLockCubit,
+    this.privacyController,
   });
 
   final NotificationParserBloc? notificationParserBloc;
   final AppLockCubit? appLockCubit;
+  final PrivacyProtectionController? privacyController;
 
   NotificationParserBloc? _resolveParserBloc(BuildContext context) {
     if (notificationParserBloc != null) {
@@ -61,6 +64,8 @@ class SettingsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final activeParserBloc = _resolveParserBloc(context);
     final activeAppLockCubit = _resolveAppLockCubit(context);
+    final activePrivacyController =
+        privacyController ?? PrivacyProtectionScope.maybeOf(context);
 
     return BlocBuilder<ThemeCubit, ThemeState>(
       builder: (BuildContext context, ThemeState state) {
@@ -183,7 +188,10 @@ class SettingsTab extends StatelessWidget {
 
                 if (activeAppLockCubit != null) ...<Widget>[
                   const SizedBox(height: 24.0),
-                  _AppLockSettingsSection(appLockCubit: activeAppLockCubit),
+                  _AppLockSettingsSection(
+                    appLockCubit: activeAppLockCubit,
+                    privacyController: activePrivacyController,
+                  ),
                 ],
 
                 if (activeParserBloc != null) ...<Widget>[
@@ -353,9 +361,13 @@ class _QrisListenerSettingsSection extends StatelessWidget {
 }
 
 class _AppLockSettingsSection extends StatelessWidget {
-  const _AppLockSettingsSection({required this.appLockCubit});
+  const _AppLockSettingsSection({
+    required this.appLockCubit,
+    this.privacyController,
+  });
 
   final AppLockCubit appLockCubit;
+  final PrivacyProtectionController? privacyController;
 
   Future<void> _openPinSetupSheet(
     BuildContext context,
@@ -544,6 +556,57 @@ class _AppLockSettingsSection extends StatelessWidget {
                           ),
                         ),
                       ],
+                    ),
+                  ],
+                  if (privacyController
+                      case final PrivacyProtectionController
+                          controller) ...<Widget>[
+                    const SizedBox(height: 14.0),
+                    Divider(
+                      height: 1.0,
+                      color: mutedColor.withOpacity(0.2),
+                    ),
+                    const SizedBox(height: 14.0),
+                    ListenableBuilder(
+                      listenable: controller,
+                      builder: (BuildContext context, Widget? _) {
+                        final isProtected =
+                            controller.isScreenProtectionEnabled;
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: <Widget>[
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    'Proteksi Layar & App Switcher',
+                                    style:
+                                        ClayTypography.bodyMd(color: onSurface),
+                                  ),
+                                  const SizedBox(height: 2.0),
+                                  Text(
+                                    'Blokir tangkapan layar (FLAG_SECURE) dan samarkan layar di Recents.',
+                                    style: ClayTypography.bodySm(
+                                      color: mutedColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12.0),
+                            ClayToggleSwitch(
+                              key: const ValueKey<String>(
+                                'settings_flag_secure_toggle',
+                              ),
+                              value: isProtected,
+                              onChanged: (bool next) {
+                                controller.setScreenProtectionEnabled(next);
+                              },
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ],

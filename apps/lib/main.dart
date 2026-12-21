@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:savoryx/core/di/injection_container.dart';
 import 'package:savoryx/core/security/biometric_auth_guard.dart';
+import 'package:savoryx/core/security/privacy_protection.dart';
 import 'package:savoryx/core/theme/clay_colors.dart';
 import 'package:savoryx/core/theme/clay_typography.dart';
 import 'package:savoryx/core/utils/constants.dart';
@@ -29,56 +32,90 @@ Future<void> main() async {
   runApp(const SavoryxApp());
 }
 
-class SavoryxApp extends StatelessWidget {
+class SavoryxApp extends StatefulWidget {
   const SavoryxApp({super.key});
 
   @override
+  State<SavoryxApp> createState() => _SavoryxAppState();
+}
+
+class _SavoryxAppState extends State<SavoryxApp> {
+  late final PrivacyProtectionController _privacyController =
+      PrivacyProtectionController();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_privacyController.initialize());
+  }
+
+  @override
+  void dispose() {
+    _privacyController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: <BlocProvider<StateStreamableSource<Object?>>>[
-        BlocProvider<ThemeCubit>(
-          create: (_) => getIt<ThemeCubit>(),
-        ),
-        BlocProvider<AppLockCubit>(
-          create: (_) => (getIt.isRegistered<AppLockCubit>()
-                  ? getIt<AppLockCubit>()
-                  : AppLockCubit(authGuard: BiometricAuthGuard()))
-            ..initialize(),
-        ),
-        if (getIt.isRegistered<NotificationParserBloc>())
-          BlocProvider<NotificationParserBloc>(
-            create: (_) => getIt<NotificationParserBloc>()
-              ..add(
-                const NotificationParserEvent.started(
-                  listenNativeStream: true,
+    return PrivacyProtectionScope(
+      controller: _privacyController,
+      child: MultiBlocProvider(
+        providers: <BlocProvider<StateStreamableSource<Object?>>>[
+          BlocProvider<ThemeCubit>(
+            create: (_) => getIt<ThemeCubit>(),
+          ),
+          BlocProvider<AppLockCubit>(
+            create: (_) => (getIt.isRegistered<AppLockCubit>()
+                    ? getIt<AppLockCubit>()
+                    : AppLockCubit(authGuard: BiometricAuthGuard()))
+              ..initialize(),
+          ),
+          if (getIt.isRegistered<NotificationParserBloc>())
+            BlocProvider<NotificationParserBloc>(
+              create: (_) => getIt<NotificationParserBloc>()
+                ..add(
+                  const NotificationParserEvent.started(
+                    listenNativeStream: true,
+                  ),
+                ),
+            ),
+          if (getIt.isRegistered<AnalyticsBloc>())
+            BlocProvider<AnalyticsBloc>(
+              create: (_) =>
+                  getIt<AnalyticsBloc>()..add(const AnalyticsEvent.started()),
+            ),
+          if (getIt.isRegistered<HealthCardBloc>())
+            BlocProvider<HealthCardBloc>(
+              create: (_) =>
+                  getIt<HealthCardBloc>()..add(const HealthCardEvent.started()),
+            ),
+        ],
+        child: BlocBuilder<ThemeCubit, ThemeState>(
+          builder: (context, state) {
+            final loadedState =
+                state is ThemeLoaded ? state : const ThemeLoaded();
+
+            return MaterialApp(
+              title: AppConstants.appName,
+              debugShowCheckedModeBanner: false,
+              theme: loadedState.themeData,
+              home: ListenableBuilder(
+                listenable: _privacyController,
+                builder: (BuildContext innerContext, Widget? child) {
+                  return AppPrivacyShieldOverlay(
+                    enabled: _privacyController.isScreenProtectionEnabled,
+                    isSuppressed: () =>
+                        innerContext.read<AppLockCubit>().state.isAuthenticating,
+                    child: child ?? const SizedBox.shrink(),
+                  );
+                },
+                child: const BiometricLockOverlay(
+                  child: MainNavigationShell(),
                 ),
               ),
-          ),
-        if (getIt.isRegistered<AnalyticsBloc>())
-          BlocProvider<AnalyticsBloc>(
-            create: (_) =>
-                getIt<AnalyticsBloc>()..add(const AnalyticsEvent.started()),
-          ),
-        if (getIt.isRegistered<HealthCardBloc>())
-          BlocProvider<HealthCardBloc>(
-            create: (_) =>
-                getIt<HealthCardBloc>()..add(const HealthCardEvent.started()),
-          ),
-      ],
-      child: BlocBuilder<ThemeCubit, ThemeState>(
-        builder: (context, state) {
-          final loadedState =
-              state is ThemeLoaded ? state : const ThemeLoaded();
-
-          return MaterialApp(
-            title: AppConstants.appName,
-            debugShowCheckedModeBanner: false,
-            theme: loadedState.themeData,
-            home: const BiometricLockOverlay(
-              child: MainNavigationShell(),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

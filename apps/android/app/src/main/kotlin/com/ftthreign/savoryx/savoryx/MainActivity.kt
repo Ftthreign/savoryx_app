@@ -1,7 +1,9 @@
 package com.ftthreign.savoryx.savoryx
 
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.WindowManager
 import com.ftthreign.savoryx.savoryx.export.ReportExportChannelHandler
 import com.ftthreign.savoryx.savoryx.notification.BankNotificationDispatcher
 import com.ftthreign.savoryx.savoryx.notification.BankNotificationService
@@ -24,6 +26,12 @@ class MainActivity : FlutterActivity() {
     private var exportChannel: MethodChannel? = null
     private var securityChannel: MethodChannel? = null
     private var securityChannelHandler: SecurityChannelHandler? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Enforce FLAG_SECURE by default from first frame to block screenshots and Recents leaks.
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

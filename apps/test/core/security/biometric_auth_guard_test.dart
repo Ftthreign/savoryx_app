@@ -43,6 +43,12 @@ class _FakeSecurityGateway implements SecurityGateway {
     authenticateCalls += 1;
     return biometricResult;
   }
+
+  @override
+  Future<bool> setFlagSecure(bool enabled) async => true;
+
+  @override
+  Future<bool> isFlagSecureEnabled() async => true;
 }
 
 void main() {

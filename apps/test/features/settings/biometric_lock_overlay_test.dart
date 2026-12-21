@@ -41,6 +41,12 @@ class _StubSecurityGateway implements SecurityGateway {
     String negativeButtonText = 'Gunakan PIN',
   }) async =>
       result;
+
+  @override
+  Future<bool> setFlagSecure(bool enabled) async => true;
+
+  @override
+  Future<bool> isFlagSecureEnabled() async => true;
 }
 
 void main() {

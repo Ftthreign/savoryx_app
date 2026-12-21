@@ -16,6 +16,13 @@ abstract interface class SecurityGateway {
     required String subtitle,
     String negativeButtonText = 'Gunakan PIN',
   });
+
+  /// Enables or disables OS-level screen capture protection (`FLAG_SECURE` on
+  /// Android). Returns true when the platform acknowledged the update.
+  Future<bool> setFlagSecure(bool enabled);
+
+  /// Queries whether `FLAG_SECURE` is currently active on the host window.
+  Future<bool> isFlagSecureEnabled();
 }
 
 /// Production [SecurityGateway] backed by the Android `com.savoryx/security`
@@ -58,6 +65,33 @@ class MethodChannelSecurityGateway implements SecurityGateway {
           'negativeButtonText': negativeButtonText,
         },
       );
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> setFlagSecure(bool enabled) async {
+    try {
+      final result = await _channel.invokeMethod<bool>(
+        'setFlagSecure',
+        <String, bool>{'enabled': enabled},
+      );
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> isFlagSecureEnabled() async {
+    try {
+      final result = await _channel.invokeMethod<bool>('isFlagSecureEnabled');
       return result ?? false;
     } on MissingPluginException {
       return false;
