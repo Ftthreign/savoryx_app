@@ -20,6 +20,10 @@ import 'package:savoryx/features/analytics/presentation/bloc/analytics_state.dar
 import 'package:savoryx/features/analytics/presentation/widgets/category_breakdown_list.dart';
 import 'package:savoryx/features/analytics/presentation/widgets/clay_donut_chart.dart';
 import 'package:savoryx/features/analytics/presentation/widgets/clay_radial_gauge.dart';
+import 'package:savoryx/features/behavioral/presentation/bloc/behavioral_bloc.dart';
+import 'package:savoryx/features/behavioral/presentation/bloc/behavioral_event.dart';
+import 'package:savoryx/features/behavioral/presentation/bloc/behavioral_state.dart';
+import 'package:savoryx/features/behavioral/presentation/screens/behavioral_longevity_screen.dart';
 import 'package:savoryx/features/health_card/domain/entities/executive_health_entity.dart';
 import 'package:savoryx/features/health_card/domain/entities/report_export_entity.dart';
 import 'package:savoryx/features/health_card/domain/usecases/export_health_report_usecase.dart';
@@ -36,10 +40,12 @@ class HealthTab extends StatefulWidget {
     super.key,
     this.analyticsBloc,
     this.healthCardBloc,
+    this.behavioralBloc,
   });
 
   final AnalyticsBloc? analyticsBloc;
   final HealthCardBloc? healthCardBloc;
+  final BehavioralBloc? behavioralBloc;
 
   @override
   State<HealthTab> createState() => _HealthTabState();
@@ -48,6 +54,7 @@ class HealthTab extends StatefulWidget {
 class _HealthTabState extends State<HealthTab> {
   AnalyticsBloc? _ownedAnalyticsBloc;
   HealthCardBloc? _ownedHealthCardBloc;
+  BehavioralBloc? _ownedBehavioralBloc;
 
   AnalyticsBloc? _resolveAnalyticsBloc(BuildContext context) {
     if (widget.analyticsBloc != null) {
@@ -81,6 +88,22 @@ class _HealthTabState extends State<HealthTab> {
     return _ownedHealthCardBloc;
   }
 
+  BehavioralBloc? _resolveBehavioralBloc(BuildContext context) {
+    if (widget.behavioralBloc != null) {
+      return widget.behavioralBloc;
+    }
+    final provider =
+        context.findAncestorWidgetOfExactType<BlocProvider<BehavioralBloc>>();
+    if (provider != null) {
+      return BlocProvider.of<BehavioralBloc>(context, listen: false);
+    }
+    if (_ownedBehavioralBloc == null && getIt.isRegistered<BehavioralBloc>()) {
+      _ownedBehavioralBloc = getIt<BehavioralBloc>()
+        ..add(const BehavioralEvent.started());
+    }
+    return _ownedBehavioralBloc;
+  }
+
   @override
   void dispose() {
     final analyticsBloc = _ownedAnalyticsBloc;
@@ -91,6 +114,10 @@ class _HealthTabState extends State<HealthTab> {
     if (healthCardBloc != null && !healthCardBloc.isClosed) {
       healthCardBloc.close();
     }
+    final behavioralBloc = _ownedBehavioralBloc;
+    if (behavioralBloc != null && !behavioralBloc.isClosed) {
+      behavioralBloc.close();
+    }
     super.dispose();
   }
 
@@ -98,9 +125,11 @@ class _HealthTabState extends State<HealthTab> {
   Widget build(BuildContext context) {
     final activeAnalyticsBloc = _resolveAnalyticsBloc(context);
     final activeHealthCardBloc = _resolveHealthCardBloc(context);
+    final activeBehavioralBloc = _resolveBehavioralBloc(context);
     Widget content = _HealthTabBody(
       hasAnalytics: activeAnalyticsBloc != null,
       hasHealthCard: activeHealthCardBloc != null,
+      hasBehavioral: activeBehavioralBloc != null,
     );
 
     if (widget.analyticsBloc != null) {
@@ -127,6 +156,18 @@ class _HealthTabState extends State<HealthTab> {
       );
     }
 
+    if (widget.behavioralBloc != null) {
+      content = BlocProvider<BehavioralBloc>.value(
+        value: widget.behavioralBloc!,
+        child: content,
+      );
+    } else if (_ownedBehavioralBloc != null) {
+      content = BlocProvider<BehavioralBloc>.value(
+        value: _ownedBehavioralBloc!,
+        child: content,
+      );
+    }
+
     return content;
   }
 }
@@ -135,10 +176,12 @@ class _HealthTabBody extends StatelessWidget {
   const _HealthTabBody({
     this.hasAnalytics = true,
     this.hasHealthCard = true,
+    this.hasBehavioral = false,
   });
 
   final bool hasAnalytics;
   final bool hasHealthCard;
+  final bool hasBehavioral;
 
   @override
   Widget build(BuildContext context) {
@@ -168,7 +211,7 @@ class _HealthTabBody extends StatelessWidget {
             else
               const _EmptyHealthCardPlaceholder(),
             const SizedBox(height: 16.0),
-            const _RegretAuditCard(),
+            _RegretAuditCard(hasBehavioral: hasBehavioral),
             if (hasAnalytics) ...<Widget>[
               const SizedBox(height: 24.0),
               const _LiveAnalyticsSection(),
@@ -360,41 +403,119 @@ class _EmptyHealthCardPlaceholder extends StatelessWidget {
 }
 
 class _RegretAuditCard extends StatelessWidget {
-  const _RegretAuditCard();
+  const _RegretAuditCard({this.hasBehavioral = false});
+
+  final bool hasBehavioral;
+
+  void _openLongevityScreen(BuildContext context, BehavioralBloc? bloc) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => BehavioralLongevityScreen(bloc: bloc),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ClayCard(
-      borderRadius: BorderRadius.circular(24.0),
-      child: Row(
-        children: <Widget>[
-          const Icon(
-            Icons.psychology,
-            size: 32.0,
-            color: ClayColors.secondary,
-          ),
-          const SizedBox(width: 14.0),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  '14-Day Regret Audit',
-                  style: ClayTypography.headlineSm(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                Text(
-                  '91% pembelian Anda dalam 14 hari terakhir dinilai memuaskan dan bernilai tinggi.',
-                  style: ClayTypography.bodySm(
-                    color: ClayColors.onSurfaceVariant,
-                  ),
-                ),
-              ],
+    if (!hasBehavioral) {
+      return ClayCard(
+        key: const ValueKey<String>('health_behavioral_summary_card'),
+        borderRadius: BorderRadius.circular(24.0),
+        onTap: () => _openLongevityScreen(context, null),
+        child: Row(
+          children: <Widget>[
+            const Icon(
+              Icons.psychology,
+              size: 32.0,
+              color: ClayColors.secondary,
             ),
+            const SizedBox(width: 14.0),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    '14-Day Regret Audit & Cost-per-Use',
+                    style: ClayTypography.headlineSm(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  Text(
+                    'Evaluasi kepuasan belanja Wants dan pantau biaya pemakaian barang.',
+                    style: ClayTypography.bodySm(
+                      color: ClayColors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: ClayColors.onSurfaceVariant,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return BlocBuilder<BehavioralBloc, BehavioralState>(
+      builder: (BuildContext context, BehavioralState state) {
+        final String subtitle = switch (state) {
+          BehavioralLoaded(
+            :final dueRegretAudits,
+            :final items,
+            :final auditSummary,
+          ) =>
+            dueRegretAudits.isNotEmpty
+                ? '${dueRegretAudits.length} pembelian Wants menunggu evaluasi 14 hari • ${items.length} item Cost-per-Use'
+                : auditSummary.totalAudited > 0
+                    ? '${ChartAngleCalculator.formatBasisPointsPercentage(auditSummary.satisfactionRateBasisPoints)} pembelian Wants dinilai memuaskan • ${items.length} item Cost-per-Use'
+                    : 'Belum ada transaksi Wants berusia 14+ hari • ${items.length} item Cost-per-Use',
+          _ => 'Memuat evaluasi 14 hari & pelacak Cost-per-Use...',
+        };
+
+        return ClayCard(
+          key: const ValueKey<String>('health_behavioral_summary_card'),
+          borderRadius: BorderRadius.circular(24.0),
+          onTap: () => _openLongevityScreen(
+            context,
+            context.read<BehavioralBloc>(),
           ),
-        ],
-      ),
+          child: Row(
+            children: <Widget>[
+              const Icon(
+                Icons.psychology,
+                size: 32.0,
+                color: ClayColors.secondary,
+              ),
+              const SizedBox(width: 14.0),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      '14-Day Regret Audit & Cost-per-Use',
+                      style: ClayTypography.headlineSm(
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: ClayTypography.bodySm(
+                        color: ClayColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: ClayColors.onSurfaceVariant,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

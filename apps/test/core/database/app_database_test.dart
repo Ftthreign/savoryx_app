@@ -16,8 +16,8 @@ void main() {
       await database.close();
     });
 
-    test('schemaVersion should be 6 with sprint 5, 6, and 7 tables', () async {
-      expect(database.schemaVersion, equals(6));
+    test('schemaVersion should be 7 with sprint 5, 6, 7, and 8 tables', () async {
+      expect(database.schemaVersion, equals(7));
 
       final cols = await database
           .customSelect("PRAGMA table_info('local_transactions')")
@@ -28,10 +28,10 @@ void main() {
 
       final featureTables = await database
           .customSelect(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('local_vaults', 'local_reconciliation_logs', 'local_debts', 'local_budgets', 'local_draft_transactions')",
+            "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('local_vaults', 'local_reconciliation_logs', 'local_debts', 'local_budgets', 'local_draft_transactions', 'local_cost_per_use_items', 'local_regret_audits')",
           )
           .get();
-      expect(featureTables.length, equals(5));
+      expect(featureTables.length, equals(7));
     });
 
     test('registers local_outbox_mutations table and indexes in sqlite_master',

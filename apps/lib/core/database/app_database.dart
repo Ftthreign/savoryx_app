@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:savoryx/core/database/connection/native.dart' as impl;
 import 'package:savoryx/core/database/daos/account_dao.dart';
+import 'package:savoryx/core/database/daos/behavioral_dao.dart';
 import 'package:savoryx/core/database/daos/budget_dao.dart';
 import 'package:savoryx/core/database/daos/category_dao.dart';
 import 'package:savoryx/core/database/daos/debt_dao.dart';
@@ -19,11 +20,13 @@ import 'package:savoryx/core/database/daos/vault_dao.dart';
 import 'package:savoryx/core/database/tables/accounts_table.dart';
 import 'package:savoryx/core/database/tables/budgets_table.dart';
 import 'package:savoryx/core/database/tables/categories_table.dart';
+import 'package:savoryx/core/database/tables/cost_per_use_items_table.dart';
 import 'package:savoryx/core/database/tables/debts_table.dart';
 import 'package:savoryx/core/database/tables/draft_transactions_table.dart';
 import 'package:savoryx/core/database/tables/exchange_rates_table.dart';
 import 'package:savoryx/core/database/tables/outbox_mutations_table.dart';
 import 'package:savoryx/core/database/tables/reconciliation_logs_table.dart';
+import 'package:savoryx/core/database/tables/regret_audits_table.dart';
 import 'package:savoryx/core/database/tables/transactions_fts_table.dart';
 import 'package:savoryx/core/database/tables/transactions_table.dart';
 import 'package:savoryx/core/database/tables/vaults_table.dart';
@@ -43,6 +46,8 @@ part 'app_database.g.dart';
     LocalDebts,
     LocalBudgets,
     LocalDraftTransactions,
+    LocalCostPerUseItems,
+    LocalRegretAudits,
   ],
   daos: [
     AccountDao,
@@ -56,6 +61,7 @@ part 'app_database.g.dart';
     DebtDao,
     BudgetDao,
     DraftTransactionDao,
+    BehavioralDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -64,7 +70,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration {
@@ -98,6 +104,10 @@ class AppDatabase extends _$AppDatabase {
         }
         if (from < 6) {
           await m.createTable(localDraftTransactions);
+        }
+        if (from < 7) {
+          await m.createTable(localCostPerUseItems);
+          await m.createTable(localRegretAudits);
         }
       },
       beforeOpen: (OpeningDetails details) async {
