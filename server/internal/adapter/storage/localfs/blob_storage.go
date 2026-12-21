@@ -2,8 +2,6 @@ package localfs
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -123,10 +121,9 @@ func (s *BlobStorage) SaveStream(
 		}
 	}()
 
-	hasher := sha256.New()
-	written, err := io.Copy(io.MultiWriter(tmpFile, hasher), r)
+	written, checksumHex, err := ProcessAndWrite(r, tmpFile, domain.MaxBackupSizeBytes)
 	if err != nil {
-		return nil, fmt.Errorf("failed to stream backup blob to disk: %w", err)
+		return nil, err
 	}
 	if err := tmpFile.Sync(); err != nil {
 		return nil, fmt.Errorf("failed to fsync backup blob: %w", err)
@@ -145,7 +142,7 @@ func (s *BlobStorage) SaveStream(
 	return &domain.StoredBlobResult{
 		StoragePath:    targetPath,
 		FileSizeBytes:  written,
-		ChecksumSHA256: hex.EncodeToString(hasher.Sum(nil)),
+		ChecksumSHA256: checksumHex,
 	}, nil
 }
 
