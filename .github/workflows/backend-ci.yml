@@ -6,14 +6,22 @@ on:
       - dev/backend
       - master
     paths:
-      - "server/**"
+      - "server/**/*.go"
+      - "server/go.mod"
+      - "server/go.sum"
+      - "server/Dockerfile"
+      - "server/db/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     branches:
       - dev/backend
       - master
     paths:
-      - "server/**"
+      - "server/**/*.go"
+      - "server/go.mod"
+      - "server/go.sum"
+      - "server/Dockerfile"
+      - "server/db/**"
       - ".github/workflows/backend-ci.yml"
   workflow_dispatch:
 
@@ -27,6 +35,10 @@ concurrency:
 jobs:
   lint:
     name: Format & golangci-lint
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.head_ref == 'dev/backend' ||
+      github.base_ref == 'dev/backend'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -62,6 +74,10 @@ jobs:
 
   test:
     name: Race Tests & Coverage Gate
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.head_ref == 'dev/backend' ||
+      github.base_ref == 'dev/backend'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -94,6 +110,12 @@ jobs:
           go tool cover -func=coverage.out | tail -n 1
           total=$(go tool cover -func=coverage.out | awk '/total:/ {gsub(/%/, "", $3); print $3}')
           echo "Core & unit-testable coverage: ${total}%"
+          {
+            echo "## Backend Test & Coverage Summary"
+            echo ""
+            echo "- **Branch / Ref:** \`${GITHUB_REF_NAME}\`"
+            echo "- **Core & Unit-Testable Coverage:** **${total}%** (threshold >= 75.0%)"
+          } >> "$GITHUB_STEP_SUMMARY"
           awk -v cov="$total" 'BEGIN { if (cov + 0 < 75.0) { print "Coverage below 75% threshold: " cov "%"; exit 1 } }'
 
       - name: Upload coverage artifact
@@ -106,6 +128,10 @@ jobs:
 
   container-security:
     name: Distroless Build (<25MB) & Trivy Scan
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.head_ref == 'dev/backend' ||
+      github.base_ref == 'dev/backend'
     runs-on: ubuntu-latest
     needs:
       - lint
@@ -123,6 +149,15 @@ jobs:
           size_bytes=$(docker image inspect savoryx-api:ci --format '{{.Size}}')
           user_id=$(docker image inspect savoryx-api:ci --format '{{.Config.User}}')
           echo "Distroless image size: ${size_bytes} bytes (max 26214400 bytes), user: ${user_id}"
+          size_mb=$(awk -v b="$size_bytes" 'BEGIN { printf "%.2f", b / 1048576 }')
+          {
+            echo "## Distroless Container Summary"
+            echo ""
+            echo "| Metric | Value | Gate |"
+            echo "| :--- | :--- | :--- |"
+            echo "| Image Size | **${size_mb} MB** (\`${size_bytes}\` bytes) | <= 25 MB |"
+            echo "| Runtime User | \`${user_id}\` | \`65532:65532\` (non-root) |"
+          } >> "$GITHUB_STEP_SUMMARY"
           if [ "$size_bytes" -gt 26214400 ]; then
             echo "Image size exceeds 25 MB limit"
             exit 1

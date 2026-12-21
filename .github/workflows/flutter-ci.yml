@@ -1,0 +1,175 @@
+name: Flutter Production CI & APK Release
+
+on:
+  push:
+    branches:
+      - dev/flutter
+      - master
+    tags:
+      - "v*"
+    paths:
+      - "apps/**/*.dart"
+      - "apps/pubspec.*"
+      - "apps/android/**"
+      - ".github/workflows/flutter-ci.yml"
+  pull_request:
+    branches:
+      - dev/flutter
+      - master
+    paths:
+      - "apps/**/*.dart"
+      - "apps/pubspec.*"
+      - "apps/android/**"
+      - ".github/workflows/flutter-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: flutter-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    name: Flutter Analyze & Tests
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.head_ref == 'dev/flutter' ||
+      github.base_ref == 'dev/flutter'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Dart & Flutter dependencies
+        run: flutter pub get
+
+      - name: Run static analysis
+        run: flutter analyze
+
+      - name: Run unit & widget tests
+        run: flutter test
+
+  build-release-apk:
+    name: Build Split-per-ABI Production APKs & Release Notes
+    needs:
+      - analyze-and-test
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.head_ref == 'dev/flutter' ||
+      github.base_ref == 'dev/flutter'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (with history for release notes)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        working-directory: apps
+        run: flutter pub get
+
+      - name: Build obfuscated split-per-ABI release APKs
+        working-directory: apps
+        run: |
+          flutter build apk --release --split-per-abi \
+            --obfuscate \
+            --split-debug-info=build/app/outputs/symbols
+
+      - name: Generate SHA-256 checksums, release notes & workflow summary
+        id: release_meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_DIR="apps/build/app/outputs/flutter-apk"
+          OUT_DIR="release_artifacts"
+          mkdir -p "$OUT_DIR"
+
+          cp "$APK_DIR"/app-*-release.apk "$OUT_DIR"/
+
+          (cd "$OUT_DIR" && sha256sum app-*-release.apk > checksums.sha256)
+
+          VERSION=$(grep '^version:' apps/pubspec.yaml | awk '{print $2}')
+          SHORT_SHA="${GITHUB_SHA::7}"
+          BUILD_DATE=$(date -u +"%Y-%m-%d %H:%M UTC")
+          PREV_TAG=$(git describe --tags --abbrev=0 2>/dev/null || true)
+
+          if [ -n "$PREV_TAG" ]; then
+            COMMIT_LOG=$(git log "${PREV_TAG}..HEAD" --pretty=format:"- %s (%h)" -- apps/ | head -n 40)
+          else
+            COMMIT_LOG=$(git log -n 20 --pretty=format:"- %s (%h)" -- apps/)
+          fi
+
+          if [ -z "$COMMIT_LOG" ]; then
+            COMMIT_LOG="- Maintenance & build pipeline update (${SHORT_SHA})"
+          fi
+
+          {
+            echo "# Savoryx Mobile Release v${VERSION}"
+            echo ""
+            echo "- **Branch / Ref:** \`${GITHUB_REF_NAME}\`"
+            echo "- **Commit:** \`${SHORT_SHA}\`"
+            echo "- **Built At:** ${BUILD_DATE}"
+            echo ""
+            echo "## APK Artifacts (Split-per-ABI & Obfuscated)"
+            echo ""
+            echo "| Artifact | Size (MB) | Size (Bytes) | SHA-256 |"
+            echo "| :--- | ---: | ---: | :--- |"
+            for apk in "$OUT_DIR"/app-*-release.apk; do
+              name=$(basename "$apk")
+              bytes=$(stat -c%s "$apk")
+              mb=$(awk -v b="$bytes" 'BEGIN { printf "%.2f", b / 1048576 }')
+              sha=$(sha256sum "$apk" | awk '{print $1}')
+              echo "| \`${name}\` | ${mb} MB | ${bytes} | \`${sha}\` |"
+            done
+            echo ""
+            echo "## Release Notes (Changes in \`apps/\`)"
+            echo ""
+            echo "$COMMIT_LOG"
+          } > "$OUT_DIR/RELEASE_NOTES.md"
+
+          cat "$OUT_DIR/RELEASE_NOTES.md" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifacts & release notes
+        uses: actions/upload-artifact@v4
+        with:
+          name: savoryx-android-apks-${{ steps.release_meta.outputs.version }}-${{ steps.release_meta.outputs.short_sha }}
+          path: |
+            release_artifacts/app-*-release.apk
+            release_artifacts/checksums.sha256
+            release_artifacts/RELEASE_NOTES.md
+          retention-days: 14
+
+      - name: Publish GitHub Release on version tags or master push
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release_artifacts/RELEASE_NOTES.md
+          files: |
+            release_artifacts/app-*-release.apk
+            release_artifacts/checksums.sha256
