@@ -31,6 +31,7 @@ type RouterOptions struct {
 	HMACSecretKey        string
 	DeviceSecretResolver DeviceSecretResolver
 	CORSAllowedOrigins   []string
+	PoolStatsProvider    PoolStatsProvider
 }
 
 type RouterOption func(*RouterOptions)
@@ -149,6 +150,12 @@ func WithCORSAllowedOrigins(origins []string) RouterOption {
 	}
 }
 
+func WithPoolStatsProvider(provider PoolStatsProvider) RouterOption {
+	return func(o *RouterOptions) {
+		o.PoolStatsProvider = provider
+	}
+}
+
 func SetupRouter(
 	logger *slog.Logger,
 	healthService port.HealthService,
@@ -170,10 +177,16 @@ func SetupRouter(
 	r.Use(RequireJSONContentType)
 	r.Use(middleware.Timeout(30 * time.Second))
 
+	metricsRegistry := NewMetricsRegistry(options.PoolStatsProvider)
+	r.Use(metricsRegistry.Middleware())
+
 	healthHandler := NewHealthHandler(healthService, appVersion, appEnv)
+	opsHandler := NewOpsHandler(healthHandler, metricsRegistry)
 
 	r.Get("/healthz", healthHandler.Readiness)
 	r.Get("/livez", healthHandler.Liveness)
+	r.Get("/ready", opsHandler.Ready)
+	r.Get("/metrics", opsHandler.Metrics)
 
 	r.Route("/api/v1", func(api chi.Router) {
 		api.Get("/ping", healthHandler.Ping)

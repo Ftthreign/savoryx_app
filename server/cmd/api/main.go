@@ -62,6 +62,18 @@ func main() {
 		routerOpts = append(routerOpts, httpAdapter.WithHMACSecretKey(cfg.HMACSecretKey))
 	}
 	if dbConn != nil {
+		routerOpts = append(routerOpts, httpAdapter.WithPoolStatsProvider(func() *httpAdapter.PoolStatsSnapshot {
+			stat := dbConn.Stat()
+			if stat == nil {
+				return nil
+			}
+			return &httpAdapter.PoolStatsSnapshot{
+				AcquiredConns: stat.AcquiredConns(),
+				IdleConns:     stat.IdleConns(),
+				TotalConns:    stat.TotalConns(),
+				MaxConns:      stat.MaxConns(),
+			}
+		}))
 		deviceRepo := postgres.NewDeviceRepository(dbConn)
 		accountRepo := postgres.NewAccountRepository(dbConn)
 		categoryRepo := postgres.NewCategoryRepository(dbConn)
@@ -171,7 +183,7 @@ func main() {
 	case sig := <-shutdown:
 		logger.Info("shutdown signal received, commencing graceful termination", "signal", sig.String())
 
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 
 		if err := srv.Shutdown(ctx); err != nil {
