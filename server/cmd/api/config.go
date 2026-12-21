@@ -17,6 +17,8 @@ type Config struct {
 	HMACSecretKey      string `env:"HMAC_SECRET_KEY"`
 	PasetoSymmetricKey string `env:"PASETO_SYMMETRIC_KEY"`
 	CORSAllowedOrigins string `env:"CORS_ALLOWED_ORIGINS" envDefault:"*"`
+	TLSCertFile        string `env:"TLS_CERT_FILE"`
+	TLSKeyFile         string `env:"TLS_KEY_FILE"`
 }
 
 func LoadConfig() (*Config, error) {
@@ -37,7 +39,17 @@ func (c *Config) Validate() error {
 			return errors.New("PASETO_SYMMETRIC_KEY must be configured in production")
 		}
 	}
+	hasCert := strings.TrimSpace(c.TLSCertFile) != ""
+	hasKey := strings.TrimSpace(c.TLSKeyFile) != ""
+	if hasCert != hasKey {
+		return errors.New("TLS_CERT_FILE and TLS_KEY_FILE must both be set when enabling TLS")
+	}
 	return nil
+}
+
+// TLSEnabled reports whether both TLS certificate and private key paths are configured.
+func (c *Config) TLSEnabled() bool {
+	return strings.TrimSpace(c.TLSCertFile) != "" && strings.TrimSpace(c.TLSKeyFile) != ""
 }
 
 // EffectivePasetoSymmetricKey returns the configured 256-bit hex key or a deterministic dev key.

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/cache"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/fx"
 	httpAdapter "github.com/ftthreign/savoryx_app/server/internal/adapter/handler/http"
+	logAdapter "github.com/ftthreign/savoryx_app/server/internal/adapter/log"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/repository/postgres"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/security"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/worker"
@@ -22,9 +24,7 @@ import (
 const AppVersion = "1.0.0"
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.LevelInfo,
-	}))
+	logger := logAdapter.NewMaskedLogger(os.Stdout, slog.LevelInfo)
 	slog.SetDefault(logger)
 
 	cfg, err := LoadConfig()
@@ -63,6 +63,18 @@ func main() {
 		routerOpts = append(routerOpts, httpAdapter.WithHMACSecretKey(cfg.HMACSecretKey))
 	}
 	if dbConn != nil {
+		routerOpts = append(routerOpts, httpAdapter.WithPoolStatsProvider(func() *httpAdapter.PoolStatsSnapshot {
+			stat := dbConn.Stat()
+			if stat == nil {
+				return nil
+			}
+			return &httpAdapter.PoolStatsSnapshot{
+				AcquiredConns: stat.AcquiredConns(),
+				IdleConns:     stat.IdleConns(),
+				TotalConns:    stat.TotalConns(),
+				MaxConns:      stat.MaxConns(),
+			}
+		}))
 		deviceRepo := postgres.NewDeviceRepository(dbConn)
 		accountRepo := postgres.NewAccountRepository(dbConn)
 		categoryRepo := postgres.NewCategoryRepository(dbConn)
@@ -75,6 +87,7 @@ func main() {
 		analyticsRepo := postgres.NewAnalyticsRepository(dbConn)
 		analyticsCache := cache.NewMemoryAnalyticsCache(cache.DefaultAnalyticsCacheTTL)
 		analyticsService := service.NewAnalyticsService(analyticsRepo, service.WithAnalyticsCache(analyticsCache))
+		executiveHealthService := service.NewExecutiveHealthService(analyticsRepo)
 
 		tokenManager, err := security.NewPasetoTokenManager(cfg.EffectivePasetoSymmetricKey())
 		if err != nil {
@@ -116,6 +129,7 @@ func main() {
 				httpAdapter.WithDebtService(debtService),
 				httpAdapter.WithBudgetService(budgetService),
 				httpAdapter.WithAnalyticsService(analyticsService),
+				httpAdapter.WithExecutiveHealthService(executiveHealthService),
 				httpAdapter.WithSyncService(syncService),
 				httpAdapter.WithSyncRateLimiter(syncLimiter),
 				httpAdapter.WithTokenManager(tokenManager),
@@ -156,6 +170,14 @@ func main() {
 
 	serverErrors := make(chan error, 1)
 	go func() {
+		if cfg.TLSEnabled() {
+			srv.TLSConfig = &tls.Config{
+				MinVersion: tls.VersionTLS12,
+			}
+			logger.Info("HTTPS server is listening with TLS 1.2+", "addr", serverAddr)
+			serverErrors <- srv.ListenAndServeTLS(cfg.TLSCertFile, cfg.TLSKeyFile)
+			return
+		}
 		logger.Info("HTTP server is listening", "addr", serverAddr)
 		serverErrors <- srv.ListenAndServe()
 	}()
@@ -172,7 +194,7 @@ func main() {
 	case sig := <-shutdown:
 		logger.Info("shutdown signal received, commencing graceful termination", "signal", sig.String())
 
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 
 		if err := srv.Shutdown(ctx); err != nil {

@@ -115,7 +115,7 @@ func NewMonthlyBudgetWorker(
 
 // IsMonthEndUTC returns true when t (in UTC) is the final calendar day of its month.
 func IsMonthEndUTC(t time.Time) bool {
-	return t.UTC().Add(24 * time.Hour).Day() == 1
+	return t.UTC().Add(24*time.Hour).Day() == 1
 }
 
 // FinalizeMonth checks whether the current UTC date is month-end and applies rollover

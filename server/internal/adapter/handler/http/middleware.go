@@ -122,14 +122,42 @@ func OopsRecoverer(logger *slog.Logger) func(next http.Handler) http.Handler {
 	}
 }
 
+const (
+	// DefaultMaxRequestBodyBytes caps standard API JSON request payloads at 1 MB
+	// to protect against memory-exhaustion DoS attacks.
+	DefaultMaxRequestBodyBytes int64 = 1 << 20
+	// DefaultRequestTimeout enforces a strict 15-second context deadline per HTTP request.
+	DefaultRequestTimeout = 15 * time.Second
+)
+
 func SecurityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
 
 		next.ServeHTTP(w, r)
 	})
+}
+
+// MaxBodyBytes enforces an upper bound on HTTP request body sizes, rejecting
+// oversized requests with 413 Request Entity Too Large and wrapping r.Body with
+// http.MaxBytesReader for chunked/streaming payloads.
+func MaxBodyBytes(limit int64) func(next http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if limit > 0 && r.Body != nil {
+				if r.ContentLength > limit {
+					WriteError(w, http.StatusRequestEntityTooLarge, "payload_too_large", "Request body exceeds maximum allowed size")
+					return
+				}
+				r.Body = http.MaxBytesReader(w, r.Body, limit)
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 func RequireJSONContentType(next http.Handler) http.Handler {

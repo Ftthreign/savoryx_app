@@ -1,8 +1,8 @@
-FROM golang:alpine AS builder
+FROM golang:1.26-alpine AS builder
 
-WORKDIR /app
+WORKDIR /src
 
-RUN apk update && apk add --no-cache ca-certificates git tzdata
+RUN apk add --no-cache ca-certificates tzdata
 
 COPY go.mod go.sum ./
 RUN go mod download
@@ -10,26 +10,19 @@ RUN go mod download
 COPY . .
 
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
-    -ldflags="-w -s -extldflags '-static'" \
-    -o /app/bin/savoryx-api ./cmd/api
+    -trimpath \
+    -ldflags="-s -w" \
+    -o /out/savoryx-api ./cmd/api
 
-FROM alpine:latest AS runner
+FROM gcr.io/distroless/static-debian12:nonroot AS runner
 
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+WORKDIR /
 
-WORKDIR /home/appuser
-
-COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
-COPY --from=builder /app/bin/savoryx-api ./savoryx-api
+COPY --from=builder /out/savoryx-api /savoryx-api
 
-RUN chown -R appuser:appgroup /home/appuser
-
-USER appuser
+USER 65532:65532
 
 EXPOSE 8080
 
-HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:8080/healthz || exit 1
-
-ENTRYPOINT ["./savoryx-api"]
+ENTRYPOINT ["/savoryx-api"]

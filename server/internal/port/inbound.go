@@ -115,3 +115,7 @@ type AnalyticsService interface {
 	GetMonthlyTrends(ctx context.Context, deviceID domain.UUID, months int, referenceDate time.Time) (*domain.MonthlyTrendSummary, error)
 	GetFinancialVelocity(ctx context.Context, deviceID domain.UUID, period string, referenceDate time.Time) (*domain.FinancialVelocity, error)
 }
+
+type ExecutiveHealthService interface {
+	GetExecutiveHealthCard(ctx context.Context, deviceID domain.UUID, referenceDate time.Time) (*domain.ExecutiveHealthReport, error)
+}

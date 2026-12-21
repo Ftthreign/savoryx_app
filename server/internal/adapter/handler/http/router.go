@@ -4,7 +4,6 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/ftthreign/savoryx_app/server/docs"
 	"github.com/ftthreign/savoryx_app/server/internal/port"
@@ -13,24 +12,26 @@ import (
 )
 
 type RouterOptions struct {
-	AuthService          port.AuthService
-	AccountService       port.AccountService
-	CategoryService      port.CategoryService
-	TransactionService   port.TransactionService
-	SyncService           port.SyncService
-	ExchangeRateService   port.ExchangeRateService
-	VaultService          port.VaultService
-	ReconciliationService port.ReconciliationService
-	DebtService           port.DebtService
-	BudgetService         port.BudgetService
-	AnalyticsService      port.AnalyticsService
-	TokenManager          port.TokenManager
-	FXRateLimiter         *RateLimiter
-	AnalyticsRateLimiter  *RateLimiter
-	SyncRateLimiter       *SlidingWindowLimiter
-	HMACSecretKey        string
-	DeviceSecretResolver DeviceSecretResolver
-	CORSAllowedOrigins   []string
+	AuthService            port.AuthService
+	AccountService         port.AccountService
+	CategoryService        port.CategoryService
+	TransactionService     port.TransactionService
+	SyncService            port.SyncService
+	ExchangeRateService    port.ExchangeRateService
+	VaultService           port.VaultService
+	ReconciliationService  port.ReconciliationService
+	DebtService            port.DebtService
+	BudgetService          port.BudgetService
+	AnalyticsService       port.AnalyticsService
+	ExecutiveHealthService port.ExecutiveHealthService
+	TokenManager           port.TokenManager
+	FXRateLimiter          *RateLimiter
+	AnalyticsRateLimiter   *RateLimiter
+	SyncRateLimiter        *SlidingWindowLimiter
+	HMACSecretKey          string
+	DeviceSecretResolver   DeviceSecretResolver
+	CORSAllowedOrigins     []string
+	PoolStatsProvider      PoolStatsProvider
 }
 
 type RouterOption func(*RouterOptions)
@@ -107,6 +108,12 @@ func WithAnalyticsService(analyticsService port.AnalyticsService) RouterOption {
 	}
 }
 
+func WithExecutiveHealthService(executiveHealthService port.ExecutiveHealthService) RouterOption {
+	return func(o *RouterOptions) {
+		o.ExecutiveHealthService = executiveHealthService
+	}
+}
+
 // WithFXRateLimiter overrides the default per-device limiter guarding FX endpoints.
 func WithFXRateLimiter(limiter *RateLimiter) RouterOption {
 	return func(o *RouterOptions) {
@@ -149,6 +156,12 @@ func WithCORSAllowedOrigins(origins []string) RouterOption {
 	}
 }
 
+func WithPoolStatsProvider(provider PoolStatsProvider) RouterOption {
+	return func(o *RouterOptions) {
+		o.PoolStatsProvider = provider
+	}
+}
+
 func SetupRouter(
 	logger *slog.Logger,
 	healthService port.HealthService,
@@ -167,13 +180,20 @@ func SetupRouter(
 	r.Use(OopsRecoverer(logger))
 	r.Use(SecurityHeaders)
 	r.Use(CORSWithOrigins(options.CORSAllowedOrigins))
+	r.Use(MaxBodyBytes(DefaultMaxRequestBodyBytes))
 	r.Use(RequireJSONContentType)
-	r.Use(middleware.Timeout(30 * time.Second))
+	r.Use(middleware.Timeout(DefaultRequestTimeout))
+
+	metricsRegistry := NewMetricsRegistry(options.PoolStatsProvider)
+	r.Use(metricsRegistry.Middleware())
 
 	healthHandler := NewHealthHandler(healthService, appVersion, appEnv)
+	opsHandler := NewOpsHandler(healthHandler, metricsRegistry)
 
 	r.Get("/healthz", healthHandler.Readiness)
 	r.Get("/livez", healthHandler.Liveness)
+	r.Get("/ready", opsHandler.Ready)
+	r.Get("/metrics", opsHandler.Metrics)
 
 	r.Route("/api/v1", func(api chi.Router) {
 		api.Get("/ping", healthHandler.Ping)
@@ -239,18 +259,24 @@ func SetupRouter(
 					})
 				}
 
-				if options.AnalyticsService != nil {
+				if options.AnalyticsService != nil || options.ExecutiveHealthService != nil {
 					analyticsLimiter := options.AnalyticsRateLimiter
 					if analyticsLimiter == nil {
 						analyticsLimiter = NewRateLimiter(DefaultAnalyticsRateLimitPerMinute)
 					}
 
-					analyticsHandler := NewAnalyticsHandler(options.AnalyticsService)
 					protected.Route("/analytics", func(analytics chi.Router) {
 						analytics.Use(RateLimitMiddleware(analyticsLimiter))
-						analytics.Get("/breakdown", analyticsHandler.GetBreakdown)
-						analytics.Get("/trends", analyticsHandler.GetTrends)
-						analytics.Get("/velocity", analyticsHandler.GetVelocity)
+						if options.AnalyticsService != nil {
+							analyticsHandler := NewAnalyticsHandler(options.AnalyticsService)
+							analytics.Get("/breakdown", analyticsHandler.GetBreakdown)
+							analytics.Get("/trends", analyticsHandler.GetTrends)
+							analytics.Get("/velocity", analyticsHandler.GetVelocity)
+						}
+						if options.ExecutiveHealthService != nil {
+							healthCardHandler := NewExecutiveHealthHandler(options.ExecutiveHealthService)
+							analytics.Get("/health-card", healthCardHandler.GetHealthCard)
+						}
 					})
 				}
 

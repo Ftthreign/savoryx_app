@@ -64,16 +64,16 @@ var _ port.DeviceRepository = (*MockDeviceRepository)(nil)
 
 // MockAccountRepository implements port.AccountRepository for unit testing.
 type MockAccountRepository struct {
-	CreateFunc           func(ctx context.Context, acc *domain.Account) error
-	GetByIDFunc          func(ctx context.Context, id domain.UUID) (*domain.Account, error)
-	GetByIDForUpdateFunc func(ctx context.Context, id domain.UUID) (*domain.Account, error)
-	ListFunc             func(ctx context.Context, limit, offset int) ([]*domain.Account, error)
-	CountFunc            func(ctx context.Context) (int, error)
-	UpdateFunc           func(ctx context.Context, acc *domain.Account) error
-	UpdateBalanceFunc    func(ctx context.Context, id domain.UUID, balance decimal.Decimal) error
-	DeleteFunc           func(ctx context.Context, id domain.UUID) error
-	ListUpdatedAfterFunc func(ctx context.Context, since time.Time) ([]*domain.Account, error)
-	UpsertSyncFunc       func(ctx context.Context, acc *domain.Account) error
+	CreateFunc            func(ctx context.Context, acc *domain.Account) error
+	GetByIDFunc           func(ctx context.Context, id domain.UUID) (*domain.Account, error)
+	GetByIDForUpdateFunc  func(ctx context.Context, id domain.UUID) (*domain.Account, error)
+	ListFunc              func(ctx context.Context, limit, offset int) ([]*domain.Account, error)
+	CountFunc             func(ctx context.Context) (int, error)
+	UpdateFunc            func(ctx context.Context, acc *domain.Account) error
+	UpdateBalanceFunc     func(ctx context.Context, id domain.UUID, balance decimal.Decimal) error
+	DeleteFunc            func(ctx context.Context, id domain.UUID) error
+	ListUpdatedAfterFunc  func(ctx context.Context, since time.Time) ([]*domain.Account, error)
+	UpsertSyncFunc        func(ctx context.Context, acc *domain.Account) error
 	UpsertSyncAppliedFunc func(ctx context.Context, acc *domain.Account) (bool, error)
 }
 
@@ -237,12 +237,12 @@ type MockTransactionRepository struct {
 	UpsertFunc                  func(ctx context.Context, tx *domain.Transaction) error
 	GetByIDFunc                 func(ctx context.Context, id domain.UUID) (*domain.Transaction, error)
 	GetByIDIncludingDeletedFunc func(ctx context.Context, id domain.UUID) (*domain.Transaction, error)
-	ListFunc             func(ctx context.Context, limit, offset int) ([]*domain.Transaction, error)
-	ListByAccountFunc    func(ctx context.Context, accountID domain.UUID, limit, offset int) ([]*domain.Transaction, error)
-	CountFunc            func(ctx context.Context) (int, error)
-	CountByAccountFunc   func(ctx context.Context, accountID domain.UUID) (int, error)
-	ListUpdatedAfterFunc func(ctx context.Context, since time.Time) ([]*domain.Transaction, error)
-	DeleteFunc           func(ctx context.Context, id domain.UUID) error
+	ListFunc                    func(ctx context.Context, limit, offset int) ([]*domain.Transaction, error)
+	ListByAccountFunc           func(ctx context.Context, accountID domain.UUID, limit, offset int) ([]*domain.Transaction, error)
+	CountFunc                   func(ctx context.Context) (int, error)
+	CountByAccountFunc          func(ctx context.Context, accountID domain.UUID) (int, error)
+	ListUpdatedAfterFunc        func(ctx context.Context, since time.Time) ([]*domain.Transaction, error)
+	DeleteFunc                  func(ctx context.Context, id domain.UUID) error
 }
 
 func (m *MockTransactionRepository) Create(ctx context.Context, tx *domain.Transaction) error {
