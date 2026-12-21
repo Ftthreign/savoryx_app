@@ -2,6 +2,7 @@ package port
 
 import (
 	"context"
+	"io"
 	"time"
 
 	"github.com/ftthreign/savoryx_app/server/internal/core/domain"
@@ -118,4 +119,11 @@ type AnalyticsService interface {
 
 type ExecutiveHealthService interface {
 	GetExecutiveHealthCard(ctx context.Context, deviceID domain.UUID, referenceDate time.Time) (*domain.ExecutiveHealthReport, error)
+}
+
+type BackupService interface {
+	UploadSnapshot(ctx context.Context, input domain.BackupUploadInput) (*domain.BackupSnapshot, error)
+	ListSnapshots(ctx context.Context, deviceID domain.UUID) ([]*domain.BackupSnapshot, error)
+	DownloadSnapshot(ctx context.Context, deviceID, snapshotID domain.UUID) (*domain.BackupSnapshot, io.ReadCloser, error)
+	DeleteSnapshot(ctx context.Context, deviceID, snapshotID domain.UUID) error
 }

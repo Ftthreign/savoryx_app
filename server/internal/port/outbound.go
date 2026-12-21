@@ -2,6 +2,7 @@ package port
 
 import (
 	"context"
+	"io"
 	"time"
 
 	"github.com/ftthreign/savoryx_app/server/internal/core/domain"
@@ -169,4 +170,20 @@ type AnalyticsCache interface {
 	SetTrends(ctx context.Context, deviceID domain.UUID, cacheKey string, data *domain.MonthlyTrendSummary)
 	GetVelocity(ctx context.Context, deviceID domain.UUID, cacheKey string) (*domain.FinancialVelocity, bool)
 	SetVelocity(ctx context.Context, deviceID domain.UUID, cacheKey string, data *domain.FinancialVelocity)
+}
+
+type BackupRepository interface {
+	LockDeviceForBackup(ctx context.Context, deviceID domain.UUID) error
+	CreateSnapshot(ctx context.Context, snapshot *domain.BackupSnapshot) (*domain.BackupSnapshot, error)
+	ListSnapshotsByDevice(ctx context.Context, deviceID domain.UUID) ([]*domain.BackupSnapshot, error)
+	GetOldestSnapshotsByDevice(ctx context.Context, deviceID domain.UUID) ([]*domain.BackupSnapshot, error)
+	GetSnapshotByID(ctx context.Context, deviceID, snapshotID domain.UUID) (*domain.BackupSnapshot, error)
+	DeleteSnapshotByID(ctx context.Context, deviceID, snapshotID domain.UUID) error
+}
+
+type BlobStoragePort interface {
+	SaveStream(ctx context.Context, deviceID, snapshotID domain.UUID, r io.Reader) (*domain.StoredBlobResult, error)
+	Open(ctx context.Context, deviceID, snapshotID domain.UUID) (io.ReadCloser, error)
+	Delete(ctx context.Context, deviceID, snapshotID domain.UUID) error
+	Exists(ctx context.Context, deviceID, snapshotID domain.UUID) (bool, error)
 }
