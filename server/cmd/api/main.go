@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -169,6 +170,14 @@ func main() {
 
 	serverErrors := make(chan error, 1)
 	go func() {
+		if cfg.TLSEnabled() {
+			srv.TLSConfig = &tls.Config{
+				MinVersion: tls.VersionTLS12,
+			}
+			logger.Info("HTTPS server is listening with TLS 1.2+", "addr", serverAddr)
+			serverErrors <- srv.ListenAndServeTLS(cfg.TLSCertFile, cfg.TLSKeyFile)
+			return
+		}
 		logger.Info("HTTP server is listening", "addr", serverAddr)
 		serverErrors <- srv.ListenAndServe()
 	}()

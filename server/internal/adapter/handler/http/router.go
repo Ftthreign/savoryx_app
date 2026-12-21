@@ -4,7 +4,6 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/ftthreign/savoryx_app/server/docs"
 	"github.com/ftthreign/savoryx_app/server/internal/port"
@@ -181,8 +180,9 @@ func SetupRouter(
 	r.Use(OopsRecoverer(logger))
 	r.Use(SecurityHeaders)
 	r.Use(CORSWithOrigins(options.CORSAllowedOrigins))
+	r.Use(MaxBodyBytes(DefaultMaxRequestBodyBytes))
 	r.Use(RequireJSONContentType)
-	r.Use(middleware.Timeout(30 * time.Second))
+	r.Use(middleware.Timeout(DefaultRequestTimeout))
 
 	metricsRegistry := NewMetricsRegistry(options.PoolStatsProvider)
 	r.Use(metricsRegistry.Middleware())
