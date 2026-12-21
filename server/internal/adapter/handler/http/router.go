@@ -22,9 +22,10 @@ type RouterOptions struct {
 	VaultService          port.VaultService
 	ReconciliationService port.ReconciliationService
 	DebtService           port.DebtService
-	BudgetService         port.BudgetService
-	AnalyticsService      port.AnalyticsService
-	TokenManager          port.TokenManager
+	BudgetService          port.BudgetService
+	AnalyticsService       port.AnalyticsService
+	ExecutiveHealthService port.ExecutiveHealthService
+	TokenManager           port.TokenManager
 	FXRateLimiter         *RateLimiter
 	AnalyticsRateLimiter  *RateLimiter
 	SyncRateLimiter       *SlidingWindowLimiter
@@ -105,6 +106,12 @@ func WithBudgetService(budgetService port.BudgetService) RouterOption {
 func WithAnalyticsService(analyticsService port.AnalyticsService) RouterOption {
 	return func(o *RouterOptions) {
 		o.AnalyticsService = analyticsService
+	}
+}
+
+func WithExecutiveHealthService(executiveHealthService port.ExecutiveHealthService) RouterOption {
+	return func(o *RouterOptions) {
+		o.ExecutiveHealthService = executiveHealthService
 	}
 }
 
@@ -252,18 +259,24 @@ func SetupRouter(
 					})
 				}
 
-				if options.AnalyticsService != nil {
+				if options.AnalyticsService != nil || options.ExecutiveHealthService != nil {
 					analyticsLimiter := options.AnalyticsRateLimiter
 					if analyticsLimiter == nil {
 						analyticsLimiter = NewRateLimiter(DefaultAnalyticsRateLimitPerMinute)
 					}
 
-					analyticsHandler := NewAnalyticsHandler(options.AnalyticsService)
 					protected.Route("/analytics", func(analytics chi.Router) {
 						analytics.Use(RateLimitMiddleware(analyticsLimiter))
-						analytics.Get("/breakdown", analyticsHandler.GetBreakdown)
-						analytics.Get("/trends", analyticsHandler.GetTrends)
-						analytics.Get("/velocity", analyticsHandler.GetVelocity)
+						if options.AnalyticsService != nil {
+							analyticsHandler := NewAnalyticsHandler(options.AnalyticsService)
+							analytics.Get("/breakdown", analyticsHandler.GetBreakdown)
+							analytics.Get("/trends", analyticsHandler.GetTrends)
+							analytics.Get("/velocity", analyticsHandler.GetVelocity)
+						}
+						if options.ExecutiveHealthService != nil {
+							healthCardHandler := NewExecutiveHealthHandler(options.ExecutiveHealthService)
+							analytics.Get("/health-card", healthCardHandler.GetHealthCard)
+						}
 					})
 				}
 

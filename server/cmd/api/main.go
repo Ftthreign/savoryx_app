@@ -86,6 +86,7 @@ func main() {
 		analyticsRepo := postgres.NewAnalyticsRepository(dbConn)
 		analyticsCache := cache.NewMemoryAnalyticsCache(cache.DefaultAnalyticsCacheTTL)
 		analyticsService := service.NewAnalyticsService(analyticsRepo, service.WithAnalyticsCache(analyticsCache))
+		executiveHealthService := service.NewExecutiveHealthService(analyticsRepo)
 
 		tokenManager, err := security.NewPasetoTokenManager(cfg.EffectivePasetoSymmetricKey())
 		if err != nil {
@@ -127,6 +128,7 @@ func main() {
 				httpAdapter.WithDebtService(debtService),
 				httpAdapter.WithBudgetService(budgetService),
 				httpAdapter.WithAnalyticsService(analyticsService),
+				httpAdapter.WithExecutiveHealthService(executiveHealthService),
 				httpAdapter.WithSyncService(syncService),
 				httpAdapter.WithSyncRateLimiter(syncLimiter),
 				httpAdapter.WithTokenManager(tokenManager),

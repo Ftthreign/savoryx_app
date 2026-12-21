@@ -6,8 +6,6 @@ import (
 	"strings"
 )
 
-// RedactedValue is the canonical replacement string emitted whenever a
-// sensitive financial or credential attribute is passed to slog.
 const RedactedValue = "[REDACTED]"
 
 var sensitiveExactKeys = map[string]struct{}{
@@ -45,8 +43,6 @@ var sensitiveKeyTokens = []string{
 	"note",
 }
 
-// IsSensitiveKey reports whether key represents a financial detail or secret
-// that must never appear in server logs per AGENTS.md section 4.2.
 func IsSensitiveKey(key string) bool {
 	normalized := normalizeKey(key)
 	if normalized == "" {
@@ -67,9 +63,6 @@ func IsSensitiveKey(key string) bool {
 	return false
 }
 
-// ReplaceSensitiveAttr is a slog.HandlerOptions.ReplaceAttr function that
-// recursively redacts financial and secret attributes while preserving
-// technical operational metadata (method, path, status, duration_ms, device_id).
 func ReplaceSensitiveAttr(_ []string, a slog.Attr) slog.Attr {
 	return maskAttr(a)
 }
