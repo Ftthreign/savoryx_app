@@ -12,26 +12,26 @@ import (
 )
 
 type RouterOptions struct {
-	AuthService          port.AuthService
-	AccountService       port.AccountService
-	CategoryService      port.CategoryService
-	TransactionService   port.TransactionService
-	SyncService           port.SyncService
-	ExchangeRateService   port.ExchangeRateService
-	VaultService          port.VaultService
-	ReconciliationService port.ReconciliationService
-	DebtService           port.DebtService
+	AuthService            port.AuthService
+	AccountService         port.AccountService
+	CategoryService        port.CategoryService
+	TransactionService     port.TransactionService
+	SyncService            port.SyncService
+	ExchangeRateService    port.ExchangeRateService
+	VaultService           port.VaultService
+	ReconciliationService  port.ReconciliationService
+	DebtService            port.DebtService
 	BudgetService          port.BudgetService
 	AnalyticsService       port.AnalyticsService
 	ExecutiveHealthService port.ExecutiveHealthService
 	TokenManager           port.TokenManager
-	FXRateLimiter         *RateLimiter
-	AnalyticsRateLimiter  *RateLimiter
-	SyncRateLimiter       *SlidingWindowLimiter
-	HMACSecretKey        string
-	DeviceSecretResolver DeviceSecretResolver
-	CORSAllowedOrigins   []string
-	PoolStatsProvider    PoolStatsProvider
+	FXRateLimiter          *RateLimiter
+	AnalyticsRateLimiter   *RateLimiter
+	SyncRateLimiter        *SlidingWindowLimiter
+	HMACSecretKey          string
+	DeviceSecretResolver   DeviceSecretResolver
+	CORSAllowedOrigins     []string
+	PoolStatsProvider      PoolStatsProvider
 }
 
 type RouterOption func(*RouterOptions)

@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	httpAdapter "github.com/ftthreign/savoryx_app/server/internal/adapter/handler/http"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/cache"
+	httpAdapter "github.com/ftthreign/savoryx_app/server/internal/adapter/handler/http"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/security"
 	"github.com/ftthreign/savoryx_app/server/internal/core/domain"
 	"github.com/ftthreign/savoryx_app/server/internal/core/service"
@@ -42,9 +42,9 @@ func (b *syncBuffer) String() string {
 }
 
 type TestEnv struct {
-	Server        *httptest.Server
-	Client        *http.Client
-	TokenManager  port.TokenManager
+	Server         *httptest.Server
+	Client         *http.Client
+	TokenManager   port.TokenManager
 	LogBuffer      *syncBuffer
 	Logger         *slog.Logger
 	AccountRepo    *fakes.InMemoryAccountRepository
@@ -54,7 +54,7 @@ type TestEnv struct {
 	BudgetRepo     *fakes.InMemoryBudgetRepository
 	AnalyticsCache *cache.MemoryAnalyticsCache
 	deviceSecrets  map[string]string
-	deviceIDs     map[string]string
+	deviceIDs      map[string]string
 }
 
 func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *TestEnv {
@@ -136,7 +136,7 @@ func setupTestEnvironment(t *testing.T, extraOpts ...httpAdapter.RouterOption) *
 		BudgetRepo:     budgetRepo,
 		AnalyticsCache: analyticsCache,
 		deviceSecrets:  make(map[string]string),
-		deviceIDs:     make(map[string]string),
+		deviceIDs:      make(map[string]string),
 	}
 }
 

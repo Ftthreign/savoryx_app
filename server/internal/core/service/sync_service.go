@@ -14,11 +14,11 @@ import (
 )
 
 type syncService struct {
-	accountRepo        port.AccountRepository
-	categoryRepo       port.CategoryRepository
-	txRepo             port.TransactionRepository
-	syncLogRepo        port.SyncLogRepository
-	txManager          port.TxManager
+	accountRepo          port.AccountRepository
+	categoryRepo         port.CategoryRepository
+	txRepo               port.TransactionRepository
+	syncLogRepo          port.SyncLogRepository
+	txManager            port.TxManager
 	analyticsInvalidator port.AnalyticsCacheInvalidator
 }
 

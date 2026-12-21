@@ -75,9 +75,9 @@ func (v *Vault) CanWithdraw(amount decimal.Decimal) error {
 }
 
 type AccountVaultSummary struct {
-	AccountBalance decimal.Decimal `json:"account_balance"`
-	TotalAllocated decimal.Decimal `json:"total_allocated"`
-	SafeToSpend    decimal.Decimal `json:"safe_to_spend"`
-	IsOverAllocated bool           `json:"is_over_allocated"`
-	Vaults         []*Vault        `json:"vaults"`
+	AccountBalance  decimal.Decimal `json:"account_balance"`
+	TotalAllocated  decimal.Decimal `json:"total_allocated"`
+	SafeToSpend     decimal.Decimal `json:"safe_to_spend"`
+	IsOverAllocated bool            `json:"is_over_allocated"`
+	Vaults          []*Vault        `json:"vaults"`
 }

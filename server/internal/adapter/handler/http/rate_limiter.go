@@ -14,9 +14,9 @@ const (
 	DefaultRateLimitPerMinute          = 60
 	DefaultAnalyticsRateLimitPerMinute = 30
 	DefaultSyncRateLimitPerMinute      = 120
-	defaultSyncWindowDuration     = 1 * time.Minute
-	defaultBucketIdleTTL          = 10 * time.Minute
-	defaultSweepInterval          = 1 * time.Minute
+	defaultSyncWindowDuration          = 1 * time.Minute
+	defaultBucketIdleTTL               = 10 * time.Minute
+	defaultSweepInterval               = 1 * time.Minute
 )
 
 type tokenBucket struct {

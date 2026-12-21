@@ -43,14 +43,14 @@ func (r *SyncPullRequest) Validate() (time.Time, error) {
 }
 
 type SyncAccountDTO struct {
-	ID        string     `json:"id"`
-	Name      string     `json:"name"`
-	Type      string     `json:"type"`
-	Currency  string     `json:"currency"`
-	Balance   string     `json:"balance"`
-	CreatedAt string     `json:"created_at,omitempty"`
-	UpdatedAt string     `json:"updated_at,omitempty"`
-	DeletedAt *string    `json:"deleted_at,omitempty"`
+	ID        string  `json:"id"`
+	Name      string  `json:"name"`
+	Type      string  `json:"type"`
+	Currency  string  `json:"currency"`
+	Balance   string  `json:"balance"`
+	CreatedAt string  `json:"created_at,omitempty"`
+	UpdatedAt string  `json:"updated_at,omitempty"`
+	DeletedAt *string `json:"deleted_at,omitempty"`
 }
 
 type SyncCategoryDTO struct {
