@@ -1,6 +1,11 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:savoryx/core/di/injection_container.dart';
+import 'package:savoryx/core/error/exceptions.dart';
 import 'package:savoryx/core/theme/clay_colors.dart';
 import 'package:savoryx/core/theme/clay_shadows.dart';
 import 'package:savoryx/core/theme/clay_typography.dart';
@@ -15,10 +20,14 @@ import 'package:savoryx/features/analytics/presentation/bloc/analytics_state.dar
 import 'package:savoryx/features/analytics/presentation/widgets/category_breakdown_list.dart';
 import 'package:savoryx/features/analytics/presentation/widgets/clay_donut_chart.dart';
 import 'package:savoryx/features/analytics/presentation/widgets/clay_radial_gauge.dart';
+import 'package:savoryx/features/health_card/domain/entities/executive_health_entity.dart';
+import 'package:savoryx/features/health_card/domain/entities/report_export_entity.dart';
+import 'package:savoryx/features/health_card/domain/usecases/export_health_report_usecase.dart';
 import 'package:savoryx/features/health_card/presentation/bloc/health_card_bloc.dart';
 import 'package:savoryx/features/health_card/presentation/bloc/health_card_event.dart';
 import 'package:savoryx/features/health_card/presentation/bloc/health_card_state.dart';
 import 'package:savoryx/features/health_card/presentation/widgets/executive_health_card.dart';
+import 'package:savoryx/features/health_card/presentation/widgets/export_action_sheet.dart';
 
 /// Health tab displaying executive financial health score, regret audit,
 /// interactive 3D Clay donut breakdown, and financial velocity gauge.
@@ -171,8 +180,111 @@ class _HealthTabBody extends StatelessWidget {
   }
 }
 
-class _ExecutiveHealthSection extends StatelessWidget {
+class _ExecutiveHealthSection extends StatefulWidget {
   const _ExecutiveHealthSection();
+
+  @override
+  State<_ExecutiveHealthSection> createState() =>
+      _ExecutiveHealthSectionState();
+}
+
+class _ExecutiveHealthSectionState extends State<_ExecutiveHealthSection> {
+  final GlobalKey _exportBoundaryKey = GlobalKey();
+  bool _isExporting = false;
+
+  Future<void> _handleExportTap(
+    ExecutiveHealthEntity report,
+    bool isPrivacyMasked,
+  ) async {
+    if (_isExporting) {
+      return;
+    }
+
+    final ExportSheetSelection? selection = await ExportActionSheet.show(
+      context,
+      periodLabel: report.periodLabel,
+      isPrivacyMasked: isPrivacyMasked,
+    );
+    if (selection == null || !mounted) {
+      return;
+    }
+
+    if (!getIt.isRegistered<ExportHealthReportUseCase>()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Engine ekspor belum tersedia pada lingkungan ini.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isExporting = true);
+    try {
+      final RenderObject? renderObject =
+          _exportBoundaryKey.currentContext?.findRenderObject();
+      if (renderObject is! RenderRepaintBoundary) {
+        throw const DatabaseException(
+          'Kartu kesehatan belum siap dirasterisasi.',
+        );
+      }
+
+      final ui.Image image = await renderObject.toImage(pixelRatio: 3.0);
+      final ByteData? pngData =
+          await image.toByteData(format: ui.ImageByteFormat.png);
+      final ByteData? rgbaData =
+          await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      final int width = image.width;
+      final int height = image.height;
+      image.dispose();
+
+      if (pngData == null || rgbaData == null) {
+        throw const DatabaseException('Gagal membaca raster gambar kartu.');
+      }
+
+      final ReportExportResult result =
+          await getIt<ExportHealthReportUseCase>().call(
+        ReportExportRequest(
+          pngBytes: pngData.buffer.asUint8List(),
+          rgbaBytes: rgbaData.buffer.asUint8List(),
+          imageWidth: width,
+          imageHeight: height,
+          periodLabel: report.periodLabel,
+          format: selection.format,
+          action: selection.action,
+        ),
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      final String feedback = result.action == ReportExportAction.save
+          ? 'Tersimpan: ${result.savedLocation ?? result.fileName}'
+          : 'Membuka Share Sheet (${result.fileName})';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(feedback),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } on DatabaseException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal mengekspor kartu: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -206,9 +318,13 @@ class _ExecutiveHealthSection extends StatelessWidget {
             ExecutiveHealthCard(
               report: report,
               isPrivacyMasked: isPrivacyMasked,
+              exportBoundaryKey: _exportBoundaryKey,
               onTogglePrivacy: () => context
                   .read<HealthCardBloc>()
                   .add(const HealthCardEvent.privacyToggled()),
+              onExportTap: _isExporting
+                  ? null
+                  : () => _handleExportTap(report, isPrivacyMasked),
             ),
         };
       },

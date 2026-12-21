@@ -2,6 +2,7 @@ package com.ftthreign.savoryx.savoryx
 
 import android.os.Handler
 import android.os.Looper
+import com.ftthreign.savoryx.savoryx.export.ReportExportChannelHandler
 import com.ftthreign.savoryx.savoryx.notification.BankNotificationDispatcher
 import com.ftthreign.savoryx.savoryx.notification.BankNotificationService
 import io.flutter.embedding.android.FlutterActivity
@@ -13,10 +14,12 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val METHOD_CHANNEL = "com.savoryx/notification_service"
         private const val EVENT_CHANNEL = "com.savoryx/notification_events"
+        private const val EXPORT_CHANNEL = "com.savoryx/export"
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var eventChannel: EventChannel? = null
+    private var exportChannel: MethodChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -57,12 +60,18 @@ class MainActivity : FlutterActivity() {
                 },
             )
         }
+
+        exportChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, EXPORT_CHANNEL).apply {
+            setMethodCallHandler(ReportExportChannelHandler(this@MainActivity))
+        }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         BankNotificationDispatcher.clearListener()
         eventChannel?.setStreamHandler(null)
         eventChannel = null
+        exportChannel?.setMethodCallHandler(null)
+        exportChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }
