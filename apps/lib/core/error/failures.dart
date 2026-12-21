@@ -27,3 +27,31 @@ final class UnexpectedFailure extends Failure {
       [super.message = 'An unexpected failure occurred.', String? code])
       : super(code: code ?? 'UNEXPECTED_ERROR');
 }
+
+final class CorruptedBackupFailure extends Failure {
+  const CorruptedBackupFailure(
+    super.message, {
+    super.code = 'CORRUPTED_BACKUP',
+  });
+}
+
+final class SchemaMismatchFailure extends Failure {
+  const SchemaMismatchFailure(
+    super.message, {
+    super.code = 'SCHEMA_MISMATCH',
+  });
+}
+
+final class InvalidBackupPinFailure extends Failure {
+  const InvalidBackupPinFailure(
+    super.message, {
+    super.code = 'INVALID_BACKUP_PIN',
+  });
+}
+
+final class CloudEncryptionRequiredFailure extends Failure {
+  const CloudEncryptionRequiredFailure([
+    super.message =
+        'Cloud Vault backups must be encrypted (flag 0x01) before upload.',
+  ]) : super(code: 'CLOUD_ENCRYPTION_REQUIRED');
+}

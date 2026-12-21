@@ -1,9 +1,11 @@
 package com.ftthreign.savoryx.savoryx
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager
+import com.ftthreign.savoryx.savoryx.backup.BackupIntentChannelHandler
 import com.ftthreign.savoryx.savoryx.export.ReportExportChannelHandler
 import com.ftthreign.savoryx.savoryx.notification.BankNotificationDispatcher
 import com.ftthreign.savoryx.savoryx.notification.BankNotificationService
@@ -19,6 +21,7 @@ class MainActivity : FlutterActivity() {
         private const val EVENT_CHANNEL = "com.savoryx/notification_events"
         private const val EXPORT_CHANNEL = "com.savoryx/export"
         private const val SECURITY_CHANNEL = "com.savoryx/security"
+        private const val BACKUP_INTENT_CHANNEL = "com.savoryx/backup_intent"
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -26,11 +29,30 @@ class MainActivity : FlutterActivity() {
     private var exportChannel: MethodChannel? = null
     private var securityChannel: MethodChannel? = null
     private var securityChannelHandler: SecurityChannelHandler? = null
+    private var backupIntentChannel: MethodChannel? = null
+    private var backupIntentChannelHandler: BackupIntentChannelHandler? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Enforce FLAG_SECURE by default from first frame to block screenshots and Recents leaks.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val backupHandler = BackupIntentChannelHandler(this)
+        backupIntentChannelHandler = backupHandler
+        backupHandler.handleIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        backupIntentChannelHandler?.handleIncomingIntent(intent)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (backupIntentChannelHandler?.handleActivityResult(requestCode, resultCode, data) == true) {
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -82,6 +104,15 @@ class MainActivity : FlutterActivity() {
         securityChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SECURITY_CHANNEL).apply {
             setMethodCallHandler(handler)
         }
+
+        val backupHandler = backupIntentChannelHandler ?: BackupIntentChannelHandler(this@MainActivity).also {
+            backupIntentChannelHandler = it
+        }
+        val bChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BACKUP_INTENT_CHANNEL).apply {
+            setMethodCallHandler(backupHandler)
+        }
+        backupHandler.attachChannel(bChannel)
+        backupIntentChannel = bChannel
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -94,6 +125,9 @@ class MainActivity : FlutterActivity() {
         securityChannelHandler = null
         securityChannel?.setMethodCallHandler(null)
         securityChannel = null
+        backupIntentChannelHandler?.detachChannel()
+        backupIntentChannel?.setMethodCallHandler(null)
+        backupIntentChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }
