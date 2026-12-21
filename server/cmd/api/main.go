@@ -17,6 +17,7 @@ import (
 	logAdapter "github.com/ftthreign/savoryx_app/server/internal/adapter/log"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/repository/postgres"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/security"
+	"github.com/ftthreign/savoryx_app/server/internal/adapter/storage/localfs"
 	"github.com/ftthreign/savoryx_app/server/internal/adapter/worker"
 	"github.com/ftthreign/savoryx_app/server/internal/core/service"
 )
@@ -118,6 +119,14 @@ func main() {
 				service.WithSyncAnalyticsInvalidator(analyticsCache),
 			)
 			syncLimiter := httpAdapter.NewSlidingWindowLimiter(httpAdapter.DefaultSyncRateLimitPerMinute)
+
+			if blobStorage, storageErr := localfs.NewBlobStorage(cfg.BackupStorageDir); storageErr != nil {
+				logger.Warn("backup blob storage initialization failed; cloud vault disabled", "error", storageErr.Error())
+			} else {
+				backupRepo := postgres.NewBackupRepository(dbConn)
+				backupService := service.NewBackupService(backupRepo, blobStorage, txManager)
+				routerOpts = append(routerOpts, httpAdapter.WithBackupService(backupService))
+			}
 
 			routerOpts = append(routerOpts,
 				httpAdapter.WithAuthService(authService),

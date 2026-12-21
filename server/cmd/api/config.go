@@ -19,6 +19,7 @@ type Config struct {
 	CORSAllowedOrigins string `env:"CORS_ALLOWED_ORIGINS" envDefault:"*"`
 	TLSCertFile        string `env:"TLS_CERT_FILE"`
 	TLSKeyFile         string `env:"TLS_KEY_FILE"`
+	BackupStorageDir   string `env:"BACKUP_STORAGE_DIR" envDefault:"/var/lib/savoryx/backups"`
 }
 
 func LoadConfig() (*Config, error) {
