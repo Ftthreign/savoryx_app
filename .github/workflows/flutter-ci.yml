@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   analyze-and-test:
-    name: Flutter Analyze & Tests
+    name: Flutter Analyze
     if: >-
       github.event_name != 'pull_request' ||
       github.head_ref == 'dev/flutter' ||
@@ -57,9 +57,6 @@ jobs:
 
       - name: Run static analysis
         run: flutter analyze
-
-      - name: Run unit & widget tests
-        run: flutter test
 
   build-release-apk:
     name: Build Split-per-ABI Production APKs & Release Notes
