@@ -5606,6 +5606,1016 @@ class LocalDraftTransactionsCompanion
   }
 }
 
+class $LocalCostPerUseItemsTable extends LocalCostPerUseItems
+    with TableInfo<$LocalCostPerUseItemsTable, LocalCostPerUseItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalCostPerUseItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _transactionIdMeta =
+      const VerificationMeta('transactionId');
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+      'transaction_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _itemNameMeta =
+      const VerificationMeta('itemName');
+  @override
+  late final GeneratedColumn<String> itemName = GeneratedColumn<String>(
+      'item_name', aliasedName, false,
+      additionalChecks:
+          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 120),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _purchasePriceMeta =
+      const VerificationMeta('purchasePrice');
+  @override
+  late final GeneratedColumn<BigInt> purchasePrice = GeneratedColumn<BigInt>(
+      'purchase_price', aliasedName, false,
+      type: DriftSqlType.bigInt, requiredDuringInsert: true);
+  static const VerificationMeta _usageCountMeta =
+      const VerificationMeta('usageCount');
+  @override
+  late final GeneratedColumn<int> usageCount = GeneratedColumn<int>(
+      'usage_count', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(1));
+  static const VerificationMeta _purchasedAtMeta =
+      const VerificationMeta('purchasedAt');
+  @override
+  late final GeneratedColumn<DateTime> purchasedAt = GeneratedColumn<DateTime>(
+      'purchased_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _isSyncedMeta =
+      const VerificationMeta('isSynced');
+  @override
+  late final GeneratedColumn<bool> isSynced = GeneratedColumn<bool>(
+      'is_synced', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_synced" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        transactionId,
+        itemName,
+        purchasePrice,
+        usageCount,
+        purchasedAt,
+        createdAt,
+        updatedAt,
+        deletedAt,
+        isSynced
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_cost_per_use_items';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<LocalCostPerUseItem> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+          _transactionIdMeta,
+          transactionId.isAcceptableOrUnknown(
+              data['transaction_id']!, _transactionIdMeta));
+    }
+    if (data.containsKey('item_name')) {
+      context.handle(_itemNameMeta,
+          itemName.isAcceptableOrUnknown(data['item_name']!, _itemNameMeta));
+    } else if (isInserting) {
+      context.missing(_itemNameMeta);
+    }
+    if (data.containsKey('purchase_price')) {
+      context.handle(
+          _purchasePriceMeta,
+          purchasePrice.isAcceptableOrUnknown(
+              data['purchase_price']!, _purchasePriceMeta));
+    } else if (isInserting) {
+      context.missing(_purchasePriceMeta);
+    }
+    if (data.containsKey('usage_count')) {
+      context.handle(
+          _usageCountMeta,
+          usageCount.isAcceptableOrUnknown(
+              data['usage_count']!, _usageCountMeta));
+    }
+    if (data.containsKey('purchased_at')) {
+      context.handle(
+          _purchasedAtMeta,
+          purchasedAt.isAcceptableOrUnknown(
+              data['purchased_at']!, _purchasedAtMeta));
+    } else if (isInserting) {
+      context.missing(_purchasedAtMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
+    if (data.containsKey('is_synced')) {
+      context.handle(_isSyncedMeta,
+          isSynced.isAcceptableOrUnknown(data['is_synced']!, _isSyncedMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalCostPerUseItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalCostPerUseItem(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      transactionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}transaction_id']),
+      itemName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}item_name'])!,
+      purchasePrice: attachedDatabase.typeMapping
+          .read(DriftSqlType.bigInt, data['${effectivePrefix}purchase_price'])!,
+      usageCount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}usage_count'])!,
+      purchasedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}purchased_at'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
+      isSynced: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_synced'])!,
+    );
+  }
+
+  @override
+  $LocalCostPerUseItemsTable createAlias(String alias) {
+    return $LocalCostPerUseItemsTable(attachedDatabase, alias);
+  }
+}
+
+class LocalCostPerUseItem extends DataClass
+    implements Insertable<LocalCostPerUseItem> {
+  final String id;
+  final String? transactionId;
+  final String itemName;
+  final BigInt purchasePrice;
+  final int usageCount;
+  final DateTime purchasedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final bool isSynced;
+  const LocalCostPerUseItem(
+      {required this.id,
+      this.transactionId,
+      required this.itemName,
+      required this.purchasePrice,
+      required this.usageCount,
+      required this.purchasedAt,
+      required this.createdAt,
+      required this.updatedAt,
+      this.deletedAt,
+      required this.isSynced});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || transactionId != null) {
+      map['transaction_id'] = Variable<String>(transactionId);
+    }
+    map['item_name'] = Variable<String>(itemName);
+    map['purchase_price'] = Variable<BigInt>(purchasePrice);
+    map['usage_count'] = Variable<int>(usageCount);
+    map['purchased_at'] = Variable<DateTime>(purchasedAt);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['is_synced'] = Variable<bool>(isSynced);
+    return map;
+  }
+
+  LocalCostPerUseItemsCompanion toCompanion(bool nullToAbsent) {
+    return LocalCostPerUseItemsCompanion(
+      id: Value(id),
+      transactionId: transactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transactionId),
+      itemName: Value(itemName),
+      purchasePrice: Value(purchasePrice),
+      usageCount: Value(usageCount),
+      purchasedAt: Value(purchasedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      isSynced: Value(isSynced),
+    );
+  }
+
+  factory LocalCostPerUseItem.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalCostPerUseItem(
+      id: serializer.fromJson<String>(json['id']),
+      transactionId: serializer.fromJson<String?>(json['transactionId']),
+      itemName: serializer.fromJson<String>(json['itemName']),
+      purchasePrice: serializer.fromJson<BigInt>(json['purchasePrice']),
+      usageCount: serializer.fromJson<int>(json['usageCount']),
+      purchasedAt: serializer.fromJson<DateTime>(json['purchasedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      isSynced: serializer.fromJson<bool>(json['isSynced']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'transactionId': serializer.toJson<String?>(transactionId),
+      'itemName': serializer.toJson<String>(itemName),
+      'purchasePrice': serializer.toJson<BigInt>(purchasePrice),
+      'usageCount': serializer.toJson<int>(usageCount),
+      'purchasedAt': serializer.toJson<DateTime>(purchasedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'isSynced': serializer.toJson<bool>(isSynced),
+    };
+  }
+
+  LocalCostPerUseItem copyWith(
+          {String? id,
+          Value<String?> transactionId = const Value.absent(),
+          String? itemName,
+          BigInt? purchasePrice,
+          int? usageCount,
+          DateTime? purchasedAt,
+          DateTime? createdAt,
+          DateTime? updatedAt,
+          Value<DateTime?> deletedAt = const Value.absent(),
+          bool? isSynced}) =>
+      LocalCostPerUseItem(
+        id: id ?? this.id,
+        transactionId:
+            transactionId.present ? transactionId.value : this.transactionId,
+        itemName: itemName ?? this.itemName,
+        purchasePrice: purchasePrice ?? this.purchasePrice,
+        usageCount: usageCount ?? this.usageCount,
+        purchasedAt: purchasedAt ?? this.purchasedAt,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+        isSynced: isSynced ?? this.isSynced,
+      );
+  LocalCostPerUseItem copyWithCompanion(LocalCostPerUseItemsCompanion data) {
+    return LocalCostPerUseItem(
+      id: data.id.present ? data.id.value : this.id,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      itemName: data.itemName.present ? data.itemName.value : this.itemName,
+      purchasePrice: data.purchasePrice.present
+          ? data.purchasePrice.value
+          : this.purchasePrice,
+      usageCount:
+          data.usageCount.present ? data.usageCount.value : this.usageCount,
+      purchasedAt:
+          data.purchasedAt.present ? data.purchasedAt.value : this.purchasedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      isSynced: data.isSynced.present ? data.isSynced.value : this.isSynced,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalCostPerUseItem(')
+          ..write('id: $id, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('itemName: $itemName, ')
+          ..write('purchasePrice: $purchasePrice, ')
+          ..write('usageCount: $usageCount, ')
+          ..write('purchasedAt: $purchasedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isSynced: $isSynced')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, transactionId, itemName, purchasePrice,
+      usageCount, purchasedAt, createdAt, updatedAt, deletedAt, isSynced);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalCostPerUseItem &&
+          other.id == this.id &&
+          other.transactionId == this.transactionId &&
+          other.itemName == this.itemName &&
+          other.purchasePrice == this.purchasePrice &&
+          other.usageCount == this.usageCount &&
+          other.purchasedAt == this.purchasedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.isSynced == this.isSynced);
+}
+
+class LocalCostPerUseItemsCompanion
+    extends UpdateCompanion<LocalCostPerUseItem> {
+  final Value<String> id;
+  final Value<String?> transactionId;
+  final Value<String> itemName;
+  final Value<BigInt> purchasePrice;
+  final Value<int> usageCount;
+  final Value<DateTime> purchasedAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<bool> isSynced;
+  final Value<int> rowid;
+  const LocalCostPerUseItemsCompanion({
+    this.id = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.itemName = const Value.absent(),
+    this.purchasePrice = const Value.absent(),
+    this.usageCount = const Value.absent(),
+    this.purchasedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.isSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalCostPerUseItemsCompanion.insert({
+    required String id,
+    this.transactionId = const Value.absent(),
+    required String itemName,
+    required BigInt purchasePrice,
+    this.usageCount = const Value.absent(),
+    required DateTime purchasedAt,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.isSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        itemName = Value(itemName),
+        purchasePrice = Value(purchasePrice),
+        purchasedAt = Value(purchasedAt),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<LocalCostPerUseItem> custom({
+    Expression<String>? id,
+    Expression<String>? transactionId,
+    Expression<String>? itemName,
+    Expression<BigInt>? purchasePrice,
+    Expression<int>? usageCount,
+    Expression<DateTime>? purchasedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<bool>? isSynced,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (itemName != null) 'item_name': itemName,
+      if (purchasePrice != null) 'purchase_price': purchasePrice,
+      if (usageCount != null) 'usage_count': usageCount,
+      if (purchasedAt != null) 'purchased_at': purchasedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (isSynced != null) 'is_synced': isSynced,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalCostPerUseItemsCompanion copyWith(
+      {Value<String>? id,
+      Value<String?>? transactionId,
+      Value<String>? itemName,
+      Value<BigInt>? purchasePrice,
+      Value<int>? usageCount,
+      Value<DateTime>? purchasedAt,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<DateTime?>? deletedAt,
+      Value<bool>? isSynced,
+      Value<int>? rowid}) {
+    return LocalCostPerUseItemsCompanion(
+      id: id ?? this.id,
+      transactionId: transactionId ?? this.transactionId,
+      itemName: itemName ?? this.itemName,
+      purchasePrice: purchasePrice ?? this.purchasePrice,
+      usageCount: usageCount ?? this.usageCount,
+      purchasedAt: purchasedAt ?? this.purchasedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      isSynced: isSynced ?? this.isSynced,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (itemName.present) {
+      map['item_name'] = Variable<String>(itemName.value);
+    }
+    if (purchasePrice.present) {
+      map['purchase_price'] = Variable<BigInt>(purchasePrice.value);
+    }
+    if (usageCount.present) {
+      map['usage_count'] = Variable<int>(usageCount.value);
+    }
+    if (purchasedAt.present) {
+      map['purchased_at'] = Variable<DateTime>(purchasedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (isSynced.present) {
+      map['is_synced'] = Variable<bool>(isSynced.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalCostPerUseItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('itemName: $itemName, ')
+          ..write('purchasePrice: $purchasePrice, ')
+          ..write('usageCount: $usageCount, ')
+          ..write('purchasedAt: $purchasedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isSynced: $isSynced, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LocalRegretAuditsTable extends LocalRegretAudits
+    with TableInfo<$LocalRegretAuditsTable, LocalRegretAudit> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalRegretAuditsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _transactionIdMeta =
+      const VerificationMeta('transactionId');
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+      'transaction_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
+  static const VerificationMeta _verdictMeta =
+      const VerificationMeta('verdict');
+  @override
+  late final GeneratedColumn<String> verdict = GeneratedColumn<String>(
+      'verdict', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _reflectionNoteMeta =
+      const VerificationMeta('reflectionNote');
+  @override
+  late final GeneratedColumn<String> reflectionNote = GeneratedColumn<String>(
+      'reflection_note', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _auditedAtMeta =
+      const VerificationMeta('auditedAt');
+  @override
+  late final GeneratedColumn<DateTime> auditedAt = GeneratedColumn<DateTime>(
+      'audited_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _isSyncedMeta =
+      const VerificationMeta('isSynced');
+  @override
+  late final GeneratedColumn<bool> isSynced = GeneratedColumn<bool>(
+      'is_synced', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_synced" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        transactionId,
+        verdict,
+        reflectionNote,
+        auditedAt,
+        createdAt,
+        updatedAt,
+        deletedAt,
+        isSynced
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_regret_audits';
+  @override
+  VerificationContext validateIntegrity(Insertable<LocalRegretAudit> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+          _transactionIdMeta,
+          transactionId.isAcceptableOrUnknown(
+              data['transaction_id']!, _transactionIdMeta));
+    } else if (isInserting) {
+      context.missing(_transactionIdMeta);
+    }
+    if (data.containsKey('verdict')) {
+      context.handle(_verdictMeta,
+          verdict.isAcceptableOrUnknown(data['verdict']!, _verdictMeta));
+    } else if (isInserting) {
+      context.missing(_verdictMeta);
+    }
+    if (data.containsKey('reflection_note')) {
+      context.handle(
+          _reflectionNoteMeta,
+          reflectionNote.isAcceptableOrUnknown(
+              data['reflection_note']!, _reflectionNoteMeta));
+    }
+    if (data.containsKey('audited_at')) {
+      context.handle(_auditedAtMeta,
+          auditedAt.isAcceptableOrUnknown(data['audited_at']!, _auditedAtMeta));
+    } else if (isInserting) {
+      context.missing(_auditedAtMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
+    if (data.containsKey('is_synced')) {
+      context.handle(_isSyncedMeta,
+          isSynced.isAcceptableOrUnknown(data['is_synced']!, _isSyncedMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalRegretAudit map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalRegretAudit(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      transactionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}transaction_id'])!,
+      verdict: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}verdict'])!,
+      reflectionNote: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}reflection_note']),
+      auditedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}audited_at'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
+      isSynced: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_synced'])!,
+    );
+  }
+
+  @override
+  $LocalRegretAuditsTable createAlias(String alias) {
+    return $LocalRegretAuditsTable(attachedDatabase, alias);
+  }
+}
+
+class LocalRegretAudit extends DataClass
+    implements Insertable<LocalRegretAudit> {
+  final String id;
+  final String transactionId;
+  final String verdict;
+  final String? reflectionNote;
+  final DateTime auditedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final bool isSynced;
+  const LocalRegretAudit(
+      {required this.id,
+      required this.transactionId,
+      required this.verdict,
+      this.reflectionNote,
+      required this.auditedAt,
+      required this.createdAt,
+      required this.updatedAt,
+      this.deletedAt,
+      required this.isSynced});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['transaction_id'] = Variable<String>(transactionId);
+    map['verdict'] = Variable<String>(verdict);
+    if (!nullToAbsent || reflectionNote != null) {
+      map['reflection_note'] = Variable<String>(reflectionNote);
+    }
+    map['audited_at'] = Variable<DateTime>(auditedAt);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['is_synced'] = Variable<bool>(isSynced);
+    return map;
+  }
+
+  LocalRegretAuditsCompanion toCompanion(bool nullToAbsent) {
+    return LocalRegretAuditsCompanion(
+      id: Value(id),
+      transactionId: Value(transactionId),
+      verdict: Value(verdict),
+      reflectionNote: reflectionNote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reflectionNote),
+      auditedAt: Value(auditedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      isSynced: Value(isSynced),
+    );
+  }
+
+  factory LocalRegretAudit.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalRegretAudit(
+      id: serializer.fromJson<String>(json['id']),
+      transactionId: serializer.fromJson<String>(json['transactionId']),
+      verdict: serializer.fromJson<String>(json['verdict']),
+      reflectionNote: serializer.fromJson<String?>(json['reflectionNote']),
+      auditedAt: serializer.fromJson<DateTime>(json['auditedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      isSynced: serializer.fromJson<bool>(json['isSynced']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'transactionId': serializer.toJson<String>(transactionId),
+      'verdict': serializer.toJson<String>(verdict),
+      'reflectionNote': serializer.toJson<String?>(reflectionNote),
+      'auditedAt': serializer.toJson<DateTime>(auditedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'isSynced': serializer.toJson<bool>(isSynced),
+    };
+  }
+
+  LocalRegretAudit copyWith(
+          {String? id,
+          String? transactionId,
+          String? verdict,
+          Value<String?> reflectionNote = const Value.absent(),
+          DateTime? auditedAt,
+          DateTime? createdAt,
+          DateTime? updatedAt,
+          Value<DateTime?> deletedAt = const Value.absent(),
+          bool? isSynced}) =>
+      LocalRegretAudit(
+        id: id ?? this.id,
+        transactionId: transactionId ?? this.transactionId,
+        verdict: verdict ?? this.verdict,
+        reflectionNote:
+            reflectionNote.present ? reflectionNote.value : this.reflectionNote,
+        auditedAt: auditedAt ?? this.auditedAt,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+        isSynced: isSynced ?? this.isSynced,
+      );
+  LocalRegretAudit copyWithCompanion(LocalRegretAuditsCompanion data) {
+    return LocalRegretAudit(
+      id: data.id.present ? data.id.value : this.id,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      verdict: data.verdict.present ? data.verdict.value : this.verdict,
+      reflectionNote: data.reflectionNote.present
+          ? data.reflectionNote.value
+          : this.reflectionNote,
+      auditedAt: data.auditedAt.present ? data.auditedAt.value : this.auditedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      isSynced: data.isSynced.present ? data.isSynced.value : this.isSynced,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalRegretAudit(')
+          ..write('id: $id, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('verdict: $verdict, ')
+          ..write('reflectionNote: $reflectionNote, ')
+          ..write('auditedAt: $auditedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isSynced: $isSynced')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, transactionId, verdict, reflectionNote,
+      auditedAt, createdAt, updatedAt, deletedAt, isSynced);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalRegretAudit &&
+          other.id == this.id &&
+          other.transactionId == this.transactionId &&
+          other.verdict == this.verdict &&
+          other.reflectionNote == this.reflectionNote &&
+          other.auditedAt == this.auditedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.isSynced == this.isSynced);
+}
+
+class LocalRegretAuditsCompanion extends UpdateCompanion<LocalRegretAudit> {
+  final Value<String> id;
+  final Value<String> transactionId;
+  final Value<String> verdict;
+  final Value<String?> reflectionNote;
+  final Value<DateTime> auditedAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<bool> isSynced;
+  final Value<int> rowid;
+  const LocalRegretAuditsCompanion({
+    this.id = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.verdict = const Value.absent(),
+    this.reflectionNote = const Value.absent(),
+    this.auditedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.isSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalRegretAuditsCompanion.insert({
+    required String id,
+    required String transactionId,
+    required String verdict,
+    this.reflectionNote = const Value.absent(),
+    required DateTime auditedAt,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.isSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        transactionId = Value(transactionId),
+        verdict = Value(verdict),
+        auditedAt = Value(auditedAt),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<LocalRegretAudit> custom({
+    Expression<String>? id,
+    Expression<String>? transactionId,
+    Expression<String>? verdict,
+    Expression<String>? reflectionNote,
+    Expression<DateTime>? auditedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<bool>? isSynced,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (verdict != null) 'verdict': verdict,
+      if (reflectionNote != null) 'reflection_note': reflectionNote,
+      if (auditedAt != null) 'audited_at': auditedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (isSynced != null) 'is_synced': isSynced,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalRegretAuditsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? transactionId,
+      Value<String>? verdict,
+      Value<String?>? reflectionNote,
+      Value<DateTime>? auditedAt,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<DateTime?>? deletedAt,
+      Value<bool>? isSynced,
+      Value<int>? rowid}) {
+    return LocalRegretAuditsCompanion(
+      id: id ?? this.id,
+      transactionId: transactionId ?? this.transactionId,
+      verdict: verdict ?? this.verdict,
+      reflectionNote: reflectionNote ?? this.reflectionNote,
+      auditedAt: auditedAt ?? this.auditedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      isSynced: isSynced ?? this.isSynced,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (verdict.present) {
+      map['verdict'] = Variable<String>(verdict.value);
+    }
+    if (reflectionNote.present) {
+      map['reflection_note'] = Variable<String>(reflectionNote.value);
+    }
+    if (auditedAt.present) {
+      map['audited_at'] = Variable<DateTime>(auditedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (isSynced.present) {
+      map['is_synced'] = Variable<bool>(isSynced.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalRegretAuditsCompanion(')
+          ..write('id: $id, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('verdict: $verdict, ')
+          ..write('reflectionNote: $reflectionNote, ')
+          ..write('auditedAt: $auditedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isSynced: $isSynced, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5625,6 +6635,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LocalBudgetsTable localBudgets = $LocalBudgetsTable(this);
   late final $LocalDraftTransactionsTable localDraftTransactions =
       $LocalDraftTransactionsTable(this);
+  late final $LocalCostPerUseItemsTable localCostPerUseItems =
+      $LocalCostPerUseItemsTable(this);
+  late final $LocalRegretAuditsTable localRegretAudits =
+      $LocalRegretAuditsTable(this);
   late final Index idxLocalAccActiveName = Index('idx_local_acc_active_name',
       'CREATE INDEX idx_local_acc_active_name ON local_accounts (deleted_at, name)');
   late final Index idxLocalAccSync = Index('idx_local_acc_sync',
@@ -5671,6 +6685,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       'CREATE INDEX idx_draft_tx_status_occurred ON local_draft_transactions (status, occurred_at)');
   late final Index idxDraftTxDedupe = Index('idx_draft_tx_dedupe',
       'CREATE INDEX idx_draft_tx_dedupe ON local_draft_transactions (source_package, amount, merchant, created_at)');
+  late final Index idxCostPerUseActive = Index('idx_cost_per_use_active',
+      'CREATE INDEX idx_cost_per_use_active ON local_cost_per_use_items (deleted_at, updated_at)');
+  late final Index idxRegretAuditsTx = Index('idx_regret_audits_tx',
+      'CREATE INDEX idx_regret_audits_tx ON local_regret_audits (transaction_id, deleted_at)');
+  late final Index idxRegretAuditsAudited = Index('idx_regret_audits_audited',
+      'CREATE INDEX idx_regret_audits_audited ON local_regret_audits (audited_at)');
   late final AccountDao accountDao = AccountDao(this as AppDatabase);
   late final CategoryDao categoryDao = CategoryDao(this as AppDatabase);
   late final TransactionDao transactionDao =
@@ -5686,6 +6706,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final BudgetDao budgetDao = BudgetDao(this as AppDatabase);
   late final DraftTransactionDao draftTransactionDao =
       DraftTransactionDao(this as AppDatabase);
+  late final BehavioralDao behavioralDao = BehavioralDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5701,6 +6722,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         localDebts,
         localBudgets,
         localDraftTransactions,
+        localCostPerUseItems,
+        localRegretAudits,
         idxLocalAccActiveName,
         idxLocalAccSync,
         idxLocalCatActiveWants,
@@ -5721,7 +6744,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         idxLocalBudgetsPeriodCat,
         idxLocalBudgetsSync,
         idxDraftTxStatusOccurred,
-        idxDraftTxDedupe
+        idxDraftTxDedupe,
+        idxCostPerUseActive,
+        idxRegretAuditsTx,
+        idxRegretAuditsAudited
       ];
 }
 
@@ -8103,6 +9129,408 @@ class $$LocalDraftTransactionsTableOrderingComposer
           ColumnOrderings(column, joinBuilders: joinBuilders));
 }
 
+typedef $$LocalCostPerUseItemsTableCreateCompanionBuilder
+    = LocalCostPerUseItemsCompanion Function({
+  required String id,
+  Value<String?> transactionId,
+  required String itemName,
+  required BigInt purchasePrice,
+  Value<int> usageCount,
+  required DateTime purchasedAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<bool> isSynced,
+  Value<int> rowid,
+});
+typedef $$LocalCostPerUseItemsTableUpdateCompanionBuilder
+    = LocalCostPerUseItemsCompanion Function({
+  Value<String> id,
+  Value<String?> transactionId,
+  Value<String> itemName,
+  Value<BigInt> purchasePrice,
+  Value<int> usageCount,
+  Value<DateTime> purchasedAt,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<bool> isSynced,
+  Value<int> rowid,
+});
+
+class $$LocalCostPerUseItemsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $LocalCostPerUseItemsTable,
+    LocalCostPerUseItem,
+    $$LocalCostPerUseItemsTableFilterComposer,
+    $$LocalCostPerUseItemsTableOrderingComposer,
+    $$LocalCostPerUseItemsTableCreateCompanionBuilder,
+    $$LocalCostPerUseItemsTableUpdateCompanionBuilder> {
+  $$LocalCostPerUseItemsTableTableManager(
+      _$AppDatabase db, $LocalCostPerUseItemsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer: $$LocalCostPerUseItemsTableFilterComposer(
+              ComposerState(db, table)),
+          orderingComposer: $$LocalCostPerUseItemsTableOrderingComposer(
+              ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String?> transactionId = const Value.absent(),
+            Value<String> itemName = const Value.absent(),
+            Value<BigInt> purchasePrice = const Value.absent(),
+            Value<int> usageCount = const Value.absent(),
+            Value<DateTime> purchasedAt = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<bool> isSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalCostPerUseItemsCompanion(
+            id: id,
+            transactionId: transactionId,
+            itemName: itemName,
+            purchasePrice: purchasePrice,
+            usageCount: usageCount,
+            purchasedAt: purchasedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            isSynced: isSynced,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            Value<String?> transactionId = const Value.absent(),
+            required String itemName,
+            required BigInt purchasePrice,
+            Value<int> usageCount = const Value.absent(),
+            required DateTime purchasedAt,
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<bool> isSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalCostPerUseItemsCompanion.insert(
+            id: id,
+            transactionId: transactionId,
+            itemName: itemName,
+            purchasePrice: purchasePrice,
+            usageCount: usageCount,
+            purchasedAt: purchasedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            isSynced: isSynced,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $$LocalCostPerUseItemsTableFilterComposer
+    extends FilterComposer<_$AppDatabase, $LocalCostPerUseItemsTable> {
+  $$LocalCostPerUseItemsTableFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get transactionId => $state.composableBuilder(
+      column: $state.table.transactionId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get itemName => $state.composableBuilder(
+      column: $state.table.itemName,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<BigInt> get purchasePrice => $state.composableBuilder(
+      column: $state.table.purchasePrice,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<int> get usageCount => $state.composableBuilder(
+      column: $state.table.usageCount,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get purchasedAt => $state.composableBuilder(
+      column: $state.table.purchasedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get deletedAt => $state.composableBuilder(
+      column: $state.table.deletedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isSynced => $state.composableBuilder(
+      column: $state.table.isSynced,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+}
+
+class $$LocalCostPerUseItemsTableOrderingComposer
+    extends OrderingComposer<_$AppDatabase, $LocalCostPerUseItemsTable> {
+  $$LocalCostPerUseItemsTableOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get transactionId => $state.composableBuilder(
+      column: $state.table.transactionId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get itemName => $state.composableBuilder(
+      column: $state.table.itemName,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<BigInt> get purchasePrice => $state.composableBuilder(
+      column: $state.table.purchasePrice,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<int> get usageCount => $state.composableBuilder(
+      column: $state.table.usageCount,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get purchasedAt => $state.composableBuilder(
+      column: $state.table.purchasedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get deletedAt => $state.composableBuilder(
+      column: $state.table.deletedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isSynced => $state.composableBuilder(
+      column: $state.table.isSynced,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+}
+
+typedef $$LocalRegretAuditsTableCreateCompanionBuilder
+    = LocalRegretAuditsCompanion Function({
+  required String id,
+  required String transactionId,
+  required String verdict,
+  Value<String?> reflectionNote,
+  required DateTime auditedAt,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<bool> isSynced,
+  Value<int> rowid,
+});
+typedef $$LocalRegretAuditsTableUpdateCompanionBuilder
+    = LocalRegretAuditsCompanion Function({
+  Value<String> id,
+  Value<String> transactionId,
+  Value<String> verdict,
+  Value<String?> reflectionNote,
+  Value<DateTime> auditedAt,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<bool> isSynced,
+  Value<int> rowid,
+});
+
+class $$LocalRegretAuditsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $LocalRegretAuditsTable,
+    LocalRegretAudit,
+    $$LocalRegretAuditsTableFilterComposer,
+    $$LocalRegretAuditsTableOrderingComposer,
+    $$LocalRegretAuditsTableCreateCompanionBuilder,
+    $$LocalRegretAuditsTableUpdateCompanionBuilder> {
+  $$LocalRegretAuditsTableTableManager(
+      _$AppDatabase db, $LocalRegretAuditsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          filteringComposer:
+              $$LocalRegretAuditsTableFilterComposer(ComposerState(db, table)),
+          orderingComposer: $$LocalRegretAuditsTableOrderingComposer(
+              ComposerState(db, table)),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> transactionId = const Value.absent(),
+            Value<String> verdict = const Value.absent(),
+            Value<String?> reflectionNote = const Value.absent(),
+            Value<DateTime> auditedAt = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<bool> isSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalRegretAuditsCompanion(
+            id: id,
+            transactionId: transactionId,
+            verdict: verdict,
+            reflectionNote: reflectionNote,
+            auditedAt: auditedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            isSynced: isSynced,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String transactionId,
+            required String verdict,
+            Value<String?> reflectionNote = const Value.absent(),
+            required DateTime auditedAt,
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<bool> isSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              LocalRegretAuditsCompanion.insert(
+            id: id,
+            transactionId: transactionId,
+            verdict: verdict,
+            reflectionNote: reflectionNote,
+            auditedAt: auditedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            isSynced: isSynced,
+            rowid: rowid,
+          ),
+        ));
+}
+
+class $$LocalRegretAuditsTableFilterComposer
+    extends FilterComposer<_$AppDatabase, $LocalRegretAuditsTable> {
+  $$LocalRegretAuditsTableFilterComposer(super.$state);
+  ColumnFilters<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get transactionId => $state.composableBuilder(
+      column: $state.table.transactionId,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get verdict => $state.composableBuilder(
+      column: $state.table.verdict,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<String> get reflectionNote => $state.composableBuilder(
+      column: $state.table.reflectionNote,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get auditedAt => $state.composableBuilder(
+      column: $state.table.auditedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<DateTime> get deletedAt => $state.composableBuilder(
+      column: $state.table.deletedAt,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+
+  ColumnFilters<bool> get isSynced => $state.composableBuilder(
+      column: $state.table.isSynced,
+      builder: (column, joinBuilders) =>
+          ColumnFilters(column, joinBuilders: joinBuilders));
+}
+
+class $$LocalRegretAuditsTableOrderingComposer
+    extends OrderingComposer<_$AppDatabase, $LocalRegretAuditsTable> {
+  $$LocalRegretAuditsTableOrderingComposer(super.$state);
+  ColumnOrderings<String> get id => $state.composableBuilder(
+      column: $state.table.id,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get transactionId => $state.composableBuilder(
+      column: $state.table.transactionId,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get verdict => $state.composableBuilder(
+      column: $state.table.verdict,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<String> get reflectionNote => $state.composableBuilder(
+      column: $state.table.reflectionNote,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get auditedAt => $state.composableBuilder(
+      column: $state.table.auditedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get createdAt => $state.composableBuilder(
+      column: $state.table.createdAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get updatedAt => $state.composableBuilder(
+      column: $state.table.updatedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<DateTime> get deletedAt => $state.composableBuilder(
+      column: $state.table.deletedAt,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+
+  ColumnOrderings<bool> get isSynced => $state.composableBuilder(
+      column: $state.table.isSynced,
+      builder: (column, joinBuilders) =>
+          ColumnOrderings(column, joinBuilders: joinBuilders));
+}
+
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
@@ -8128,4 +9556,8 @@ class $AppDatabaseManager {
   $$LocalDraftTransactionsTableTableManager get localDraftTransactions =>
       $$LocalDraftTransactionsTableTableManager(
           _db, _db.localDraftTransactions);
+  $$LocalCostPerUseItemsTableTableManager get localCostPerUseItems =>
+      $$LocalCostPerUseItemsTableTableManager(_db, _db.localCostPerUseItems);
+  $$LocalRegretAuditsTableTableManager get localRegretAudits =>
+      $$LocalRegretAuditsTableTableManager(_db, _db.localRegretAudits);
 }

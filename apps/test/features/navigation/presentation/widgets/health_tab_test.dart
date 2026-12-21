@@ -12,6 +12,13 @@ import 'package:savoryx/features/analytics/presentation/bloc/analytics_state.dar
 import 'package:savoryx/features/analytics/presentation/widgets/category_breakdown_list.dart';
 import 'package:savoryx/features/analytics/presentation/widgets/clay_donut_chart.dart';
 import 'package:savoryx/features/analytics/presentation/widgets/clay_radial_gauge.dart';
+import 'package:savoryx/features/health_card/domain/entities/executive_health_entity.dart';
+import 'package:savoryx/features/health_card/domain/repositories/health_card_repository.dart';
+import 'package:savoryx/features/health_card/domain/usecases/compute_executive_health_usecase.dart';
+import 'package:savoryx/features/health_card/domain/usecases/watch_executive_health_usecase.dart';
+import 'package:savoryx/features/health_card/presentation/bloc/health_card_bloc.dart';
+import 'package:savoryx/features/health_card/presentation/bloc/health_card_event.dart';
+import 'package:savoryx/features/health_card/presentation/widgets/executive_health_card.dart';
 import 'package:savoryx/features/navigation/presentation/widgets/health_tab.dart';
 
 class _FakeAnalyticsRepository implements AnalyticsRepository {
@@ -90,6 +97,41 @@ class _FakeAnalyticsRepository implements AnalyticsRepository {
   }
 }
 
+class _FakeHealthCardRepository implements HealthCardRepository {
+  static const HealthRawInputs _inputs = HealthRawInputs(
+    periodLabel: '2026-12',
+    totalIncomeMinorUnits: 5000000,
+    totalExpenseMinorUnits: 3000000,
+    needsExpenseMinorUnits: 2100000,
+    wantsExpenseMinorUnits: 900000,
+    fixedExpenseMinorUnits: 1000000,
+    variableExpenseMinorUnits: 2000000,
+    liquidBalanceMinorUnits: 15000000,
+    totalVaultBalanceMinorUnits: 3000000,
+    netWorthCurrentMinorUnits: 15000000,
+    netWorthPriorQuarterMinorUnits: 13000000,
+    averageMonthlyEssentialExpenseMinorUnits: 2500000,
+    transactionCount: 5,
+  );
+
+  @override
+  Future<HealthRawInputs> getMonthlyHealthInputs({
+    DateTime? referenceDateUtc,
+  }) async =>
+      _inputs;
+
+  @override
+  Stream<HealthRawInputs> watchMonthlyHealthInputs({
+    DateTime? referenceDateUtc,
+  }) {
+    return Stream<HealthRawInputs>.multi(
+      (MultiStreamController<HealthRawInputs> controller) {
+        controller.add(_inputs);
+      },
+    );
+  }
+}
+
 void main() {
   setUpAll(() {
     FontManager.useTestFallback = true;
@@ -110,15 +152,25 @@ void main() {
       final analyticsBloc = AnalyticsBloc(
         watchCategoryBreakdownUseCase: WatchCategoryBreakdownUseCase(repo),
       )..add(const AnalyticsEvent.started());
+      final healthCardBloc = HealthCardBloc(
+        watchExecutiveHealthUseCase: WatchExecutiveHealthUseCase(
+          _FakeHealthCardRepository(),
+          const ComputeExecutiveHealthUseCase(),
+        ),
+      )..add(const HealthCardEvent.started());
       addTearDown(() async {
         await analyticsBloc.close();
+        await healthCardBloc.close();
         await repo.dispose();
       });
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: HealthTab(analyticsBloc: analyticsBloc),
+            body: HealthTab(
+              analyticsBloc: analyticsBloc,
+              healthCardBloc: healthCardBloc,
+            ),
           ),
         ),
       );
@@ -126,7 +178,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('EXECUTIVE REPORT'), findsOneWidget);
-      expect(find.text('94 / 100'), findsOneWidget);
+      expect(find.byType(ExecutiveHealthCard), findsOneWidget);
+      expect(find.text('Grade A'), findsOneWidget);
       expect(find.byType(ClayDonutChart), findsOneWidget);
       expect(find.byType(CategoryBreakdownList), findsOneWidget);
       expect(find.byType(ClayRadialGauge), findsOneWidget);

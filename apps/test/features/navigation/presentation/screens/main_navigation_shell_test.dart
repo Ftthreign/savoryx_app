@@ -178,7 +178,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('EXECUTIVE REPORT'), findsOneWidget);
       expect(find.text('Financial Health Score'), findsOneWidget);
-      expect(find.text('94 / 100'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('executive_health_card_surface')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('/ 100'), findsOneWidget);
 
       // 4. Switch to Settings Tab
       await tester.tap(find.byIcon(Icons.tune_outlined));

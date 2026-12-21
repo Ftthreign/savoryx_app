@@ -1,7 +1,6 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:savoryx/core/security/sqlcipher_key_manager.dart';
 
 /// Key-value secure storage abstraction enabling hermetic unit testing without platform channels.
 abstract interface class KeyValueSecureStore {
@@ -75,7 +74,6 @@ class DeviceCredentialsStorage {
   static const String keyDeviceSecret = 'savoryx_device_secret';
   static const String keyAccessToken = 'savoryx_paseto_token';
   static const String keyDbEncryptionKey = 'savoryx_db_encryption_key';
-  static final RegExp _hex64Pattern = RegExp(r'^[0-9a-fA-F]{64}$');
 
   final KeyValueSecureStore _store;
 
@@ -132,19 +130,7 @@ class DeviceCredentialsStorage {
   }
 
   /// Returns an existing 256-bit hex key for SQLCipher or generates and stores one once.
-  Future<String> getOrCreateDatabaseKeyHex() async {
-    final existing = (await _store.read(key: keyDbEncryptionKey))?.trim();
-    if (existing != null && _hex64Pattern.hasMatch(existing)) {
-      return existing.toLowerCase();
-    }
-
-    final random = Random.secure();
-    final buffer = StringBuffer();
-    for (var i = 0; i < 32; i++) {
-      buffer.write(random.nextInt(256).toRadixString(16).padLeft(2, '0'));
-    }
-    final generated = buffer.toString();
-    await _store.write(key: keyDbEncryptionKey, value: generated);
-    return generated;
+  Future<String> getOrCreateDatabaseKeyHex() {
+    return SqlCipherKeyManager(store: _store).getOrCreateKeyHex();
   }
 }
