@@ -1,10 +1,10 @@
 .git
-.github
-bin/
-dist/
-tmp/
+.gitignore
 *.exe
-*.test
 *.out
-.env
-.env.*
+*.test
+coverage.*
+**/*_test.go
+tmp/
+bin/
+README.md
