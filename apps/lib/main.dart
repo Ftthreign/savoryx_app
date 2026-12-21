@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:savoryx/core/database/app_database.dart';
 import 'package:savoryx/core/di/injection_container.dart';
+import 'package:savoryx/core/network/dio_client.dart';
 import 'package:savoryx/core/security/biometric_auth_guard.dart';
 import 'package:savoryx/core/security/privacy_protection.dart';
 import 'package:savoryx/core/theme/clay_colors.dart';
@@ -14,6 +16,18 @@ import 'package:savoryx/core/widgets/clay_card.dart';
 import 'package:savoryx/core/widgets/clay_toggle_switch.dart';
 import 'package:savoryx/features/analytics/presentation/bloc/analytics_bloc.dart';
 import 'package:savoryx/features/analytics/presentation/bloc/analytics_event.dart';
+import 'package:savoryx/features/backup/data/datasources/backup_intent_datasource.dart';
+import 'package:savoryx/features/backup/data/datasources/cloud_backup_remote_datasource.dart';
+import 'package:savoryx/features/backup/data/datasources/file_system_datasource.dart';
+import 'package:savoryx/features/backup/data/datasources/local_db_dump_datasource.dart';
+import 'package:savoryx/features/backup/data/datasources/local_db_restore_datasource.dart';
+import 'package:savoryx/features/backup/data/repositories/backup_repository_impl.dart';
+import 'package:savoryx/features/backup/domain/usecases/create_local_backup_usecase.dart';
+import 'package:savoryx/features/backup/domain/usecases/fetch_cloud_backups_usecase.dart';
+import 'package:savoryx/features/backup/domain/usecases/restore_backup_usecase.dart';
+import 'package:savoryx/features/backup/domain/usecases/sync_cloud_backup_usecase.dart';
+import 'package:savoryx/features/backup/presentation/bloc/backup_bloc.dart';
+import 'package:savoryx/features/backup/presentation/bloc/backup_event.dart';
 import 'package:savoryx/features/health_card/presentation/bloc/health_card_bloc.dart';
 import 'package:savoryx/features/health_card/presentation/bloc/health_card_event.dart';
 import 'package:savoryx/features/navigation/presentation/screens/main_navigation_shell.dart';
@@ -55,6 +69,31 @@ class _SavoryxAppState extends State<SavoryxApp> {
     super.dispose();
   }
 
+  BackupBloc _createBackupBloc() {
+    final db = getIt<AppDatabase>();
+    final remote = getIt.isRegistered<DioClient>()
+        ? DioCloudBackupRemoteDataSource(getIt<DioClient>().dio)
+        : null;
+    final repo = BackupRepositoryImpl(
+      dumpDataSource: LocalDbDumpDataSource(database: db),
+      restoreDataSource: LocalDbRestoreDataSource(database: db),
+      fileSystemDataSource: FileSystemDataSource(),
+      remoteDataSource: remote,
+    );
+    return BackupBloc(
+      createLocalBackupUseCase: CreateLocalBackupUseCase(repo),
+      restoreBackupUseCase: RestoreBackupUseCase(repo),
+      syncCloudBackupUseCase: SyncCloudBackupUseCase(
+        localRepository: repo,
+        cloudRepository: repo,
+      ),
+      fetchCloudBackupsUseCase: FetchCloudBackupsUseCase(repo),
+      localRepository: repo,
+      cloudRepository: repo,
+      intentGateway: BackupIntentDataSource(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PrivacyProtectionScope(
@@ -88,6 +127,10 @@ class _SavoryxAppState extends State<SavoryxApp> {
             BlocProvider<HealthCardBloc>(
               create: (_) =>
                   getIt<HealthCardBloc>()..add(const HealthCardEvent.started()),
+            ),
+          if (getIt.isRegistered<AppDatabase>())
+            BlocProvider<BackupBloc>(
+              create: (_) => _createBackupBloc()..add(const BackupStarted()),
             ),
         ],
         child: BlocBuilder<ThemeCubit, ThemeState>(

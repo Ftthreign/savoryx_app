@@ -10,6 +10,8 @@ import 'package:savoryx/core/utils/constants.dart';
 import 'package:savoryx/core/widgets/clay_button.dart';
 import 'package:savoryx/core/widgets/clay_card.dart';
 import 'package:savoryx/core/widgets/clay_toggle_switch.dart';
+import 'package:savoryx/features/backup/presentation/bloc/backup_bloc.dart';
+import 'package:savoryx/features/backup/presentation/screens/backup_settings_screen.dart';
 import 'package:savoryx/features/notification_parser/presentation/bloc/notification_parser_bloc.dart';
 import 'package:savoryx/features/notification_parser/presentation/bloc/notification_parser_event.dart';
 import 'package:savoryx/features/notification_parser/presentation/bloc/notification_parser_state.dart';
@@ -28,11 +30,13 @@ class SettingsTab extends StatelessWidget {
     this.notificationParserBloc,
     this.appLockCubit,
     this.privacyController,
+    this.backupBloc,
   });
 
   final NotificationParserBloc? notificationParserBloc;
   final AppLockCubit? appLockCubit;
   final PrivacyProtectionController? privacyController;
+  final BackupBloc? backupBloc;
 
   NotificationParserBloc? _resolveParserBloc(BuildContext context) {
     if (notificationParserBloc != null) {
@@ -60,10 +64,23 @@ class SettingsTab extends StatelessWidget {
     return getIt.isRegistered<AppLockCubit>() ? getIt<AppLockCubit>() : null;
   }
 
+  BackupBloc? _resolveBackupBloc(BuildContext context) {
+    if (backupBloc != null) {
+      return backupBloc;
+    }
+    final provider =
+        context.findAncestorWidgetOfExactType<BlocProvider<BackupBloc>>();
+    if (provider != null) {
+      return BlocProvider.of<BackupBloc>(context, listen: false);
+    }
+    return getIt.isRegistered<BackupBloc>() ? getIt<BackupBloc>() : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final activeParserBloc = _resolveParserBloc(context);
     final activeAppLockCubit = _resolveAppLockCubit(context);
+    final activeBackupBloc = _resolveBackupBloc(context);
     final activePrivacyController =
         privacyController ?? PrivacyProtectionScope.maybeOf(context);
 
@@ -185,6 +202,11 @@ class SettingsTab extends StatelessWidget {
                     ),
                   );
                 }),
+
+                if (activeBackupBloc != null) ...<Widget>[
+                  const SizedBox(height: 24.0),
+                  _BackupVaultEntryCard(backupBloc: activeBackupBloc),
+                ],
 
                 if (activeAppLockCubit != null) ...<Widget>[
                   const SizedBox(height: 24.0),
@@ -356,6 +378,83 @@ class _QrisListenerSettingsSection extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _BackupVaultEntryCard extends StatelessWidget {
+  const _BackupVaultEntryCard({required this.backupBloc});
+
+  final BackupBloc backupBloc;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final mutedColor =
+        isDark ? ClayColors.onSurfaceVariantDark : ClayColors.onSurfaceVariant;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          'Kedaulatan Data & Backup (.svrxbk)',
+          style: ClayTypography.labelLg(color: onSurface),
+        ),
+        const SizedBox(height: 10.0),
+        ClayCard(
+          key: const ValueKey<String>('settings_backup_vault_card'),
+          borderRadius: BorderRadius.circular(AppConstants.clayCardBorderRadius),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => BlocProvider<BackupBloc>.value(
+                  value: backupBloc,
+                  child: const BackupSettingsScreen(),
+                ),
+              ),
+            );
+          },
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 42.0,
+                height: 42.0,
+                decoration: const BoxDecoration(
+                  color: ClayColors.secondaryFixed,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.cloud_sync_rounded,
+                  size: 22.0,
+                  color: ClayColors.onSecondaryContainer,
+                ),
+              ),
+              const SizedBox(width: 12.0),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Backup Lokal & Cloud Vault',
+                      style: ClayTypography.labelLg(color: onSurface),
+                    ),
+                    const SizedBox(height: 2.0),
+                    Text(
+                      'Ekspor/pulihkan file .svrxbk atau sinkronisasi snapshot AES-256-GCM.',
+                      style: ClayTypography.bodySm(color: mutedColor),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: mutedColor,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
