@@ -113,7 +113,13 @@ jobs:
           VERSION=$(grep '^version:' apps/pubspec.yaml | awk '{print $2}')
           SHORT_SHA="${GITHUB_SHA::7}"
           BUILD_DATE=$(date -u +"%Y-%m-%d %H:%M UTC")
-          PREV_TAG=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            RELEASE_LABEL="${GITHUB_REF_NAME}"
+          else
+            RELEASE_LABEL="v${VERSION}"
+          fi
 
           if [ -n "$PREV_TAG" ]; then
             COMMIT_LOG=$(git log "${PREV_TAG}..HEAD" --pretty=format:"- %s (%h)" -- apps/ | head -n 40)
@@ -126,7 +132,7 @@ jobs:
           fi
 
           {
-            echo "# Savoryx Mobile Release v${VERSION}"
+            echo "# Savoryx Mobile Release ${RELEASE_LABEL}"
             echo ""
             echo "- **Branch / Ref:** \`${GITHUB_REF_NAME}\`"
             echo "- **Commit:** \`${SHORT_SHA}\`"
@@ -164,10 +170,11 @@ jobs:
             release_artifacts/RELEASE_NOTES.md
           retention-days: 14
 
-      - name: Publish GitHub Release on version tags or master push
+      - name: Publish GitHub Release on version tags
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          prerelease: ${{ contains(github.ref_name, '-') }}
           body_path: release_artifacts/RELEASE_NOTES.md
           files: |
             release_artifacts/app-*-release.apk
