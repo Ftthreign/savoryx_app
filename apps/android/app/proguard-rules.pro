@@ -21,10 +21,11 @@
 -keepattributes InnerClasses
 -keepattributes EnclosingMethod
 
-# Keep offline notification listener service, dispatcher, export, and security bridges
+# Keep offline notification listener service, dispatcher, export, security, and backup intent bridges
 -keep class com.ftthreign.savoryx.savoryx.notification.** { *; }
 -keep class com.ftthreign.savoryx.savoryx.export.** { *; }
 -keep class com.ftthreign.savoryx.savoryx.security.** { *; }
+-keep class com.ftthreign.savoryx.savoryx.backup.** { *; }
 
 # Strip verbose/debug Android log calls in R8 release builds (zero log leakage & smaller DEX)
 -assumenosideeffects class android.util.Log {
