@@ -347,3 +347,15 @@ type Vault struct {
 	ServerUpdatedAt pgtype.Timestamptz `json:"server_updated_at"`
 	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
 }
+
+type UserBackupSnapshot struct {
+	ID             pgtype.UUID        `json:"id"`
+	DeviceID       pgtype.UUID        `json:"device_id"`
+	FileName       string             `json:"file_name"`
+	StoragePath    string             `json:"storage_path"`
+	FileSizeBytes  int64              `json:"file_size_bytes"`
+	SchemaVersion  int32              `json:"schema_version"`
+	ChecksumSha256 string             `json:"checksum_sha256"`
+	DeviceHint     string             `json:"device_hint"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+}

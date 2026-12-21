@@ -79,7 +79,7 @@ func CORSWithOrigins(allowedOrigins []string) func(next http.Handler) http.Handl
 			}
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Accept, Authorization, Content-Type, X-Request-ID, X-Device-ID, X-Timestamp, X-Signature")
-			w.Header().Set("Access-Control-Expose-Headers", "X-Server-Time, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After")
+			w.Header().Set("Access-Control-Expose-Headers", "X-Server-Time, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After, X-Backup-SHA256")
 			w.Header().Set("Access-Control-Max-Age", "300")
 
 			if r.Method == http.MethodOptions {
@@ -142,13 +142,17 @@ func SecurityHeaders(next http.Handler) http.Handler {
 	})
 }
 
+func isMultipartBackupUpload(r *http.Request) bool {
+	return r.Method == http.MethodPost && r.URL.Path == "/api/v1/backups/upload"
+}
+
 // MaxBodyBytes enforces an upper bound on HTTP request body sizes, rejecting
 // oversized requests with 413 Request Entity Too Large and wrapping r.Body with
 // http.MaxBytesReader for chunked/streaming payloads.
 func MaxBodyBytes(limit int64) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if limit > 0 && r.Body != nil {
+			if limit > 0 && r.Body != nil && !isMultipartBackupUpload(r) {
 				if r.ContentLength > limit {
 					WriteError(w, http.StatusRequestEntityTooLarge, "payload_too_large", "Request body exceeds maximum allowed size")
 					return
@@ -162,6 +166,10 @@ func MaxBodyBytes(limit int64) func(next http.Handler) http.Handler {
 
 func RequireJSONContentType(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isMultipartBackupUpload(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch {
 			contentType := r.Header.Get("Content-Type")
 			if contentType == "" {

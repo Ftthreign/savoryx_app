@@ -105,9 +105,11 @@ func WriteDomainError(w http.ResponseWriter, err error) {
 		return
 	}
 
-	statusCode := http.StatusInternalServerError
+	var (
+		statusCode   int
+		errorMessage string
+	)
 	errorCode := "internal_error"
-	errorMessage := "An unexpected error occurred"
 
 	var oopsErr oops.OopsError
 	if errors.As(err, &oopsErr) {

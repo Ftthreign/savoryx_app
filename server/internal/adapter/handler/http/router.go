@@ -24,9 +24,11 @@ type RouterOptions struct {
 	BudgetService          port.BudgetService
 	AnalyticsService       port.AnalyticsService
 	ExecutiveHealthService port.ExecutiveHealthService
+	BackupService          port.BackupService
 	TokenManager           port.TokenManager
 	FXRateLimiter          *RateLimiter
 	AnalyticsRateLimiter   *RateLimiter
+	BackupRateLimiter      *RateLimiter
 	SyncRateLimiter        *SlidingWindowLimiter
 	HMACSecretKey          string
 	DeviceSecretResolver   DeviceSecretResolver
@@ -111,6 +113,18 @@ func WithAnalyticsService(analyticsService port.AnalyticsService) RouterOption {
 func WithExecutiveHealthService(executiveHealthService port.ExecutiveHealthService) RouterOption {
 	return func(o *RouterOptions) {
 		o.ExecutiveHealthService = executiveHealthService
+	}
+}
+
+func WithBackupService(backupService port.BackupService) RouterOption {
+	return func(o *RouterOptions) {
+		o.BackupService = backupService
+	}
+}
+
+func WithBackupRateLimiter(limiter *RateLimiter) RouterOption {
+	return func(o *RouterOptions) {
+		o.BackupRateLimiter = limiter
 	}
 }
 
@@ -206,6 +220,22 @@ func SetupRouter(
 		}
 
 		if options.TokenManager != nil {
+			if options.BackupService != nil {
+				backupLimiter := options.BackupRateLimiter
+				if backupLimiter == nil {
+					backupLimiter = NewRateLimiter(DefaultBackupRateLimitPerMinute)
+				}
+				backupHandler := NewBackupHandler(options.BackupService)
+				api.Route("/backups", func(backups chi.Router) {
+					backups.Use(AuthMiddleware(options.TokenManager))
+					backups.Use(RateLimitMiddleware(backupLimiter))
+					backups.Post("/upload", backupHandler.Upload)
+					backups.Get("/snapshots", backupHandler.ListSnapshots)
+					backups.Get("/download/{id}", backupHandler.DownloadSnapshot)
+					backups.Delete("/{id}", backupHandler.DeleteSnapshot)
+				})
+			}
+
 			api.Group(func(protected chi.Router) {
 				protected.Use(AuthMiddleware(options.TokenManager))
 				protected.Use(VerifyHMACSignatureWithResolver(options.HMACSecretKey, options.DeviceSecretResolver))

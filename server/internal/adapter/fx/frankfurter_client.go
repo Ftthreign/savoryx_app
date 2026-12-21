@@ -137,7 +137,9 @@ func (c *FrankfurterFXClient) executeRequest(ctx context.Context, endpoint, base
 			Code("ERR_HTTP_REQUEST_FAILED").
 			Wrapf(err, "failed to execute fx request after retries")
 	}
-	defer resp.Body.Close()
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, oops.

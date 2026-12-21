@@ -129,7 +129,9 @@ func (e *fxEnv) getJSON(t *testing.T, path string, dst any) int {
 
 	res, err := e.DoAuthRequest(e.Token, http.MethodGet, path, nil)
 	require.NoError(t, err)
-	defer res.Body.Close()
+	defer func() {
+		_ = res.Body.Close()
+	}()
 
 	if dst != nil && res.StatusCode == http.StatusOK {
 		require.NoError(t, json.NewDecoder(res.Body).Decode(dst))
@@ -275,7 +277,7 @@ func TestE2E_FX_EndpointsRequireAuthentication(t *testing.T) {
 	for _, p := range paths {
 		res, err := env.DoAuthRequest("", http.MethodGet, p, nil)
 		require.NoError(t, err)
-		res.Body.Close()
+		_ = res.Body.Close()
 		assert.Equal(t, http.StatusUnauthorized, res.StatusCode, p)
 	}
 }
