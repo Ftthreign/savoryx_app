@@ -111,7 +111,7 @@ func TestAuthHandler_RegisterDevice_ValidationError(t *testing.T) {
 
 		assert.Equal(t, http.StatusBadRequest, w.Code)
 		var errResp ErrorEnvelope
-		json.NewDecoder(w.Body).Decode(&errResp)
+		require.NoError(t, json.NewDecoder(w.Body).Decode(&errResp))
 		assert.Equal(t, "validation_error", errResp.Error.Code)
 	})
 

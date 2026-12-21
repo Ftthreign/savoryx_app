@@ -56,7 +56,7 @@ func (s *BlobStorage) BaseDir() string {
 // SafeJoin resolves relPath strictly beneath s.baseDir, rejecting path
 // traversal attempts (../, absolute paths, or null bytes).
 func (s *BlobStorage) SafeJoin(relPath string) (string, error) {
-	if strings.TrimSpace(relPath) == "" || strings.ContainsRune(relPath, '\x00') {
+	if strings.TrimSpace(relPath) == "" || strings.ContainsRune(relPath, '\x00') || strings.ContainsRune(relPath, '\\') {
 		return "", fmt.Errorf("%w: invalid storage relative path", domain.ErrInvalidInput)
 	}
 	if filepath.IsAbs(relPath) || strings.HasPrefix(relPath, "/") || strings.HasPrefix(relPath, `\`) {
@@ -80,7 +80,7 @@ func (s *BlobStorage) ResolveSnapshotPath(deviceID, snapshotID domain.UUID) (str
 	if deviceID.IsZero() || snapshotID.IsZero() {
 		return "", fmt.Errorf("%w: device_id and snapshot_id must be non-zero UUIDs", domain.ErrInvalidInput)
 	}
-	rel := filepath.Join(deviceID.String(), snapshotID.String()+".svrxbk")
+	rel := deviceID.String() + "/" + snapshotID.String() + ".svrxbk"
 	return s.SafeJoin(rel)
 }
 
