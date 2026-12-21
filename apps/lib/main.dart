@@ -10,6 +10,8 @@ import 'package:savoryx/core/widgets/clay_card.dart';
 import 'package:savoryx/core/widgets/clay_toggle_switch.dart';
 import 'package:savoryx/features/analytics/presentation/bloc/analytics_bloc.dart';
 import 'package:savoryx/features/analytics/presentation/bloc/analytics_event.dart';
+import 'package:savoryx/features/health_card/presentation/bloc/health_card_bloc.dart';
+import 'package:savoryx/features/health_card/presentation/bloc/health_card_event.dart';
 import 'package:savoryx/features/navigation/presentation/screens/main_navigation_shell.dart';
 import 'package:savoryx/features/notification_parser/presentation/bloc/notification_parser_bloc.dart';
 import 'package:savoryx/features/notification_parser/presentation/bloc/notification_parser_event.dart';
@@ -47,6 +49,11 @@ class SavoryxApp extends StatelessWidget {
           BlocProvider<AnalyticsBloc>(
             create: (_) =>
                 getIt<AnalyticsBloc>()..add(const AnalyticsEvent.started()),
+          ),
+        if (getIt.isRegistered<HealthCardBloc>())
+          BlocProvider<HealthCardBloc>(
+            create: (_) =>
+                getIt<HealthCardBloc>()..add(const HealthCardEvent.started()),
           ),
       ],
       child: BlocBuilder<ThemeCubit, ThemeState>(

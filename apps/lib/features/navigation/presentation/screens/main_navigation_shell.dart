@@ -4,6 +4,8 @@ import 'package:savoryx/core/di/injection_container.dart';
 import 'package:savoryx/core/widgets/clay_bottom_nav_bar.dart';
 import 'package:savoryx/features/analytics/presentation/bloc/analytics_bloc.dart';
 import 'package:savoryx/features/analytics/presentation/bloc/analytics_event.dart';
+import 'package:savoryx/features/health_card/presentation/bloc/health_card_bloc.dart';
+import 'package:savoryx/features/health_card/presentation/bloc/health_card_event.dart';
 import 'package:savoryx/features/navigation/presentation/widgets/health_tab.dart';
 import 'package:savoryx/features/navigation/presentation/widgets/overview_tab.dart';
 import 'package:savoryx/features/navigation/presentation/widgets/settings_tab.dart';
@@ -19,11 +21,13 @@ class MainNavigationShell extends StatefulWidget {
     super.key,
     this.initialIndex = 0,
     this.analyticsBloc,
+    this.healthCardBloc,
     this.notificationParserBloc,
   });
 
   final int initialIndex;
   final AnalyticsBloc? analyticsBloc;
+  final HealthCardBloc? healthCardBloc;
   final NotificationParserBloc? notificationParserBloc;
 
   @override
@@ -35,6 +39,7 @@ class _MainNavigationShellState extends State<MainNavigationShell>
   late int _currentIndex;
   bool _didResolveBlocs = false;
   AnalyticsBloc? _ownedAnalyticsBloc;
+  HealthCardBloc? _ownedHealthCardBloc;
   NotificationParserBloc? _ownedParserBloc;
 
   @override
@@ -57,6 +62,13 @@ class _MainNavigationShellState extends State<MainNavigationShell>
         getIt.isRegistered<AnalyticsBloc>()) {
       _ownedAnalyticsBloc = getIt<AnalyticsBloc>()
         ..add(const AnalyticsEvent.started());
+    }
+
+    if (widget.healthCardBloc == null &&
+        _tryFindAncestorBloc<HealthCardBloc>() == null &&
+        getIt.isRegistered<HealthCardBloc>()) {
+      _ownedHealthCardBloc = getIt<HealthCardBloc>()
+        ..add(const HealthCardEvent.started());
     }
 
     if (widget.notificationParserBloc == null &&
@@ -95,6 +107,10 @@ class _MainNavigationShellState extends State<MainNavigationShell>
     final ownedAnalytics = _ownedAnalyticsBloc;
     if (ownedAnalytics != null && !ownedAnalytics.isClosed) {
       ownedAnalytics.close();
+    }
+    final ownedHealthCard = _ownedHealthCardBloc;
+    if (ownedHealthCard != null && !ownedHealthCard.isClosed) {
+      ownedHealthCard.close();
     }
     final ownedParser = _ownedParserBloc;
     if (ownedParser != null && !ownedParser.isClosed) {
@@ -148,6 +164,14 @@ class _MainNavigationShellState extends State<MainNavigationShell>
     if (activeAnalytics != null) {
       shell = BlocProvider<AnalyticsBloc>.value(
         value: activeAnalytics,
+        child: shell,
+      );
+    }
+
+    final activeHealthCard = widget.healthCardBloc ?? _ownedHealthCardBloc;
+    if (activeHealthCard != null) {
+      shell = BlocProvider<HealthCardBloc>.value(
+        value: activeHealthCard,
         child: shell,
       );
     }

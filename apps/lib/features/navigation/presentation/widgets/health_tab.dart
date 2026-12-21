@@ -15,6 +15,10 @@ import 'package:savoryx/features/analytics/presentation/bloc/analytics_state.dar
 import 'package:savoryx/features/analytics/presentation/widgets/category_breakdown_list.dart';
 import 'package:savoryx/features/analytics/presentation/widgets/clay_donut_chart.dart';
 import 'package:savoryx/features/analytics/presentation/widgets/clay_radial_gauge.dart';
+import 'package:savoryx/features/health_card/presentation/bloc/health_card_bloc.dart';
+import 'package:savoryx/features/health_card/presentation/bloc/health_card_event.dart';
+import 'package:savoryx/features/health_card/presentation/bloc/health_card_state.dart';
+import 'package:savoryx/features/health_card/presentation/widgets/executive_health_card.dart';
 
 /// Health tab displaying executive financial health score, regret audit,
 /// interactive 3D Clay donut breakdown, and financial velocity gauge.
@@ -22,18 +26,21 @@ class HealthTab extends StatefulWidget {
   const HealthTab({
     super.key,
     this.analyticsBloc,
+    this.healthCardBloc,
   });
 
   final AnalyticsBloc? analyticsBloc;
+  final HealthCardBloc? healthCardBloc;
 
   @override
   State<HealthTab> createState() => _HealthTabState();
 }
 
 class _HealthTabState extends State<HealthTab> {
-  AnalyticsBloc? _ownedBloc;
+  AnalyticsBloc? _ownedAnalyticsBloc;
+  HealthCardBloc? _ownedHealthCardBloc;
 
-  AnalyticsBloc? _resolveBloc(BuildContext context) {
+  AnalyticsBloc? _resolveAnalyticsBloc(BuildContext context) {
     if (widget.analyticsBloc != null) {
       return widget.analyticsBloc;
     }
@@ -42,46 +49,87 @@ class _HealthTabState extends State<HealthTab> {
     if (provider != null) {
       return BlocProvider.of<AnalyticsBloc>(context, listen: false);
     }
-    if (_ownedBloc == null && getIt.isRegistered<AnalyticsBloc>()) {
-      _ownedBloc = getIt<AnalyticsBloc>()
+    if (_ownedAnalyticsBloc == null && getIt.isRegistered<AnalyticsBloc>()) {
+      _ownedAnalyticsBloc = getIt<AnalyticsBloc>()
         ..add(const AnalyticsEvent.started());
     }
-    return _ownedBloc;
+    return _ownedAnalyticsBloc;
+  }
+
+  HealthCardBloc? _resolveHealthCardBloc(BuildContext context) {
+    if (widget.healthCardBloc != null) {
+      return widget.healthCardBloc;
+    }
+    final provider =
+        context.findAncestorWidgetOfExactType<BlocProvider<HealthCardBloc>>();
+    if (provider != null) {
+      return BlocProvider.of<HealthCardBloc>(context, listen: false);
+    }
+    if (_ownedHealthCardBloc == null && getIt.isRegistered<HealthCardBloc>()) {
+      _ownedHealthCardBloc = getIt<HealthCardBloc>()
+        ..add(const HealthCardEvent.started());
+    }
+    return _ownedHealthCardBloc;
   }
 
   @override
   void dispose() {
-    final bloc = _ownedBloc;
-    if (bloc != null && !bloc.isClosed) {
-      bloc.close();
+    final analyticsBloc = _ownedAnalyticsBloc;
+    if (analyticsBloc != null && !analyticsBloc.isClosed) {
+      analyticsBloc.close();
+    }
+    final healthCardBloc = _ownedHealthCardBloc;
+    if (healthCardBloc != null && !healthCardBloc.isClosed) {
+      healthCardBloc.close();
     }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final activeBloc = _resolveBloc(context);
-    const body = _HealthTabBody();
+    final activeAnalyticsBloc = _resolveAnalyticsBloc(context);
+    final activeHealthCardBloc = _resolveHealthCardBloc(context);
+    Widget content = _HealthTabBody(
+      hasAnalytics: activeAnalyticsBloc != null,
+      hasHealthCard: activeHealthCardBloc != null,
+    );
+
     if (widget.analyticsBloc != null) {
-      return BlocProvider<AnalyticsBloc>.value(
+      content = BlocProvider<AnalyticsBloc>.value(
         value: widget.analyticsBloc!,
-        child: body,
+        child: content,
+      );
+    } else if (_ownedAnalyticsBloc != null) {
+      content = BlocProvider<AnalyticsBloc>.value(
+        value: _ownedAnalyticsBloc!,
+        child: content,
       );
     }
-    if (_ownedBloc != null) {
-      return BlocProvider<AnalyticsBloc>.value(
-        value: _ownedBloc!,
-        child: body,
+
+    if (widget.healthCardBloc != null) {
+      content = BlocProvider<HealthCardBloc>.value(
+        value: widget.healthCardBloc!,
+        child: content,
+      );
+    } else if (_ownedHealthCardBloc != null) {
+      content = BlocProvider<HealthCardBloc>.value(
+        value: _ownedHealthCardBloc!,
+        child: content,
       );
     }
-    return activeBloc != null ? body : const _HealthTabBody(hasAnalytics: false);
+
+    return content;
   }
 }
 
 class _HealthTabBody extends StatelessWidget {
-  const _HealthTabBody({this.hasAnalytics = true});
+  const _HealthTabBody({
+    this.hasAnalytics = true,
+    this.hasHealthCard = true,
+  });
 
   final bool hasAnalytics;
+  final bool hasHealthCard;
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +154,10 @@ class _HealthTabBody extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20.0),
-            const _ExecutiveScoreCard(),
+            if (hasHealthCard)
+              const _ExecutiveHealthSection()
+            else
+              const _EmptyHealthCardPlaceholder(),
             const SizedBox(height: 16.0),
             const _RegretAuditCard(),
             if (hasAnalytics) ...<Widget>[
@@ -120,33 +171,70 @@ class _HealthTabBody extends StatelessWidget {
   }
 }
 
-class _ExecutiveScoreCard extends StatelessWidget {
-  const _ExecutiveScoreCard();
+class _ExecutiveHealthSection extends StatelessWidget {
+  const _ExecutiveHealthSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<HealthCardBloc, HealthCardState>(
+      builder: (BuildContext context, HealthCardState state) {
+        return switch (state) {
+          HealthCardInitial() || HealthCardLoading() => ClayCard(
+              borderRadius:
+                  BorderRadius.circular(AppConstants.clayCarouselRadius),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28.0),
+                  child: Text(
+                    'Menghitung skor kesehatan finansial...',
+                    style: ClayTypography.bodyMd(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          HealthCardFailure(:final message) => ClayCard(
+              borderRadius:
+                  BorderRadius.circular(AppConstants.clayCarouselRadius),
+              child: Text(
+                message,
+                style: ClayTypography.bodyMd(color: ClayColors.error),
+              ),
+            ),
+          HealthCardLoaded(:final report, :final isPrivacyMasked) =>
+            ExecutiveHealthCard(
+              report: report,
+              isPrivacyMasked: isPrivacyMasked,
+              onTogglePrivacy: () => context
+                  .read<HealthCardBloc>()
+                  .add(const HealthCardEvent.privacyToggled()),
+            ),
+        };
+      },
+    );
+  }
+}
+
+class _EmptyHealthCardPlaceholder extends StatelessWidget {
+  const _EmptyHealthCardPlaceholder();
 
   @override
   Widget build(BuildContext context) {
     return ClayCard(
-      borderRadius: BorderRadius.circular(26.0),
+      borderRadius: BorderRadius.circular(AppConstants.clayCarouselRadius),
       child: Column(
         children: <Widget>[
           Text(
-            '94 / 100',
+            '0 / 100',
             style: ClayTypography.headlineXl(
-              color: ClayColors.tertiary,
-            ),
-          ),
-          Text(
-            'Optimal Financial Runway',
-            style: ClayTypography.labelLg(
               color: ClayColors.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 12.0),
           Text(
-            'Pengeluaran harian Anda 32% di bawah batas maksimal safe-to-spend. Buffer darurat memadai untuk 42 hari ke depan.',
-            textAlign: TextAlign.center,
-            style: ClayTypography.bodyMd(
-              color: Theme.of(context).colorScheme.onSurface,
+            'Executive Health Card',
+            style: ClayTypography.labelLg(
+              color: ClayColors.onSurfaceVariant,
             ),
           ),
         ],
