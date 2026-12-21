@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:savoryx/core/di/injection_container.dart';
+import 'package:savoryx/core/security/biometric_auth_guard.dart';
 import 'package:savoryx/core/theme/clay_colors.dart';
 import 'package:savoryx/core/theme/clay_typography.dart';
 import 'package:savoryx/core/utils/constants.dart';
@@ -17,8 +18,10 @@ import 'package:savoryx/features/notification_parser/presentation/bloc/notificat
 import 'package:savoryx/features/notification_parser/presentation/bloc/notification_parser_event.dart';
 import 'package:savoryx/features/settings/domain/entities/app_font_family.dart';
 import 'package:savoryx/features/settings/domain/entities/app_theme_mode.dart';
+import 'package:savoryx/features/settings/presentation/bloc/app_lock_cubit.dart';
 import 'package:savoryx/features/settings/presentation/bloc/theme_cubit.dart';
 import 'package:savoryx/features/settings/presentation/bloc/theme_state.dart';
+import 'package:savoryx/features/settings/presentation/widgets/biometric_lock_overlay.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,6 +38,12 @@ class SavoryxApp extends StatelessWidget {
       providers: <BlocProvider<StateStreamableSource<Object?>>>[
         BlocProvider<ThemeCubit>(
           create: (_) => getIt<ThemeCubit>(),
+        ),
+        BlocProvider<AppLockCubit>(
+          create: (_) => (getIt.isRegistered<AppLockCubit>()
+                  ? getIt<AppLockCubit>()
+                  : AppLockCubit(authGuard: BiometricAuthGuard()))
+            ..initialize(),
         ),
         if (getIt.isRegistered<NotificationParserBloc>())
           BlocProvider<NotificationParserBloc>(
@@ -65,7 +74,9 @@ class SavoryxApp extends StatelessWidget {
             title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
             theme: loadedState.themeData,
-            home: const MainNavigationShell(),
+            home: const BiometricLockOverlay(
+              child: MainNavigationShell(),
+            ),
           );
         },
       ),

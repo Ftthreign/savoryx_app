@@ -16,6 +16,7 @@
 -keepattributes InnerClasses
 -keepattributes EnclosingMethod
 
-# Keep offline notification listener service, dispatcher, and export bridge
+# Keep offline notification listener service, dispatcher, export, and security bridges
 -keep class com.ftthreign.savoryx.savoryx.notification.** { *; }
 -keep class com.ftthreign.savoryx.savoryx.export.** { *; }
+-keep class com.ftthreign.savoryx.savoryx.security.** { *; }

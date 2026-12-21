@@ -5,6 +5,7 @@ import android.os.Looper
 import com.ftthreign.savoryx.savoryx.export.ReportExportChannelHandler
 import com.ftthreign.savoryx.savoryx.notification.BankNotificationDispatcher
 import com.ftthreign.savoryx.savoryx.notification.BankNotificationService
+import com.ftthreign.savoryx.savoryx.security.SecurityChannelHandler
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -15,11 +16,14 @@ class MainActivity : FlutterActivity() {
         private const val METHOD_CHANNEL = "com.savoryx/notification_service"
         private const val EVENT_CHANNEL = "com.savoryx/notification_events"
         private const val EXPORT_CHANNEL = "com.savoryx/export"
+        private const val SECURITY_CHANNEL = "com.savoryx/security"
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var eventChannel: EventChannel? = null
     private var exportChannel: MethodChannel? = null
+    private var securityChannel: MethodChannel? = null
+    private var securityChannelHandler: SecurityChannelHandler? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -64,6 +68,12 @@ class MainActivity : FlutterActivity() {
         exportChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, EXPORT_CHANNEL).apply {
             setMethodCallHandler(ReportExportChannelHandler(this@MainActivity))
         }
+
+        val handler = SecurityChannelHandler(this@MainActivity)
+        securityChannelHandler = handler
+        securityChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SECURITY_CHANNEL).apply {
+            setMethodCallHandler(handler)
+        }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -72,6 +82,10 @@ class MainActivity : FlutterActivity() {
         eventChannel = null
         exportChannel?.setMethodCallHandler(null)
         exportChannel = null
+        securityChannelHandler?.cancelActiveAuthentication()
+        securityChannelHandler = null
+        securityChannel?.setMethodCallHandler(null)
+        securityChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }
